@@ -41,7 +41,7 @@ namespace Glasswake
         private RectTransform mapMarker, omenPortrait;
         private DirectionPad pad;
         private Text clock, combatLog, roundLabel, commandHint, skillLabel;
-        private Image omenVeil;
+        private Image omenVeil, omenKey;
         private Button attackButton, skillButton, guardButton, backButton;
         private string report, fieldNotice;
         private Order? choosingTarget;
@@ -194,7 +194,8 @@ namespace Glasswake
             ui.Label("THE ROAD BEYOND", 704, 168, 462, 30, 17, Gold, bold: true);
             ui.Label("GLASSWAKE", 700, 200, 490, 88, 67, Cream, bold: true);
             ui.Box(706, 301, 477, 2, Rule);
-            ui.Label("A light opened in your bedroom.\nYou stepped through, and a castle stood where your street had been.", 706, 323, 465, 113, 24, Cream);
+            ui.Label("Ren's apartment key opened the wrong door. A castle stood where his street should have been.",
+                706, 323, 465, 113, 24, Cream);
             ui.Action("Cross the threshold", 706, 479, 290, 62, BeginRun, true);
         }
 
@@ -545,7 +546,8 @@ namespace Glasswake
             ui.Box(0, 0, 1280, 75, Ink);
             ui.Box(0, 495, 1280, 225, Ink);
             ui.Box(250, 495, 780, 2, Gold);
-            ui.Label("THE SEAL BREAKS", 310, 515, 660, 32, 16, Gold, TextAnchor.MiddleCenter, true);
+            omenKey = ui.Picture("house_key", 477, 513, 38, 36);
+            ui.Label("THE KEY GROWS WARM", 527, 515, 360, 32, 16, Gold, bold: true);
             ui.Label(approaching.name, 180, 551, 920, 66, 48, Cream, TextAnchor.MiddleCenter, true);
             ui.Label(approaching.arrival, 180, 628, 920, 48, 21, Muted, TextAnchor.MiddleCenter);
             omenVeil = ui.Box(0, 0, 1280, 720, Color.black);
@@ -555,6 +557,8 @@ namespace Glasswake
         {
             float left = transitionAt - Time.unscaledTime;
             omenPortrait.localScale = Vector3.one * Mathf.Lerp(.85f, 1.04f, Mathf.Clamp01(1 - left / OmenDuration));
+            float glow = .5f + Mathf.Sin(Time.unscaledTime * 5) * .5f;
+            omenKey.color = Color.Lerp(Hex("D78A67"), Cream, glow);
             float opacity = Mathf.Max(Mathf.Clamp01((left - 3.45f) / .75f), Mathf.Clamp01(1 - left / .38f));
             omenVeil.color = new Color(0, 0, 0, opacity);
         }
@@ -715,7 +719,7 @@ namespace Glasswake
             ui.Frame(310, 156, 660, 410, Gold, Ink);
             ui.Label(survived ? "EXPEDITION COMPLETE" : "EXPEDITION LOST", 355, 190, 570, 36, 16, Gold, TextAnchor.MiddleCenter, true);
             ui.Label(survived ? "The road home" : "The road ends here", 340, 241, 600, 76, 48, Cream, TextAnchor.MiddleCenter, true);
-            string summary = survived ? "The gate closes behind you. At dawn, the castle bell still rings in your ears."
+            string summary = survived ? "Your front door opens. The key is still warm, and you can hear the castle bell in the stairwell."
                 : "Your party fell in wave " + (run.Wave + 1) + ".";
             ui.Label(summary, 387, 329, 506, 78, 21, Muted, TextAnchor.MiddleCenter);
             ui.Action("Begin another expedition", 455, 449, 370, 65, BeginRun, true);

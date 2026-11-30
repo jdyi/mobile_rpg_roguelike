@@ -55,7 +55,7 @@ namespace Glasswake
 
     public sealed class PartyTrail
     {
-        private const float Spacing = 17;
+        private const float Spacing = 22;
         private readonly List<(Vector2 Point, float Distance)> history = new();
         private float total;
 

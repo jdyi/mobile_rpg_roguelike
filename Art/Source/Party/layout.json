@@ -1,0 +1,15 @@
+[
+  {
+    "file": "founders",
+    "characters": [["wayfarer", 54], ["lancer", 54], ["healer", 52]]
+  },
+  {
+    "file": "wanderers",
+    "characters": [["archer", 55], ["warden", 53], ["duelist", 53]]
+  },
+  {
+    "file": "north",
+    "rowEdges": [0, 416, 830, 1291],
+    "characters": [["seer", 53], ["hunt", 54], ["sentinel", 55]]
+  }
+]

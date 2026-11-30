@@ -2,6 +2,7 @@
 from pathlib import Path
 from collections import deque
 import argparse
+import json
 import math
 import random
 import struct
@@ -163,140 +164,99 @@ def mid_pixel_sprite(name, height, tones, flip=False):
         result.pixel(x,y,(*best,255))
     return result
 
-# Cloth, skin, and hair use separate ramps so highlights read at native size.
-CAST = {
-    "wayfarer": (("263656","3e5784","597eae","9cb2ca"), ("51372f","8d5e44","cd9460"), ("986253","d89b73","f1c798"), "scarf"),
-    "lancer": (("633747","9e4c5b","cb6d6a","edaa83"), ("624135","aa7847","ecc27a"), ("a76c60","dda182","ffd4a2"), "braid"),
-    "healer": (("594c72","8b75a2","b4a2bf","e6d3d3"), ("6f5d80","b39fbf","e5c9d8"), ("9a6b68","dda39a","f6d2b0"), "shawl"),
-    "archer": (("354e3d","56774a","83a25d","c2c980"), ("47352e","755942","aa8059"), ("92624d","d09363","efbc7e"), "hood"),
-    "warden": (("414358","647582","94a9aa","c6cfbf"), ("453e44","786367","a99281"), ("875741","c5916a","f0c287"), "vest"),
-    "duelist": (("513047","863f65","b86583","e5a2aa"), ("612e4b","a55272","d88b93"), ("a06d65","dfa592","ffd1ab"), "tail"),
-    "seer": (("374263","536c9b","8197ba","d9b38c"), ("44303d","71505c","a47271"), ("825344","bd8562","e0a980"), "robe"),
-    "hunt": (("345067","507e95","7caebe","c1d4cd"), ("302c41","57546f","8a8293"), ("855847","be866d","e8b185"), "fur"),
-    "sentinel": (("664236","a27247","cf975c","efc58b"), ("4b302e","805744","b5855d"), ("8f5743","c08759","ecb780"), "mantle"),
-}
+PARTY_WIDTH, PARTY_HEIGHT = 48, 60
+DIRECTIONS = ("front", "back", "side")
 
-def hero(name, facing, stepping=False):
-    (shade,cloth,fold,light),(hair_shadow,hair,hair_light),(skin_shadow,skin,skin_light),cut=CAST[name]
-    side=facing=="side"
-    back=facing=="back"
-    stride=2 if stepping else 0
-    forward=stride if side else 0
-    p=Raster(32,40)
-    # The far leg and elbow establish the staggered stance before the torso.
-    p.shape([(15,25),(22,25),(23,31),(22,33),(24,36),(22,38),(17,38),
-             (16,36),(17,33),(15,31)],shade)
-    p.poly([(19,28),(21,28),(21,32),(20,34),(22,35),(19,36),(18,34),(19,32)],cloth)
-    p.shape([(10,24),(17,25),(17,29),(15-forward,32),(15-forward,36-stride),
-             (12-forward,38-stride),(7-forward,38-stride),(6-forward,36-stride),
-             (10-forward,34-stride),(10,31)],shade)
-    p.poly([(11,28),(14,28),(13-forward,32),(11-forward,35-stride),
-            (9-forward,36-stride),(9-forward,35-stride),(12,31)],cloth)
-    p.line(9-forward,36-stride,13-forward,35-stride,fold)
-    p.box(18,36,3,1,fold)
-    p.box(10-forward,35-stride,2,1,light)
-    p.shape([(21,16),(24,17),(25,20),(25,23),(23,26),(20,25),(20,22)],shade)
-    p.poly([(22,18),(24,19),(24,22),(22,24),(21,22)],cloth)
-    p.box(22,23,2,2,skin_shadow)
-    if not back: p.box(23,23,1,1,skin)
+def pose_samples(sheet, bounds, height, flip=False):
+    left,top,right,bottom=bounds
+    width_in=right-left
+    opaque={
+        (y-top)*width_in+x-left
+        for y in range(top,bottom) for x in range(left,right)
+        if sheet.data[(y*sheet.w+x)*4+3]>=112
+    }
+    # Keep the largest connected silhouette to exclude stray marks in the gutters.
+    largest=set()
+    while opaque:
+        origin=opaque.pop()
+        found={origin}
+        queue=deque([origin])
+        while queue:
+            point=queue.popleft()
+            x=point%width_in
+            y=point//width_in
+            for dx,dy in ((-1,-1),(0,-1),(1,-1),(-1,0),(1,0),(-1,1),(0,1),(1,1)):
+                if not (0<=x+dx<width_in and 0<=y+dy<bottom-top):
+                    continue
+                near=point+dx+dy*width_in
+                if near in opaque:
+                    opaque.remove(near)
+                    found.add(near)
+                    queue.append(near)
+        if len(found)>len(largest): largest=found
+    if not largest:
+        raise ValueError(f"Sprite bounds {bounds} have no visible figure.")
+    sx=min(i%width_in for i in largest)
+    ex=max(i%width_in for i in largest)+1
+    sy=min(i//width_in for i in largest)
+    ey=max(i//width_in for i in largest)+1
+    width=round(height*(ex-sx)/(ey-sy))
+    if width>PARTY_WIDTH-6:
+        height=round(height*(PARTY_WIDTH-6)/width)
+        width=PARTY_WIDTH-6
+    shift=(PARTY_WIDTH-width)//2
+    baseline=PARTY_HEIGHT-3
+    samples={}
+    for y in range(height):
+        y0,y1=sy+y*(ey-sy)//height,sy+(y+1)*(ey-sy)//height
+        for x in range(width):
+            step=width-1-x if flip else x
+            x0,x1=sx+step*(ex-sx)//width,sx+(step+1)*(ex-sx)//width
+            visible=[sheet.sample(left+a,top+b) for b in range(y0,y1) for a in range(x0,x1)
+                     if b*width_in+a in largest]
+            if visible and len(visible)*2>=max(1,(x1-x0)*(y1-y0)):
+                samples[x+shift,y+baseline-height]=tuple(sum(c[i] for c in visible)//len(visible) for i in range(3))
+    return samples
 
-    # Cut and color establish the character's role in plain travel clothes.
-    hem=32 if cut in ("shawl","robe") else 28 if cut in ("mantle","tail") else 26
-    edge=25 if cut in ("shawl","robe","mantle") else 23
-    p.shape([(11,14),(20,14),(23,16),(23,20),(22,22),(23,24),(edge,hem-2),
-             (edge-3,hem),(16,hem+1),(9,hem),(8,hem-2),(10,22),(9,19),(9,17)],cloth)
-    p.poly([(19,15),(22,17),(22,20),(21,23),(edge-2,hem-2),(18,hem),
-            (13,hem),(12,hem-1),(16,24),(18,20)],shade)
-    p.poly([(11,16),(14,15),(19,16),(20,17),(17,19),(13,18),(11,20),(10,18)],fold)
-    p.line(12,16,17,16,light)
-    p.line(11,21,13,19,fold)
-    p.line(16,24,15,hem-2,fold)
-    p.line(edge-6,hem-3,edge-4,hem-2,cloth)
-    if cut in ("shawl","robe","mantle"):
-        p.line(10,hem-2,15,hem-1,fold)
-        p.line(20,hem-2,edge-3,hem-2,fold)
-        p.box(11,hem-2,3,1,light)
-    else:
-        p.line(10,23,20,24,"62444c")
-        p.line(11,24,20,25,"463440")
-        if not back:
-            p.box(13 if side else 15,23,3,2,"c4986a")
-            p.box(14 if side else 16,23,1,1,"e9c08c")
-    if cut=="vest":
-        p.line(13,19,13,23,light); p.box(15,20,1,2,fold)
-    if cut in ("scarf","tail"):
-        trim="bb8051" if cut=="scarf" else "d598a6"
-        p.poly([(10,16),(15,15),(22,17),(19,19),(16,18),(15,22),(13,21),(13,18)],trim)
-        p.line(11,16,16,16,"ecd099" if cut=="scarf" else light)
-    if cut in ("hood","fur","shawl","robe","mantle"):
-        p.poly([(10,16),(15,15),(21,15),(23,18),(20,20),(17,18),(12,20),(9,18)],fold)
-        p.line(10,17,13,18,light); p.line(18,17,22,18,light)
-        if cut=="fur": p.box(10,18,1,2,light); p.box(21,18,1,2,light)
+def render_pose(samples, palette):
+    result=Raster(PARTY_WIDTH,PARTY_HEIGHT)
+    swatches={}
+    for (x,y),sample in samples.items():
+        nearest=min(palette,key=lambda p:sum((a-b)**2 for a,b in zip(p,sample)))
+        if nearest not in swatches:
+            luminance=sum(nearest)/3
+            swatches[nearest]=tuple(
+                max(0,min(255,round(255*(value/255)**.89+(value-luminance)*.1)))
+                for value in nearest
+            )
+        result.pixel(x,y,(*swatches[nearest],255))
+    return result
 
-    # The near hand reads as an acting silhouette, with a cuff and a lit knuckle.
-    ax=(8-forward if side else 7)
-    ay=(18-forward if side else 19-stride)
-    p.shape([(ax+3,ay-2),(ax+6,ay-1),(ax+5,ay+2),(ax+2,ay+5),
-             (ax-1,ay+5),(ax-2,ay+3),(ax-1,ay+1)],cloth)
-    p.poly([(ax+2,ay),(ax+4,ay-1),(ax+3,ay+2),(ax+1,ay+2)],fold)
-    p.line(ax,ay+2,ax+2,ay+3,light)
-    p.shape([(ax-2,ay+2),(ax,ay+2),(ax+2,ay+3),(ax+1,ay+5),
-             (ax-1,ay+5),(ax-2,ay+4)],cloth if back else skin_shadow)
-    if not back: p.box(ax-1,ay+3,2,1,skin_light)
+def step_pose(idle, facing):
+    result=Raster(idle.w,idle.h)
+    # Keep the head, hands, and equipment anchor points steady as the boots alternate.
+    for y in range(idle.h):
+        for x in range(idle.w):
+            source=idle.sample(x,y)
+            if source[3]==0: continue
+            if y>=39 and x<idle.w//2:
+                lift=min(2,(y-38)//5)
+                reach=min(2,(y-38)//5) if facing=="side" else 0
+                result.pixel(x-reach,y-lift,source)
+            else:
+                result.pixel(x,y,source)
+    return result
 
-    if cut in ("braid","tail","shawl","robe","mantle"):
-        tail=21 if cut in ("braid","tail") else 19
-        p.shape([(20,7),(23,9),(23,13),(25,17),(24,tail),(21,tail),
-                 (19,tail-2),(21,15),(19,13),(18,9)],hair_shadow)
-        p.poly([(21,9),(22,11),(22,15),(24,18),(23,tail-1),(21,tail-2),(22,17),(20,12)],hair)
-        p.line(22,13,23,16,hair_light)
-        if cut in ("braid","tail"): p.box(22,17,2,1,fold)
-    # Rounded head, warmer cheeks, and a tiny eye cluster instead of a square face.
-    face=[(11,5),(17,4),(22,7),(22,12),(21,15),(18,17),(13,16),(10,14),(9,12),(10,9)]
-    if side:
-        face=[(10,6),(16,4),(21,7),(21,12),(19,15),(15,17),(12,16),
-              (11,14),(9,13),(8,12),(10,11),(10,8)]
-    p.shape(face,hair_shadow if back else skin)
-    if not back:
-        p.poly([(11,8),(14,7),(18,8),(18,11),(16,14),(13,14),(10,12)],skin_light)
-        p.poly([(17,10),(20,9),(20,13),(18,15),(15,16),(13,15),(16,14)],skin_shadow)
-        p.box(19,11,1,2,skin)
-        p.box(11,11,2,1,INK)
-        p.box(11,12,1,1,"625661")
-        p.box(13,10,1,1,"f9dfbb")
-        if not side:
-            p.box(17,11,2,1,INK)
-            p.box(17,12,1,1,"625661")
-        p.box(12 if side else 14,14,2,1,"ad746a")
-    if cut in ("hood","fur"):
-        hood=fold if cut=="hood" else light
-        p.shape([(9,10),(9,7),(11,4),(15,2),(20,4),(23,7),(23,13),
-                 (21,15),(19,14),(20,9),(18,7),(14,6),(12,7),(10,10)],cloth)
-        p.poly([(10,7),(13,4),(16,3),(20,5),(21,7),(17,6),(14,6),(11,8)],hood)
-        p.line(12,5,16,4,light); p.box(20,6,2,2,fold)
-        if back:
-            p.poly([(11,8),(16,5),(20,8),(21,13),(18,15),(12,13)],shade)
-            p.line(12,8,15,6,fold)
-    else:
-        shape=[(8,9),(8,7),(10,5),(11,3),(15,3),(17,1),(19,3),(22,4),
-               (24,7),(23,10),(22,13),(19,14),(18,10),(16,9),(15,7),(12,8),(10,11)]
-        if cut in ("braid","mantle"): shape[4:7]=[(14,2),(18,2),(21,3)]
-        if cut in ("robe","shawl"): shape[2:6]=[(9,5),(12,3),(16,2),(19,3)]
-        p.shape(shape,hair_shadow)
-        p.poly([(9,7),(12,4),(16,4),(18,2),(21,4),(23,7),(22,9),(19,11),
-                (18,8),(15,7),(11,8)],hair)
-        p.line(11,6,15,4,hair_light)
-        p.line(15,5,18,4,hair_light)
-        p.line(19,5,22,7,hair_light)
-        p.box(13,5,2,1,hair_light)
-        if back:
-            p.poly([(11,8),(15,7),(19,8),(21,12),(19,15),(14,15),(11,13)],hair)
-            p.line(13,9,14,13,hair_light); p.line(17,9,19,12,hair_light)
-        if cut in ("shawl","robe"):
-            p.line(21,8,20,14,hair_light)
-            p.box(9,8,1,3,hair_light)
+def house_key():
+    p=Raster(20,20)
+    p.shape([(4,2),(7,1),(11,3),(12,6),(11,9),(16,14),(17,13),(19,15),
+             (18,18),(16,17),(15,19),(12,16),(13,15),(8,11),(5,11),(2,8),(2,4)],"9b5d42")
+    p.poly([(4,3),(7,2),(10,4),(11,6),(9,9),(15,15),(17,14),(18,15),
+            (16,17),(14,16),(8,10),(5,10),(3,7),(3,5)],"d3985d")
+    p.box(5,4,3,4,INK)
+    p.box(4,3,3,1,"ffe0a1"); p.box(4,4,1,2,"ffe0a1")
+    p.line(9,9,15,15,"efbe7b"); p.box(16,15,2,1,"ffe0a1")
     return p
-
 GEAR_PALETTES = (
     ("59586d","8699a5","d9dcd1","8e674f","996e51"),
     ("425777","7ba6c1","d0e6e5","a58061","73bac8"),
@@ -305,65 +265,82 @@ GEAR_PALETTES = (
 )
 
 def worn_gear(style, tier, facing, stepping=False):
-    p=Raster(32,40)
+    p=Raster(PARTY_WIDTH,PARTY_HEIGHT)
     edge,main,shine,handle,jewel=GEAR_PALETTES[tier-1]
     side=facing=="side"
     back=facing=="back"
-    step=2 if stepping else 0
-    x,y=(8-step,21-step) if side else (7,22-step)
+    stride=1 if stepping else 0
+    # All poses share the same baseline and the hand/waist band.
+    x,y=(14,38) if side else (13,38)
     if style=="sword":
-        reach=4+(tier>=3)
-        blade=10+tier
-        p.shape([(x-1,y+2),(x-3,y+1),(x-2,y-2),(x-reach,y-blade),
-                 (x-reach+1,y-blade-2),(x-reach+4,y-blade+1),(x+1,y-2),(x+3,y),
-                 (x+2,y+2),(x+1,y+1),(x+2,y+4),(x,y+5)],main)
-        p.line(x-reach+1,y-blade,x-1,y-2,shine)
-        p.line(x-2,y+1,x+2,y,handle)
-        p.box(x,y+2,1,2,edge)
-        if tier>=3: p.box(x+1,y+1,1,1,jewel)
+        length=18+tier
+        if back:
+            # Field rear view shows the blade sheathed across the back.
+            p.shape([(16,43),(14,41),(28,18),(31,14),(34,16),(32,19),
+                     (29,22),(19,42)],edge)
+            p.line(19,37,30,19,main)
+            p.line(29,18,32,15,handle)
+            p.box(30,15,3,1,shine)
+        else:
+            x-=stride
+            p.shape([(x-2,y+1),(x-4,y-1),(x-3,y-4),(x-8,y-length),(x-8,y-length-3),
+                     (x-5,y-length-2),(x+1,y-4),(x+4,y-3),(x+4,y),
+                     (x+2,y+1),(x,y+4)],edge)
+            p.poly([(x-7,y-length-1),(x-5,y-length),(x-3,y-12),(x,y-5),
+                    (x-2,y-4),(x-5,y-12)],main)
+            p.line(x-7,y-length-1,x-2,y-6,shine)
+            p.line(x-3,y-2,x+3,y-3,handle)
+            p.box(x-1,y+1,2,2,handle)
+            if tier>=3: p.box(x+1,y-3,2,1,jewel)
     elif style=="wand":
-        tip=(x-3,y-10-tier)
-        p.line(x+2,y+5,*tip,INK)
-        p.line(x+1,y+4,*tip,handle)
-        p.line(x+1,y+2,x-2,y-5,main)
-        ox,oy=tip
-        radius=2+(tier>=3)
-        p.shape([(ox,oy-radius),(ox+radius,oy-1),(ox+radius,oy+1),
-                 (ox,oy+radius),(ox-radius,oy+1),(ox-radius,oy-1)],jewel)
+        ox,oy=x-5,y-17-tier
+        p.line(x+2,y+5,ox,oy,INK)
+        p.line(x+1,y+4,ox,oy,handle)
+        p.line(x-1,y-2,x-3,y-10,main)
+        radius=3+(tier>=3)
+        p.shape([(ox,oy-radius),(ox+radius,oy-2),(ox+radius,oy+2),
+                 (ox,oy+radius),(ox-radius,oy+2),(ox-radius,oy-2)],edge)
+        p.poly([(ox-2,oy-1),(ox,oy-3),(ox+2,oy-1),(ox+2,oy+1),
+                (ox,oy+2),(ox-2,oy+1)],jewel)
         p.box(ox-1,oy-1,2,1,shine)
     elif style=="shield":
         if tier>=3:
-            cloak="684873" if tier==3 else "963f58"
-            lining="b77ca8" if tier==3 else "de8c79"
-            p.shape([(21,16),(24,18),(24,22),(26,27),(28,33),(26,36),(22,35),
-                     (21,30),(20,25)],cloak)
-            p.line(24,24,26,32,lining)
-            p.line(23,29,24,34,lining)
-        plate=[(11,17),(15,16),(20,16),(22,18),(21,22),(18,25),(13,24),(11,22)]
-        p.shape(plate,edge)
-        p.poly([(12,18),(18,17),(20,18),(19,21),(17,23),(13,22)],main)
-        p.line(13,18,17,18,shine)
-        p.line(14,22,18,22,edge if back else shine)
-        x,y=(18,19) if side else (20,20+step)
-        span=8+(tier>=3)
-        p.shape([(x,y+1),(x+span-2,y),(x+span,y+2),(x+span,y+7),
-                 (x+span//2,y+11),(x+1,y+8),(x-1,y+5)],edge)
-        p.poly([(x+1,y+2),(x+span-2,y+1),(x+span-1,y+3),
-                (x+span-2,y+7),(x+span//2,y+9),(x+1,y+6)],main)
-        p.line(x+1,y+2,x+span-3,y+2,shine)
-        p.box(x+span//2-1,y+4,2,3,jewel)
-        p.box(x+span//2-1,y+4,1,1,shine)
-        if tier>=3: p.box(10,35-step,3,1,main)
-    elif style=="circlet":
-        p.poly([(9,9),(12,7),(20,7),(22,9),(21,11),(18,9),(12,9),(9,11)],edge)
-        p.line(11,9,19,8,main)
-        p.box(10,9,2,1,shine)
+            cloak="654865" if tier==3 else "813a4e"
+            lining="a87191" if tier==3 else "c07d6d"
+            if side:
+                p.shape([(29,24),(34,25),(35,34),(36,40),(40,50),(37,54),
+                         (32,53),(30,47),(30,39)],cloak)
+                p.line(34,35,37,49,lining)
+                p.line(33,45,35,51,lining)
+            else:
+                p.shape([(28,25),(33,25),(34,33),(35,46),(38,51),(34,53),
+                         (29,51),(28,44)],cloak)
+                p.line(32,35,35,49,lining)
         if not back:
-            x=12 if side else 15
-            p.box(x,8,2,2,jewel)
-            if tier>=2: p.box(x,7,1,1,shine)
-            if tier>=3: p.box(x+4,8,2,1,shine)
-            p.box(x+1,16,2,2,jewel)
+            p.shape([(18,26),(22,24),(27,25),(30,28),(29,34),(26,38),(20,37),(18,34)],edge)
+            p.poly([(19,28),(23,26),(27,27),(28,30),(25,35),(21,34),(19,32)],main)
+            p.line(21,28,25,27,shine)
+            p.line(21,33,24,34,edge)
+        x,y=(27,29) if side else (30,31)
+        span=11+(tier>=3)
+        p.shape([(x,y+1),(x+span-3,y),(x+span,y+3),(x+span-1,y+10),
+                 (x+span//2,y+15),(x+1,y+11),(x-1,y+6)],edge)
+        p.poly([(x+1,y+2),(x+span-3,y+2),(x+span-2,y+4),(x+span-3,y+9),
+                (x+span//2,y+12),(x+2,y+9)],main)
+        p.line(x+2,y+2,x+span-4,y+2,shine)
+        p.line(x+1,y+5,x+3,y+9,shine)
+        p.box(x+span//2-1,y+5,2,3,jewel)
+        p.box(x+span//2-1,y+5,1,1,shine)
+    elif style=="circlet":
+        p.poly([(17,13),(20,12),(24,12),(29,12),(30,14),(27,14),
+                (23,14),(19,14),(17,15)],edge)
+        p.line(18,13,28,13,main)
+        p.box(18,13,2,1,shine)
+        if not back:
+            x=20 if side else 23
+            p.box(x,12,2,2,jewel)
+            if tier>=2: p.box(x,11,1,1,shine)
+            if tier>=3: p.box(x+4,12,2,1,shine)
     return p
 def ambience(kind, frame):
     p=Raster(7,5)
@@ -676,19 +653,31 @@ def arena(index, region):
     p.save("arena"+str(index))
 
 def draw_party():
-    directions=("front","back","side")
-    for name in CAST:
-        for facing in directions:
-            hero(name,facing).save(name+"_"+facing)
-            hero(name,facing,True).save(name+"_"+facing+"_walk")
-        hero(name,"side").save(name)
+    directory=SOURCE/"Party"
+    layout=json.loads((directory/"layout.json").read_text(encoding="utf-8"))
+    for atlas in layout:
+        sheet=Raster.load(directory/(atlas["file"]+".png"))
+        row_edges=atlas.get("rowEdges",[0,sheet.h//3,sheet.h*2//3,sheet.h])
+        column_edges=atlas.get("columnEdges",[0,sheet.w//3,sheet.w*2//3,sheet.w])
+        for row,(name,height) in enumerate(atlas["characters"]):
+            samples=[]
+            for column in range(3):
+                bounds=(column_edges[column],row_edges[row],column_edges[column+1],row_edges[row+1])
+                samples.append(pose_samples(sheet,bounds,height,name in atlas.get("mirrorSide",[]) and column==2))
+            palette=trim_palette([color for pose in samples for color in pose.values()],38)
+            for facing,pose in zip(DIRECTIONS,samples):
+                idle=render_pose(pose,palette)
+                idle.save(name+"_"+facing)
+                step_pose(idle,facing).save(name+"_"+facing+"_walk")
+                if facing=="side": idle.save(name)
     for name in ("sword","shield","circlet","wand"):
         for tier in range(1,5):
-            poses=Raster(32*len(directions)*2,40)
-            for index,facing in enumerate(directions):
+            poses=Raster(PARTY_WIDTH*len(DIRECTIONS)*2,PARTY_HEIGHT)
+            for index,facing in enumerate(DIRECTIONS):
                 for step in range(2):
-                    poses.stamp(worn_gear(name,tier,facing,step!=0),32*(2*index+step),0)
+                    poses.stamp(worn_gear(name,tier,facing,step!=0),PARTY_WIDTH*(2*index+step),0)
             poses.save(f"gear_{name}_{tier}")
+    house_key().save("house_key")
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)

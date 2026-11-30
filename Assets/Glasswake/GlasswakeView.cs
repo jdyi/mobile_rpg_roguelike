@@ -140,9 +140,12 @@ namespace Glasswake
             if (art.TryGetValue(key, out Sprite sprite)) return sprite;
 
             var texture = PixelTexture(atlasId);
-            if (texture != null && texture.width == 192 && texture.height == 40)
-                sprite = Sprite.Create(texture, new Rect(frame * 32, 0, 32, 40), Vector2.one * .5f,
-                    100, 0, SpriteMeshType.FullRect);
+            if (texture != null && texture.width % 6 == 0)
+            {
+                int width = texture.width / 6;
+                sprite = Sprite.Create(texture, new Rect(frame * width, 0, width, texture.height),
+                    Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+            }
             art.Add(key, sprite);
             return sprite;
         }
