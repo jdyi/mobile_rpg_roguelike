@@ -1,0 +1,729 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+using static Glasswake.GlasswakeView;
+
+namespace Glasswake
+{
+    public sealed class GlasswakeGame : MonoBehaviour
+    {
+        private enum Phase { Arrival, Field, Battle, Draft, Omen, Camp, Pack, Defeat, Victory }
+        private const float FieldScale = 3;
+        private const float FieldWidth = 920;
+        private const float FieldHeight = 596;
+        private const float FieldFigureWidth = 64;
+        private const float FieldFigureHeight = 80;
+        private const float OmenDuration = 4.2f;
+
+        private GlasswakeView ui;
+        private Expedition run;
+        private System.Random random;
+        private Phase phase;
+        private bool boss, wasWalking;
+        private PartyBattle battle;
+        private RewardDefinition[] offers;
+        private float remaining, distance, encounterAt, transitionAt, responseAt, walkTime;
+        private Vector2 position, facing;
+        private RegionMap region;
+        private FieldAtmosphere atmosphere;
+        private Vector2 fieldOrigin;
+        private readonly PartyTrail trail = new();
+        private readonly List<Figure> fieldParty = new();
+        private readonly Dictionary<object, Figure> figures = new();
+        private readonly List<Button> targets = new();
+        private readonly List<Text> partyRows = new();
+        private RawImage mapImage;
+        private RectTransform mapMarker, omenPortrait;
+        private DirectionPad pad;
+        private Text clock, combatLog, roundLabel, commandHint, skillLabel;
+        private Image omenVeil;
+        private Button attackButton, skillButton, guardButton, backButton;
+        private string report, fieldNotice;
+        private Order? choosingTarget;
+        private object lastActor, lastTarget;
+        private float hitTime;
+        private int packPage, formationSlot = 1;
+        private PartyMember gearRecipient;
+
+        private sealed class Figure
+        {
+            public RectTransform Frame;
+            public RectTransform Outfit;
+            public Image Sprite;
+            public (RewardDefinition Item, Image Layer)[] Gear;
+            public Vector2 Home;
+            public int Pose = -1;
+        }
+
+        private string Arena => run.CurrentWave.arenaArt;
+
+        private void Start()
+        {
+            var camera = new GameObject("Glasswake Camera", typeof(Camera)).GetComponent<Camera>();
+            camera.transform.SetParent(transform, false);
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Ink;
+            camera.cullingMask = 0;
+
+            if (EventSystem.current == null)
+            {
+                var events = new GameObject("Glasswake Input", typeof(EventSystem));
+                events.transform.SetParent(transform, false);
+                events.AddComponent<InputSystemUIInputModule>();
+            }
+            ui = new GlasswakeView(transform);
+            Open(Phase.Arrival);
+        }
+
+        private void BeginRun()
+        {
+            run = new Expedition(RunCatalog.Load());
+            random = new System.Random();
+            gearRecipient = run.Ren;
+            StartWave();
+        }
+
+        private void StartWave()
+        {
+            region = new RegionMap(run.CurrentWave);
+            remaining = run.Catalog.waveSeconds;
+            position = region.Entry;
+            facing = Vector2.up;
+            trail.Reset(position);
+            walkTime = 0;
+            ResetEncounter();
+            Open(Phase.Field);
+        }
+
+        private void Update()
+        {
+            if (ui == null) return;
+            ui.Resize();
+            float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
+            if (phase == Phase.Field || (phase == Phase.Battle && !boss))
+            {
+                remaining = Mathf.Max(0, remaining - dt);
+                UpdateClock();
+                if (remaining <= 0)
+                {
+                    transitionAt = Time.unscaledTime + OmenDuration;
+                    Open(Phase.Omen);
+                    return;
+                }
+            }
+
+            switch (phase)
+            {
+                case Phase.Field: Walk(dt); break;
+                case Phase.Battle: UpdateBattle(); break;
+                case Phase.Omen:
+                    AnimateOmen();
+                    if (Time.unscaledTime >= transitionAt) StartBattle(new[] { run.CurrentWave.boss }, true);
+                    break;
+            }
+        }
+
+        private void Walk(float dt)
+        {
+            var input = pad.Direction;
+            var keyboard = Keyboard.current;
+            if (keyboard != null)
+            {
+                input.x += (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed ? 1 : 0)
+                    - (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed ? 1 : 0);
+                input.y += (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1 : 0)
+                    - (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1 : 0);
+            }
+            var move = Vector2.ClampMagnitude(new Vector2(input.x, -input.y), 1);
+            var previous = position;
+            position = region.Move(position, move * (48 * dt));
+            float traveled = Vector2.Distance(previous, position);
+            if (traveled > .01f)
+            {
+                facing = move;
+                trail.Walk(position);
+                distance += traveled;
+                walkTime += dt;
+            }
+            bool walking = traveled > .01f;
+            if (walking || wasWalking) RenderField(walking);
+            atmosphere.Draw(fieldOrigin, Time.unscaledTime);
+            wasWalking = walking;
+            if (distance < encounterAt || !region.CanEncounter(position)) return;
+
+            var choices = run.CurrentWave.encounters;
+            int count = 1 + random.Next(Mathf.Clamp(run.CurrentWave.encounterSize, 1, run.Active.Count));
+            var foes = new FoeDefinition[count];
+            for (int i = 0; i < count; i++) foes[i] = choices[random.Next(choices.Length)];
+            StartBattle(foes, false);
+        }
+
+        private void ResetEncounter()
+        {
+            distance = 0;
+            encounterAt = random.Next(175, 326);
+        }
+
+        private void Open(Phase screen)
+        {
+            phase = screen;
+            ui.Clear();
+            switch (screen)
+            {
+                case Phase.Arrival: DrawArrival(); break;
+                case Phase.Field: DrawField(); break;
+                case Phase.Battle: DrawBattle(); break;
+                case Phase.Draft: DrawDraft(); break;
+                case Phase.Omen: DrawOmen(); break;
+                case Phase.Camp: DrawCamp(); break;
+                case Phase.Pack: DrawPack(); break;
+                case Phase.Defeat:
+                case Phase.Victory: DrawEnding(); break;
+            }
+        }
+
+        private void DrawArrival()
+        {
+            ui.Picture("arrival", 0, 0, 1280, 720, preserveAspect: false);
+            ui.Frame(670, 130, 550, 454, Gold, Ink);
+            ui.Label("THE ROAD BEYOND", 704, 168, 462, 30, 17, Gold, bold: true);
+            ui.Label("GLASSWAKE", 700, 200, 490, 88, 67, Cream, bold: true);
+            ui.Box(706, 301, 477, 2, Rule);
+            ui.Label("A light opened in your bedroom.\nYou stepped through, and a castle stood where your street had been.", 706, 323, 465, 113, 24, Cream);
+            ui.Action("Cross the threshold", 706, 479, 290, 62, BeginRun, true);
+        }
+
+        private void Header(string kicker, string title, string detail)
+        {
+            ui.Label(kicker, 30, 14, 910, 23, 15, Gold, bold: true);
+            ui.Label(title, 28, 36, 915, 49, 36, Cream, bold: true);
+            ui.Label(detail, 945, 30, 300, 47, 20, Muted, TextAnchor.MiddleRight);
+            ui.Box(24, 87, 1232, 2, Rule);
+        }
+
+        private void DrawField()
+        {
+            Header("GLASSWAKE   /   EXPEDITION", run.CurrentWave.region, "WAVE  " + (run.Wave + 1) + "  /  " + run.Catalog.waves.Length);
+            ui.Frame(22, 95, 928, 604, Rule, Ink);
+            var viewport = ui.RectAt("Region viewport", 26, 99, FieldWidth, FieldHeight);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            mapImage = ui.RectAt("Region map", 0, 0, FieldWidth, FieldHeight, viewport).gameObject.AddComponent<RawImage>();
+            mapImage.texture = region.Texture;
+            mapImage.raycastTarget = false;
+            atmosphere = new FieldAtmosphere(ui, viewport, region, run.CurrentWave.mapArt,
+                new Vector2(FieldWidth, FieldHeight), FieldScale);
+            fieldParty.Clear();
+            foreach (var member in run.Active)
+                fieldParty.Add(DrawFigure(member, 0, 0, FieldFigureWidth, FieldFigureHeight, viewport));
+
+            ui.Frame(964, 95, 291, 604, Rule, Panel);
+            ui.Label("NEXT GATE", 985, 111, 248, 25, 15, Gold, bold: true);
+            clock = ui.Label("", 984, 136, 252, 64, 53, Cream, bold: true);
+            UpdateClock();
+            ui.Frame(986, 209, 246, 132, Rule, Ink);
+            ui.Picture(run.CurrentWave.mapArt, 989, 212, 240, 126, preserveAspect: false);
+            mapMarker = ui.Box(0, 0, 7, 7, Gold).rectTransform;
+            string partySize = run.Active.Count == 1 ? "1 TRAVELLER" : run.Active.Count + " TRAVELLERS";
+            ui.Label("LV " + run.Level + "     " + partySize + "     " + run.Gold + " G",
+                985, 346, 249, 34, 16, Mint, bold: true);
+            ui.Label(run.Experience + " / " + run.NextLevel + " XP", 985, 380, 242, 25, 15, Muted);
+            ui.Action("Party and gear", 985, 412, 249, 49, () => { packPage = 0; Open(Phase.Pack); });
+            var control = ui.Box(1039, 487, 142, 141, Tile);
+            control.raycastTarget = true;
+            pad = control.gameObject.AddComponent<DirectionPad>();
+            ui.Label("▲", 53, 10, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
+            ui.Label("◀", 12, 55, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
+            ui.Label("◆", 53, 55, 36, 32, 19, Muted, TextAnchor.MiddleCenter, true, pad.transform);
+            ui.Label("▶", 94, 55, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
+            ui.Label("▼", 53, 99, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
+            ui.Label("Drag pad  /  WASD or arrows", 980, 643, 260, 34, 16, Muted, TextAnchor.MiddleCenter);
+            wasWalking = false;
+            if (!string.IsNullOrEmpty(fieldNotice))
+            {
+                ui.Frame(42, 641, 576, 43, Rule, Ink);
+                ui.Label(fieldNotice, 55, 642, 550, 40, 17, Cream);
+                fieldNotice = null;
+            }
+            RenderField(false);
+            atmosphere.Draw(fieldOrigin, Time.unscaledTime);
+        }
+
+        private void RenderField(bool moving)
+        {
+            var view = new Vector2(FieldWidth, FieldHeight) / FieldScale;
+            float gateLookAhead = 62 * Mathf.Clamp01(1 - Vector2.Distance(position, region.Entry) / 125);
+            fieldOrigin = new Vector2(
+                Mathf.Round(Mathf.Clamp(position.x - view.x / 2, 0, region.Width - view.x)),
+                Mathf.Round(Mathf.Clamp(position.y - view.y / 2 - gateLookAhead, 0, region.Height - view.y)));
+            mapImage.uvRect = new Rect(fieldOrigin.x / region.Width, 1 - (fieldOrigin.y + view.y) / region.Height,
+                view.x / region.Width, view.y / region.Height);
+            mapMarker.anchoredPosition = new Vector2(986 + position.x / region.Width * 240, -209 - position.y / region.Height * 126);
+
+            var sorted = new List<(Figure Figure, float Y)>(fieldParty.Count);
+            for (int i = 0; i < fieldParty.Count; i++)
+            {
+                Vector2 direction = facing;
+                Vector2 point = i == 0 ? position : trail.At(i, out direction);
+                int facingIndex = Mathf.Abs(direction.x) > Mathf.Abs(direction.y) ? 2 : direction.y >= 0 ? 0 : 1;
+                var figure = fieldParty[i];
+                bool stepping = moving && (Mathf.FloorToInt(walkTime * 9) + i) % 2 == 0;
+                SetPose(figure, run.Active[i].Character.art, facingIndex, stepping, facingIndex == 2 && direction.x > 0);
+                figure.Frame.anchoredPosition = new Vector2(Mathf.Round(point.x - fieldOrigin.x) * FieldScale - FieldFigureWidth / 2,
+                    -Mathf.Round(point.y - fieldOrigin.y) * FieldScale + FieldFigureHeight - 4);
+                sorted.Add((figure, point.y));
+            }
+            // Draw the southernmost sprite above its neighbors at crossings.
+            foreach (var entry in sorted.OrderBy(x => x.Y)) entry.Figure.Frame.SetAsLastSibling();
+        }
+
+        private Figure DrawFigure(PartyMember member, float x, float y, float w, float h, Transform parent = null)
+        {
+            var frame = ui.RectAt(member.Name + " sprite", x, y, w, h, parent);
+            DrawShadow(w, h, frame);
+            var outfit = ui.RectAt("Outfit", w / 2, h / 2, w, h, frame);
+            outfit.pivot = Vector2.one * .5f;
+            var figure = new Figure
+            {
+                Frame = frame,
+                Outfit = outfit,
+                Sprite = ui.Picture(member.Character.art, 0, 0, w, h, outfit),
+                Gear = member.Gear.Values.OrderBy(x => x.slot == "Ward" ? 0 : x.slot == "Blade" ? 1 : 2)
+                    .Select(x => (x, ui.Picture(x.art, 0, 0, w, h, outfit))).ToArray(),
+                Home = frame.anchoredPosition
+            };
+            SetPose(figure, member.Character.art, 2, false, false);
+            return figure;
+        }
+
+        private void SetPose(Figure figure, string id, int direction, bool stepping, bool mirror)
+        {
+            int frameIndex = direction * 4 + (stepping ? 2 : 0) + (mirror ? 1 : 0);
+            if (figure.Pose == frameIndex) return;
+            figure.Pose = frameIndex;
+            string pose = direction switch { 0 => "front", 1 => "back", _ => "side" };
+            string suffix = stepping ? "_walk" : "";
+            figure.Sprite.sprite = ui.SpriteFor(id + "_" + pose + suffix) ?? ui.SpriteFor(id);
+            figure.Outfit.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
+            foreach (var (item, layer) in figure.Gear)
+            {
+                var frame = ui.GearFrame(item.art, item.tier, direction, stepping);
+                layer.sprite = frame != null ? frame : ui.SpriteFor(item.art);
+                layer.enabled = layer.sprite != null;
+                if (frame != null) continue;
+                // New gear can ship with an icon while its worn pose atlas is being drawn.
+                var size = figure.Outfit.sizeDelta;
+                var anchor = item.slot switch
+                {
+                    "Blade" => new Vector2(.16f, .43f),
+                    "Ward" => new Vector2(.62f, .49f),
+                    _ => new Vector2(.37f, .13f)
+                };
+                layer.rectTransform.anchoredPosition = new Vector2(size.x * anchor.x, -size.y * anchor.y);
+                layer.rectTransform.sizeDelta = Vector2.one * size.x * .28f;
+                layer.color = TierColor(item.tier);
+            }
+        }
+
+        private void DrawShadow(float width, float height, Transform frame)
+        {
+            var shadow = new Color(.12f, .11f, .17f, .35f);
+            ui.Box(width * .22f, height * .92f, width * .56f, height * .05f, shadow, frame);
+            ui.Box(width * .32f, height * .97f, width * .36f, height * .025f, shadow, frame);
+        }
+
+        private void UpdateClock()
+        {
+            int seconds = Mathf.CeilToInt(remaining);
+            clock.text = (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+            clock.color = seconds <= 15 ? Rose : Cream;
+        }
+
+        private void StartBattle(FoeDefinition[] foes, bool isBoss)
+        {
+            boss = isBoss;
+            battle = new PartyBattle(run, random, foes, boss);
+            choosingTarget = null;
+            lastActor = lastTarget = null;
+            responseAt = 0;
+            report = boss ? foes[0].arrival : "Monsters block the road.";
+            Open(Phase.Battle);
+        }
+
+        private void DrawBattle()
+        {
+            Header(boss ? "BOSS ENCOUNTER" : "WILD ENCOUNTER", boss ? battle.Enemies[0].Definition.name : run.CurrentWave.region, "");
+            roundLabel = ui.Label("", 851, 24, 220, 54, 20, Gold, TextAnchor.MiddleRight, true);
+            if (!boss)
+            {
+                ui.Label("NEXT GATE", 1090, 24, 155, 27, 14, Muted, TextAnchor.MiddleRight);
+                clock = ui.Label("", 1090, 49, 155, 29, 21, Cream, TextAnchor.MiddleRight, true);
+                UpdateClock();
+            }
+            ui.Frame(22, 96, 1235, 411, Rule, Ink);
+            ui.Picture(Arena, 26, 100, 1227, 403, preserveAspect: false);
+            figures.Clear();
+            targets.Clear();
+            partyRows.Clear();
+
+            for (int i = 0; i < battle.Enemies.Length; i++)
+            {
+                var enemy = battle.Enemies[i];
+                float size = boss ? 270 : 126;
+                float x = boss ? 228 : 135 + 142 * i;
+                float y = boss ? 180 : 233 + 39 * (i % 2);
+                var frame = ui.RectAt(enemy.Definition.name + " sprite", x, y, size, size);
+                DrawShadow(size, size, frame);
+                var sprite = ui.Picture(enemy.Definition.art, 0, 0, size, size, frame);
+                figures.Add(enemy, new Figure { Frame = frame, Sprite = sprite, Home = frame.anchoredPosition });
+            }
+
+            for (int i = 0; i < run.Active.Count; i++)
+            {
+                var member = run.Active[i];
+                figures.Add(member, DrawFigure(member, 803 + i * 77, 203 + i * 51, 111, 120));
+            }
+
+            ui.Frame(22, 517, 357, 181, Rule, Panel);
+            ui.Frame(389, 517, 868, 181, Rule, Panel);
+            for (int i = 0; i < battle.Enemies.Length; i++)
+            {
+                var enemy = battle.Enemies[i];
+                var button = ui.Action("", 34, 535 + i * 48, 333, 43, () => ChooseTarget(enemy));
+                ui.Label("", 10, 0, 313, 43, 17, Cream, parent: button.transform);
+                targets.Add(button);
+            }
+            combatLog = ui.Label("", 406, 526, 830, 30, 18, Cream);
+            for (int i = 0; i < run.Active.Count; i++)
+                partyRows.Add(ui.Label("", 408, 560 + i * 28, 409, 27, 17, Cream));
+            commandHint = ui.Label("", 818, 552, 421, 38, 17, Mint, TextAnchor.MiddleCenter, true);
+            attackButton = ui.Action("1  Attack", 819, 595, 128, 44, () => QueueOrder(Order.Attack), true);
+            skillButton = ui.Action("", 955, 595, 135, 44, () => QueueOrder(Order.Skill));
+            skillLabel = ui.Label("", 0, 0, 135, 44, 18, Cream, TextAnchor.MiddleCenter, true, skillButton.transform);
+            guardButton = ui.Action("3  Guard", 1098, 595, 137, 44, () => QueueOrder(Order.Guard));
+            backButton = ui.Action("Back  /  Esc", 1056, 651, 179, 36, UndoOrder);
+            RefreshBattle();
+        }
+
+        private void QueueOrder(Order order)
+        {
+            if (battle.Selecting == null || (order == Order.Skill && battle.Focus(battle.Selecting) == 0)) return;
+            if (order == Order.Guard)
+            {
+                Submit(order, null);
+                return;
+            }
+            var alive = battle.Enemies.Where(x => x.Health > 0).ToArray();
+            if (alive.Length == 1) Submit(order, alive[0]);
+            else
+            {
+                choosingTarget = order;
+                RefreshBattle();
+            }
+        }
+
+        private void ChooseTarget(EnemySlot target)
+        {
+            if (choosingTarget.HasValue) Submit(choosingTarget.Value, target);
+        }
+
+        private void Submit(Order order, EnemySlot target)
+        {
+            if (!battle.Submit(order, target)) return;
+            choosingTarget = null;
+            responseAt = Time.unscaledTime + .16f;
+            RefreshBattle();
+        }
+
+        private void UndoOrder()
+        {
+            if (choosingTarget.HasValue) choosingTarget = null;
+            else battle.Undo();
+            RefreshBattle();
+        }
+
+        private void UpdateBattle()
+        {
+            float motion = Mathf.Clamp01((hitTime - Time.unscaledTime) / .25f);
+            // Animation steps stay on whole pixels as actors lunge and recoil.
+            foreach (var pair in figures)
+            {
+                var member = pair.Key as PartyMember;
+                int direction = member != null ? -1 : 1;
+                bool acting = pair.Key == lastActor && lastActor != lastTarget;
+                int offset = acting ? direction * 24 : pair.Key == lastTarget && lastActor != lastTarget ? -direction * 8 : 0;
+                var figure = pair.Value;
+                figure.Frame.anchoredPosition = figure.Home + new Vector2(Mathf.Round(motion * offset), 0);
+                if (member != null)
+                    SetPose(figure, member.Character.art, 2, acting && motion > .35f, false);
+            }
+
+            if (battle.Resolving && Time.unscaledTime >= responseAt)
+            {
+                if (battle.ResolveNext(out lastActor, out lastTarget, out var result))
+                {
+                    report = result;
+                    hitTime = Time.unscaledTime + .25f;
+                    responseAt = Time.unscaledTime + .43f;
+                }
+                else if (battle.Won) { WinBattle(); return; }
+                else if (battle.Lost) { Open(Phase.Defeat); return; }
+                else battle.BeginRound();
+                RefreshBattle();
+            }
+
+            var keys = Keyboard.current;
+            if (battle.Resolving || keys == null) return;
+            if (keys.escapeKey.wasPressedThisFrame) UndoOrder();
+            if (choosingTarget.HasValue)
+            {
+                if (keys.digit1Key.wasPressedThisFrame) ChooseTarget(battle.Enemies[0]);
+                if (battle.Enemies.Length > 1 && keys.digit2Key.wasPressedThisFrame) ChooseTarget(battle.Enemies[1]);
+                if (battle.Enemies.Length > 2 && keys.digit3Key.wasPressedThisFrame) ChooseTarget(battle.Enemies[2]);
+                return;
+            }
+            if (keys.digit1Key.wasPressedThisFrame) QueueOrder(Order.Attack);
+            else if (keys.digit2Key.wasPressedThisFrame) QueueOrder(Order.Skill);
+            else if (keys.digit3Key.wasPressedThisFrame) QueueOrder(Order.Guard);
+        }
+
+        private void RefreshBattle()
+        {
+            roundLabel.text = "ROUND " + battle.Round;
+            combatLog.text = report;
+            var member = battle.Selecting;
+            commandHint.text = battle.Resolving ? "Orders resolving" : choosingTarget.HasValue ? "Choose an enemy" :
+                member.Name + "'s order   /   " + battle.Focus(member) + " focus";
+            skillLabel.text = member == null ? "2  Skill" : "2  " + member.Character.skill;
+            bool planning = member != null && !choosingTarget.HasValue;
+            attackButton.interactable = guardButton.interactable = planning;
+            skillButton.interactable = planning && battle.Focus(member) > 0;
+            backButton.interactable = choosingTarget.HasValue || (planning && run.Active.Any(x => battle.Planned(x).HasValue));
+
+            for (int i = 0; i < battle.Enemies.Length; i++)
+            {
+                var enemy = battle.Enemies[i];
+                figures[enemy].Frame.gameObject.SetActive(enemy.Health > 0);
+                targets[i].interactable = choosingTarget.HasValue && enemy.Health > 0;
+                var label = targets[i].GetComponentInChildren<Text>();
+                bool special = battle.SpecialThisRound(enemy);
+                label.text = (i + 1) + "  " + enemy.Definition.name + "   " + enemy.Health + " HP" + (special ? "  !" : "");
+                label.color = enemy.Health <= 0 ? Muted : special ? Rose : Cream;
+            }
+            for (int i = 0; i < run.Active.Count; i++)
+            {
+                var ally = run.Active[i];
+                partyRows[i].text = (ally == member ? "> " : "  ") + ally.Name + "   " + ally.Health + "/" + ally.MaxHealth(run.Level) +
+                    " HP   " + (ally.Health > 0 ? battle.Planned(ally)?.ToString() ?? "" : "Fallen");
+                partyRows[i].color = ally == member ? Gold : ally.Health > 0 ? Cream : Rose;
+                figures[ally].Sprite.color = ally.Health > 0 ? Color.white : Muted * .68f + new Color(0, 0, 0, .32f);
+            }
+        }
+
+        private void WinBattle()
+        {
+            var foes = battle.Enemies.Select(x => x.Definition).ToArray();
+            int levels = run.Award(foes, boss);
+            report = "+" + foes.Sum(x => x.xp) + " XP  /  +" + foes.Sum(x => x.gold) + " gold";
+            if (levels > 0) report += "  /  Reached level " + run.Level;
+            offers = RewardDraft.Roll(run, random, run.Level);
+            Open(Phase.Draft);
+        }
+
+        private void DrawOmen()
+        {
+            var approaching = run.CurrentWave.boss;
+            ui.Picture(Arena, 0, 0, 1280, 720, preserveAspect: false);
+            ui.Box(0, 0, 1280, 720, new Color(0, 0, 0, .48f));
+            omenPortrait = ui.Picture(approaching.art, 428, 42, 424, 440).rectTransform;
+            omenPortrait.pivot = new Vector2(.5f, .5f);
+            omenPortrait.anchoredPosition = new Vector2(640, -262);
+            ui.Box(0, 0, 1280, 75, Ink);
+            ui.Box(0, 495, 1280, 225, Ink);
+            ui.Box(250, 495, 780, 2, Gold);
+            ui.Label("THE SEAL BREAKS", 310, 515, 660, 32, 16, Gold, TextAnchor.MiddleCenter, true);
+            ui.Label(approaching.name, 180, 551, 920, 66, 48, Cream, TextAnchor.MiddleCenter, true);
+            ui.Label(approaching.arrival, 180, 628, 920, 48, 21, Muted, TextAnchor.MiddleCenter);
+            omenVeil = ui.Box(0, 0, 1280, 720, Color.black);
+        }
+
+        private void AnimateOmen()
+        {
+            float left = transitionAt - Time.unscaledTime;
+            omenPortrait.localScale = Vector3.one * Mathf.Lerp(.85f, 1.04f, Mathf.Clamp01(1 - left / OmenDuration));
+            float opacity = Mathf.Max(Mathf.Clamp01((left - 3.45f) / .75f), Mathf.Clamp01(1 - left / .38f));
+            omenVeil.color = new Color(0, 0, 0, opacity);
+        }
+
+        private void DrawDraft()
+        {
+            Header("VICTORY   /   BATTLE SPOILS", "Choose one reward", run.Gold + " gold in purse");
+            ui.Label(report, 33, 108, 1210, 45, 23, Mint);
+            DrawOfferSection(true, 174, false);
+            DrawOfferSection(false, 422, false);
+        }
+
+        private void DrawCamp()
+        {
+            Header("GATE CLEARED", "Waystone camp", run.Gold + " gold in purse");
+            ui.Label("Spend gold on equipment before leaving camp.", 33, 110, 1180, 46, 21, Muted);
+            DrawOfferSection(false, 195, true);
+            if (!string.IsNullOrEmpty(fieldNotice))
+                ui.Label(fieldNotice, 33, 465, 1190, 40, 20, Mint);
+            string action = run.Wave + 1 == run.Catalog.waves.Length ? "Take the road home" : "Enter the next region";
+            ui.Action(action, 861, 610, 345, 65, () =>
+            {
+                if (run.Wave + 1 == run.Catalog.waves.Length) Open(Phase.Victory);
+                else { run.Wave++; StartWave(); }
+            }, true);
+        }
+
+        private void DrawOfferSection(bool recruits, int y, bool shop)
+        {
+            ui.Label(recruits ? "CHARACTERS" : "EQUIPMENT", 32, y, 400, 26, 17, Gold, bold: true);
+            var visible = offers.Where(x => x.Recruit == recruits).ToArray();
+            if (visible.Length == 0)
+            {
+                ui.Label(shop ? "The trader is out of stock." : "No offers in this category.", 32, y + 47, 480, 48, 20, Muted);
+                return;
+            }
+            for (int i = 0; i < visible.Length; i++)
+            {
+                var reward = visible[i];
+                bool bought = shop && run.OwnedEquipment.Contains(reward);
+                bool canChoose = !shop || (!bought && run.Gold >= reward.price);
+                float x = 32 + 307 * i;
+                ui.Frame(x, y + 38, 290, 191, TierColor(reward.tier), Panel);
+                ui.Picture(reward.art, x + 12, y + 51, 86, 88).color = TierColor(reward.tier);
+                ui.Label(reward.name, x + 107, y + 46, 171, 54, 19, Cream, bold: true);
+                ui.Label("TIER " + reward.tier + "  /  " + (recruits ? reward.skill + "  /  SPD " + reward.speed : reward.slot),
+                    x + 107, y + 103, 172, 33, 15, Muted);
+                ui.Label("HP +" + reward.health + "    ATK +" + reward.power + "    ARM +" + reward.armor,
+                    x + 14, y + 136, 256, 33, 16, Mint);
+                var button = ui.Action(shop ? (bought ? "Owned" : "Buy  /  " + reward.price + " gold")
+                    : (recruits ? (run.Find(reward) != null ? "Raise rank" : "Recruit") : (run.OwnedEquipment.Contains(reward) ? "Salvage" : "Take gear")),
+                    x + 13, y + 175, 264, 40, () => ChooseReward(reward, shop), !shop);
+                button.interactable = canChoose;
+            }
+        }
+
+        private void ChooseReward(RewardDefinition reward, bool shop)
+        {
+            if (shop)
+            {
+                if (phase != Phase.Camp || run.Gold < reward.price || run.OwnedEquipment.Contains(reward)) return;
+                run.Gold -= reward.price;
+                fieldNotice = run.Apply(reward, gearRecipient);
+                Open(Phase.Camp);
+                return;
+            }
+
+            if (phase != Phase.Draft) return;
+            fieldNotice = run.Apply(reward, gearRecipient);
+            if (boss)
+            {
+                offers = RewardDraft.RollEquipment(run, random, run.Level);
+                Open(Phase.Camp);
+            }
+            else
+            {
+                ResetEncounter();
+                Open(Phase.Field);
+            }
+        }
+
+
+        private void DrawPack()
+        {
+            Header("EXPEDITION", "Party and gear", "LV " + run.Level + "  /  " + run.Gold + " gold");
+            int maxSlot = Mathf.Min(Expedition.PartyLimit - 1, run.Active.Count - 1);
+            formationSlot = Mathf.Clamp(formationSlot, 1, Mathf.Max(1, maxSlot));
+            ui.Label("Ren leads the party. Assign reserves to a companion slot.", 34, 101, 707, 39, 19, Muted);
+            var swap = ui.Action("Swap slot " + (formationSlot + 1), 758, 105, 164, 42, () =>
+            {
+                formationSlot = formationSlot >= maxSlot ? 1 : formationSlot + 1;
+                Open(Phase.Pack);
+            });
+            swap.interactable = maxSlot > 1;
+            ui.Action("Gear for " + gearRecipient.Name, 932, 105, 289, 42, () =>
+            {
+                gearRecipient = run.Active[(run.Active.IndexOf(gearRecipient) + 1) % run.Active.Count];
+                Open(Phase.Pack);
+            });
+
+            var items = run.Members.Select(x => x.Character).Concat(run.OwnedEquipment.OrderBy(x => x.slot).ThenBy(x => x.tier)).ToArray();
+            const int pageSize = 10;
+            int pages = Mathf.Max(1, Mathf.CeilToInt(items.Length / (float)pageSize));
+            int index = 0;
+            foreach (var reward in items.Skip(packPage * pageSize).Take(pageSize))
+            {
+                float x = index % 2 == 0 ? 32 : 651;
+                float y = 160 + index / 2 * 83;
+                ui.Frame(x, y, 590, 74, Rule, Panel);
+                ui.Label(reward.name, x + 82, y + 5, 349, 33, 19, Cream, bold: true);
+                string info;
+                string action;
+                bool available;
+                var member = run.Find(reward);
+                if (member != null)
+                {
+                    DrawFigure(member, x + 13, y + 5, 50, 62);
+                    int slot = run.Active.IndexOf(member);
+                    info = (slot == 0 ? "Leader" : slot < 0 ? "Reserve" : "Slot " + (slot + 1)) +
+                        "  /  Rank " + member.Rank + "  /  " + member.Health + " HP  /  SPD " + member.Speed(run.Level);
+                    action = slot == 0 ? "Leader" : slot == formationSlot ? "In slot" : "Assign";
+                    available = slot != 0 && slot != formationSlot;
+                }
+                else
+                {
+                    ui.Picture(reward.art, x + 12, y + 5, 61, 62);
+                    var wearer = run.Members.Find(x => x.Gear.TryGetValue(reward.slot, out var gear) && gear == reward);
+                    info = reward.slot + "  /  Tier " + reward.tier + (wearer == null ? "" : "  /  " + wearer.Name);
+                    action = wearer == gearRecipient ? "Equipped" : "Equip";
+                    available = wearer != gearRecipient;
+                }
+                ui.Label(info, x + 82, y + 39, 350, 27, 15, Muted);
+                var button = ui.Action(action, x + 446, y + 15, 128, 44, () =>
+                {
+                    if (member != null)
+                    {
+                        if (run.SetFormation(formationSlot, member) && !run.Active.Contains(gearRecipient))
+                            gearRecipient = run.Ren;
+                    }
+                    else run.Equip(reward, gearRecipient);
+                    Open(Phase.Pack);
+                });
+                button.interactable = available;
+                index++;
+            }
+            var previous = ui.Action("Previous", 32, 616, 140, 55, () => { packPage--; Open(Phase.Pack); });
+            previous.interactable = packPage > 0;
+            ui.Label((packPage + 1) + " / " + pages, 181, 616, 85, 55, 18, Muted, TextAnchor.MiddleCenter);
+            var next = ui.Action("Next", 276, 616, 140, 55, () => { packPage++; Open(Phase.Pack); });
+            next.interactable = packPage + 1 < pages;
+            ui.Action("Return to field", 944, 616, 290, 55, () => Open(Phase.Field), true);
+        }
+
+        private void DrawEnding()
+        {
+            bool survived = phase == Phase.Victory;
+            ui.Picture(survived ? "arrival" : Arena, 0, 0, 1280, 720, preserveAspect: false);
+            ui.Frame(310, 156, 660, 410, Gold, Ink);
+            ui.Label(survived ? "EXPEDITION COMPLETE" : "EXPEDITION LOST", 355, 190, 570, 36, 16, Gold, TextAnchor.MiddleCenter, true);
+            ui.Label(survived ? "The road home" : "The road ends here", 340, 241, 600, 76, 48, Cream, TextAnchor.MiddleCenter, true);
+            string summary = survived ? "The gate closes behind you. At dawn, the castle bell still rings in your ears."
+                : "Your party fell in wave " + (run.Wave + 1) + ".";
+            ui.Label(summary, 387, 329, 506, 78, 21, Muted, TextAnchor.MiddleCenter);
+            ui.Action("Begin another expedition", 455, 449, 370, 65, BeginRun, true);
+        }
+
+        private static Color TierColor(int tier) => tier switch
+        {
+            2 => Hex("9ED1FF"), 3 => Hex("D7A8FF"), 4 => Hex("FFD181"), _ => Cream
+        };
+    }
+}

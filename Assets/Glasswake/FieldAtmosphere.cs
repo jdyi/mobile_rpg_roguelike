@@ -1,0 +1,73 @@
+﻿using UnityEngine;
+using UnityEngine.UI;
+
+namespace Glasswake
+{
+    public sealed class FieldAtmosphere
+    {
+        private const int CellSize = 44;
+        private readonly RegionMap region;
+        private readonly Vector2 viewport;
+        private readonly float scale;
+        private readonly bool flakes;
+        private readonly bool meadowOnly;
+        private readonly Sprite[] frames;
+        private readonly Image[] sprites = new Image[20];
+        private Vector2 lastOrigin;
+        private int lastTick = -1;
+
+        public FieldAtmosphere(GlasswakeView ui, RectTransform parent, RegionMap region,
+            string mapArt, Vector2 viewport, float scale)
+        {
+            this.region = region;
+            this.viewport = viewport;
+            this.scale = scale;
+            flakes = mapArt == "frostmere";
+            meadowOnly = mapArt == "overworld";
+            string kind = mapArt switch
+            {
+                "copperwood" => "leaf",
+                "frostmere" => "snow",
+                "sunfall" => "ember",
+                _ => "butterfly"
+            };
+            frames = new[] { ui.SpriteFor("air_" + kind + "_0"), ui.SpriteFor("air_" + kind + "_1") };
+            for (int i = 0; i < sprites.Length; i++)
+                sprites[i] = ui.Picture("air_" + kind + "_0", 0, 0, 15, 11, parent);
+        }
+
+        public void Draw(Vector2 origin, float seconds)
+        {
+            int tick = Mathf.FloorToInt(seconds * 10);
+            if (lastTick == tick && lastOrigin == origin) return;
+            lastTick = tick;
+            lastOrigin = origin;
+            float time = tick * .1f;
+            Vector2 end = origin + viewport / scale;
+            int used = 0;
+            for (int row = Mathf.FloorToInt(origin.y / CellSize); row <= end.y / CellSize && used < sprites.Length; row++)
+            for (int col = Mathf.FloorToInt(origin.x / CellSize); col <= end.x / CellSize && used < sprites.Length; col++)
+            {
+                int hash = unchecked((9689 * col + 2671 * row + 5197) ^ ((col + 17) * (row + 43) * 1327));
+                int pattern = hash & 2047;
+                if (pattern % 6 < 2) continue;
+                var home = new Vector2(col * CellSize + 7 + pattern % 29, row * CellSize + 8 + (pattern / 19) % 26);
+                if (meadowOnly && !region.IsMeadow(home)) continue;
+
+                float rhythm = time * (.8f + pattern % 5 * .1f) + pattern * .011f;
+                float sway = Mathf.Sin(rhythm * 1.3f) * 6;
+                float rise = flakes ? Mathf.Repeat(time * 4 + pattern, 26) - 13 : Mathf.Cos(rhythm * .82f) * 5;
+                Vector2 screen = (home + new Vector2(sway, rise) - origin) * scale;
+                if (screen.x < 0 || screen.x > viewport.x - 15 || screen.y < 0 || screen.y > viewport.y - 11)
+                    continue;
+                var image = sprites[used++];
+                image.rectTransform.anchoredPosition = new Vector2(Mathf.Round(screen.x), -Mathf.Round(screen.y));
+                image.sprite = frames[(tick + pattern) & 1];
+                image.enabled = image.sprite != null;
+                image.color = new Color(1, 1, 1, flakes ? .62f : .78f);
+            }
+            for (; used < sprites.Length; used++)
+                sprites[used].enabled = false;
+        }
+    }
+}

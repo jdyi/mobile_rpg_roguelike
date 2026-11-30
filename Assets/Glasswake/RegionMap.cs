@@ -1,0 +1,95 @@
+﻿using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Glasswake
+{
+    public sealed class RegionMap
+    {
+        public const int TileSize = 12;
+        private const float Radius = 3;
+        private readonly string[] tiles;
+        public readonly Texture2D Texture;
+        public int Width => tiles[0].Length * TileSize;
+        public int Height => tiles.Length * TileSize;
+        public Vector2 Entry { get; }
+
+        public RegionMap(WaveDefinition wave)
+        {
+            Texture = GlasswakeView.PixelTexture(wave.mapArt);
+            var terrain = Resources.Load<TextAsset>("Glasswake/Pixel/" + wave.mapArt + "_terrain");
+            if (Texture == null || terrain == null)
+                throw new InvalidOperationException("Missing region art or collision grid for " + wave.mapArt);
+            tiles = terrain.text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            if (tiles.Length == 0 || Array.Exists(tiles, row => row.Length != tiles[0].Length) ||
+                Width != Texture.width || Height != Texture.height)
+                throw new InvalidOperationException("Collision grid dimensions do not match " + wave.mapArt);
+            Entry = new Vector2((wave.entryX + .5f) * TileSize, (wave.entryY + .5f) * TileSize);
+            if (!Fits(Entry)) throw new InvalidOperationException("The entry is blocked for " + wave.mapArt);
+        }
+
+        public Vector2 Move(Vector2 point, Vector2 delta)
+        {
+            var horizontal = point + new Vector2(delta.x, 0);
+            if (Fits(horizontal)) point = horizontal;
+            var vertical = point + new Vector2(0, delta.y);
+            return Fits(vertical) ? vertical : point;
+        }
+
+        public bool CanEncounter(Vector2 point) => Tile(point.x, point.y) is 'g' or 'p';
+        public bool IsMeadow(Vector2 point) => Tile(point.x, point.y) == 'g';
+
+        private bool Fits(Vector2 point) =>
+            Walkable(point.x - Radius, point.y - Radius) && Walkable(point.x + Radius, point.y - Radius) &&
+            Walkable(point.x - Radius, point.y + Radius) && Walkable(point.x + Radius, point.y + Radius);
+
+        private bool Walkable(float x, float y) => Tile(x, y) is 'g' or 'p' or 'b';
+
+        private char Tile(float x, float y)
+        {
+            int col = Mathf.FloorToInt(x / TileSize);
+            int row = Mathf.FloorToInt(y / TileSize);
+            return row >= 0 && row < tiles.Length && col >= 0 && col < tiles[row].Length ? tiles[row][col] : '#';
+        }
+    }
+
+    public sealed class PartyTrail
+    {
+        private const float Spacing = 17;
+        private readonly List<(Vector2 Point, float Distance)> history = new();
+        private float total;
+
+        public void Reset(Vector2 point)
+        {
+            history.Clear();
+            history.Add((point, 0));
+            total = 0;
+        }
+
+        public void Walk(Vector2 point)
+        {
+            float step = Vector2.Distance(history[^1].Point, point);
+            if (step < .6f) return;
+            total += step;
+            history.Add((point, total));
+            float keep = total - (Expedition.PartyLimit + 1) * Spacing;
+            while (history.Count > 2 && history[1].Distance < keep)
+                history.RemoveAt(0);
+        }
+
+        public Vector2 At(int slot, out Vector2 direction)
+        {
+            float target = total - slot * Spacing;
+            direction = Vector2.up;
+            for (int i = history.Count - 1; i > 0; i--)
+            {
+                var next = history[i];
+                var previous = history[i - 1];
+                direction = next.Point - previous.Point;
+                if (target >= previous.Distance)
+                    return Vector2.Lerp(previous.Point, next.Point, Mathf.InverseLerp(previous.Distance, next.Distance, target));
+            }
+            return history[0].Point;
+        }
+    }
+}
