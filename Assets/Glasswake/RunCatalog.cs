@@ -10,6 +10,7 @@ namespace Glasswake
     {
         public string id, name, category, family, art, detail, slot, skill;
         public int tier, health, power, armor, price, speed, accuracy;
+        public bool fixedPose;
         public bool Recruit => category == "Recruit";
     }
 

@@ -15,7 +15,7 @@ A fantasy party roguelike for Unity 6. Open [Glasswake.unity](Assets/Scenes/Glas
 
 The [content catalog](Assets/Resources/Glasswake/Catalog.json) defines characters, equipment, enemies, and regions. Battle rules live in [PartyBattle.cs](Assets/Glasswake/PartyBattle.cs), and progression and reward odds live in [RunCatalog.cs](Assets/Glasswake/RunCatalog.cs).
 
-- Add a character to `rewards` with a unique ID, category `Recruit`, family, tier, stat bonuses, speed, accuracy, and a supported skill. `starter` defines Ren separately. Add their battle sprite and their `_front`, `_back`, and `_side` field frames to the pixel art folder. Each field direction can also use a `_walk` frame.
+- Add a character to `rewards` with a unique ID, category `Recruit`, family, tier, stat bonuses, speed, accuracy, and a supported skill. `starter` defines Ren separately. To use one original illustration across all views, set `fixedPose` and add `<art>.png` under `Art/Source`. Characters with directional artwork use `_front`, `_back`, and `_side` frames in the pixel art folder, with optional `_walk` frames.
 - Add gear with category `Equipment` and slot `Blade`, `Ward`, or `Sigil`. Define its price, tier, stat bonuses, and icon. A worn sprite atlas named `gear_<art>_<tier>.png` can supply six 48×60 frames in front idle, front walk, back idle, back walk, side idle, and side walk order. Atlas frames share the character canvas, so equipment follows the pose automatically.
 - Add normal enemies to a wave's `encounters`. `encounterSize` caps how many can appear together. Each wave has one boss, a map, a battle backdrop, and an entry tile. Bosses can trigger a special such as `Ward`, `Drain`, or `Renew` on a configured round interval.
 - Maps use 12×12-pixel tiles. The map PNG dimensions must match its `_terrain.txt` grid. `g`, `p`, and `b` represent grass, road, and a walkable bridge. Other tiles block movement. The four included maps are each 128×96 tiles, with animated accents for each region.
@@ -24,9 +24,9 @@ The draft uses player level in place of Brotato's shop wave. Levels 1–2 reserv
 
 ## Pixel art
 
-[DrawGlasswake.py](Art/DrawGlasswake.py) combines hand-drawn tile shapes and equipment with palette-reduced illustrations. Each character has three views on a shared 48×60 canvas. Ren wears the brass key to his apartment, which grows warm when a gate opens. The party art uses three original atlases made with the built-in ImageGen tool. [Source atlases and generation prompts](Art/Source/Party/Prompts.md)
+[Art/Source](Art/Source) supplies the nine playable character illustrations and all eight monster and boss sprites. The party images keep their original pixels on a shared 56×70 canvas. The same illustration appears in the field, battle, party screen, and recruit offers. The sprite mirrors and bobs in the field, and equipped items are drawn in a separate layer.
 
-Run `python Art/DrawGlasswake.py` to regenerate the [sprites, arenas, maps, and collision grids](Assets/Resources/Glasswake/Pixel). Use `python Art/DrawGlasswake.py --cast-only` to regenerate party sprites, gear atlases, and the key. New PNGs should use point filtering and uncompressed import settings.
+Run `python Art/DrawGlasswake.py` to regenerate the [sprites, arenas, maps, and collision grids](Assets/Resources/Glasswake/Pixel). Use `python Art/DrawGlasswake.py --cast-only` to regenerate source party and enemy sprites, gear atlases, and the key. New PNGs should use point filtering and uncompressed import settings.
 
 ## Unity MCP
 

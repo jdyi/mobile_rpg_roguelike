@@ -57,6 +57,7 @@ namespace Glasswake
             public Image Sprite;
             public (RewardDefinition Item, Image Layer)[] Gear;
             public Vector2 Home;
+            public bool FixedPose;
             public int Pose = -1;
         }
 
@@ -293,6 +294,7 @@ namespace Glasswake
                 Frame = frame,
                 Outfit = outfit,
                 Sprite = ui.Picture(member.Character.art, 0, 0, w, h, outfit),
+                FixedPose = member.Character.fixedPose,
                 Gear = member.Gear.Values.OrderBy(x => x.slot == "Ward" ? 0 : x.slot == "Blade" ? 1 : 2)
                     .Select(x => (x, ui.Picture(x.art, 0, 0, w, h, outfit))).ToArray(),
                 Home = frame.anchoredPosition
@@ -306,13 +308,24 @@ namespace Glasswake
             int frameIndex = direction * 4 + (stepping ? 2 : 0) + (mirror ? 1 : 0);
             if (figure.Pose == frameIndex) return;
             figure.Pose = frameIndex;
-            string pose = direction switch { 0 => "front", 1 => "back", _ => "side" };
-            string suffix = stepping ? "_walk" : "";
-            figure.Sprite.sprite = ui.SpriteFor(id + "_" + pose + suffix) ?? ui.SpriteFor(id);
+            if (figure.FixedPose)
+            {
+                var size = figure.Outfit.sizeDelta;
+                // Move the entire outfit instead of redrawing the source illustration.
+                figure.Outfit.anchoredPosition = new Vector2(size.x / 2,
+                    -size.y / 2 + (stepping ? Mathf.Round(size.y / 35f) : 0));
+            }
+            else
+            {
+                string pose = direction switch { 0 => "front", 1 => "back", _ => "side" };
+                string suffix = stepping ? "_walk" : "";
+                figure.Sprite.sprite = ui.SpriteFor(id + "_" + pose + suffix) ?? ui.SpriteFor(id);
+            }
             figure.Outfit.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
             foreach (var (item, layer) in figure.Gear)
             {
-                var frame = ui.GearFrame(item.art, item.tier, direction, stepping);
+                var frame = ui.GearFrame(item.art, item.tier, figure.FixedPose ? 2 : direction,
+                    !figure.FixedPose && stepping);
                 layer.sprite = frame != null ? frame : ui.SpriteFor(item.art);
                 layer.enabled = layer.sprite != null;
                 if (frame != null) continue;

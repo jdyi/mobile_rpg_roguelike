@@ -124,128 +124,17 @@ class Raster:
             previous=row
         return result
 
-def trim_palette(colors, limit):
-    buckets=[list(colors)]
-    while len(buckets)<limit:
-        ranges=[max(max(c[i] for c in b)-min(c[i] for c in b) for i in range(3)) for b in buckets]
-        index=max(range(len(buckets)),key=lambda i:ranges[i])
-        if ranges[index]==0: break
-        group=buckets.pop(index)
-        channel=max(range(3),key=lambda i:max(c[i] for c in group)-min(c[i] for c in group))
-        group.sort(key=lambda c:c[channel])
-        middle=len(group)//2
-        buckets.extend((group[:middle],group[middle:]))
-    return [tuple(sum(c[i] for c in b)//len(b) for i in range(3)) for b in buckets]
-
-def mid_pixel_sprite(name, height, tones, flip=False):
-    original=Raster.load(SOURCE/(name+".png"))
-    width=round(height*original.w/original.h)
-    result=Raster(width,height)
-    samples={}
-    colors=[]
-    for y in range(height):
-        for x in range(width):
-            source_x=width-1-x if flip else x
-            sx,ex=source_x*original.w//width,(source_x+1)*original.w//width
-            sy,ey=y*original.h//height,(y+1)*original.h//height
-            pixels=[original.sample(i,j) for j in range(sy,ey) for i in range(sx,ex)]
-            visible=[c for c in pixels if c[3]>100]
-            if not visible or len(visible)<len(pixels)*.48:
-                continue
-            mean=tuple(round(sum(c[i] for c in visible)/len(visible)) for i in range(3))
-            samples[x,y]=mean
-            colors.append(mean)
-    palette=trim_palette(colors,tones)
-    for (x,y),sample in samples.items():
-        best=min(palette,key=lambda p:sum((a-b)**2 for a,b in zip(p,sample)))
-        contour=any((x+dx,y+dy) not in samples for dx,dy in ((0,1),(0,-1),(1,0),(-1,0)))
-        if contour and sum(best)>260:
-            best=tuple(round(c*.62) for c in best)
-        result.pixel(x,y,(*best,255))
-    return result
-
 PARTY_WIDTH, PARTY_HEIGHT = 48, 60
+SOURCE_CAST_WIDTH, SOURCE_CAST_HEIGHT = 56, 70
 DIRECTIONS = ("front", "back", "side")
 
-def pose_samples(sheet, bounds, height, flip=False):
-    left,top,right,bottom=bounds
-    width_in=right-left
-    opaque={
-        (y-top)*width_in+x-left
-        for y in range(top,bottom) for x in range(left,right)
-        if sheet.data[(y*sheet.w+x)*4+3]>=112
-    }
-    # Keep the largest connected silhouette to exclude stray marks in the gutters.
-    largest=set()
-    while opaque:
-        origin=opaque.pop()
-        found={origin}
-        queue=deque([origin])
-        while queue:
-            point=queue.popleft()
-            x=point%width_in
-            y=point//width_in
-            for dx,dy in ((-1,-1),(0,-1),(1,-1),(-1,0),(1,0),(-1,1),(0,1),(1,1)):
-                if not (0<=x+dx<width_in and 0<=y+dy<bottom-top):
-                    continue
-                near=point+dx+dy*width_in
-                if near in opaque:
-                    opaque.remove(near)
-                    found.add(near)
-                    queue.append(near)
-        if len(found)>len(largest): largest=found
-    if not largest:
-        raise ValueError(f"Sprite bounds {bounds} have no visible figure.")
-    sx=min(i%width_in for i in largest)
-    ex=max(i%width_in for i in largest)+1
-    sy=min(i//width_in for i in largest)
-    ey=max(i//width_in for i in largest)+1
-    width=round(height*(ex-sx)/(ey-sy))
-    if width>PARTY_WIDTH-6:
-        height=round(height*(PARTY_WIDTH-6)/width)
-        width=PARTY_WIDTH-6
-    shift=(PARTY_WIDTH-width)//2
-    baseline=PARTY_HEIGHT-3
-    samples={}
-    for y in range(height):
-        y0,y1=sy+y*(ey-sy)//height,sy+(y+1)*(ey-sy)//height
-        for x in range(width):
-            step=width-1-x if flip else x
-            x0,x1=sx+step*(ex-sx)//width,sx+(step+1)*(ex-sx)//width
-            visible=[sheet.sample(left+a,top+b) for b in range(y0,y1) for a in range(x0,x1)
-                     if b*width_in+a in largest]
-            if visible and len(visible)*2>=max(1,(x1-x0)*(y1-y0)):
-                samples[x+shift,y+baseline-height]=tuple(sum(c[i] for c in visible)//len(visible) for i in range(3))
-    return samples
-
-def render_pose(samples, palette):
-    result=Raster(PARTY_WIDTH,PARTY_HEIGHT)
-    swatches={}
-    for (x,y),sample in samples.items():
-        nearest=min(palette,key=lambda p:sum((a-b)**2 for a,b in zip(p,sample)))
-        if nearest not in swatches:
-            luminance=sum(nearest)/3
-            swatches[nearest]=tuple(
-                max(0,min(255,round(255*(value/255)**.89+(value-luminance)*.1)))
-                for value in nearest
-            )
-        result.pixel(x,y,(*swatches[nearest],255))
-    return result
-
-def step_pose(idle, facing):
-    result=Raster(idle.w,idle.h)
-    # Keep the head, hands, and equipment anchor points steady as the boots alternate.
-    for y in range(idle.h):
-        for x in range(idle.w):
-            source=idle.sample(x,y)
-            if source[3]==0: continue
-            if y>=39 and x<idle.w//2:
-                lift=min(2,(y-38)//5)
-                reach=min(2,(y-38)//5) if facing=="side" else 0
-                result.pixel(x-reach,y-lift,source)
-            else:
-                result.pixel(x,y,source)
-    return result
+def source_party_sprite(name):
+    original=Raster.load(SOURCE/(name+".png"))
+    canvas=Raster(SOURCE_CAST_WIDTH,SOURCE_CAST_HEIGHT)
+    if original.w>canvas.w or original.h>canvas.h-2:
+        raise ValueError(f"{name} exceeds the {canvas.w} by {canvas.h-2} source-pose area.")
+    canvas.stamp(original,(canvas.w-original.w)//2,canvas.h-original.h-2)
+    canvas.save(name)
 
 def house_key():
     p=Raster(20,20)
@@ -652,24 +541,14 @@ def arena(index, region):
         p.box(x,y,6,1,grass[2]); p.box(x+2,y-2,1,2,grass[1]); p.box(x+5,y-1,1,1,grass[4])
     p.save("arena"+str(index))
 
-def draw_party():
-    directory=SOURCE/"Party"
-    layout=json.loads((directory/"layout.json").read_text(encoding="utf-8"))
-    for atlas in layout:
-        sheet=Raster.load(directory/(atlas["file"]+".png"))
-        row_edges=atlas.get("rowEdges",[0,sheet.h//3,sheet.h*2//3,sheet.h])
-        column_edges=atlas.get("columnEdges",[0,sheet.w//3,sheet.w*2//3,sheet.w])
-        for row,(name,height) in enumerate(atlas["characters"]):
-            samples=[]
-            for column in range(3):
-                bounds=(column_edges[column],row_edges[row],column_edges[column+1],row_edges[row+1])
-                samples.append(pose_samples(sheet,bounds,height,name in atlas.get("mirrorSide",[]) and column==2))
-            palette=trim_palette([color for pose in samples for color in pose.values()],38)
-            for facing,pose in zip(DIRECTIONS,samples):
-                idle=render_pose(pose,palette)
-                idle.save(name+"_"+facing)
-                step_pose(idle,facing).save(name+"_"+facing+"_walk")
-                if facing=="side": idle.save(name)
+def draw_party_and_enemies():
+    catalog=json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))
+    recruits=[catalog["starter"],*(entry for entry in catalog["rewards"] if entry["category"]=="Recruit")]
+    for art in sorted({entry["art"] for entry in recruits if entry.get("fixedPose")}):
+        source_party_sprite(art)
+    enemies={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["boss"]]}
+    for art in sorted(enemies):
+        (OUT/(art+".png")).write_bytes((SOURCE/(art+".png")).read_bytes())
     for name in ("sword","shield","circlet","wand"):
         for tier in range(1,5):
             poses=Raster(PARTY_WIDTH*len(DIRECTIONS)*2,PARTY_HEIGHT)
@@ -681,14 +560,11 @@ def draw_party():
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cast-only",action="store_true",help="Regenerate party poses and worn gear.")
+    parser.add_argument("--cast-only",action="store_true",help="Regenerate source party sprites, enemies, and worn gear.")
     options=parser.parse_args()
-    draw_party()
+    draw_party_and_enemies()
     if options.cast_only:
         raise SystemExit(0)
-    for name in ("slime","beetle","bat","ghost","stag","knight","wyvern","phoenix"):
-        boss=name in ("stag","knight","wyvern","phoenix")
-        mid_pixel_sprite(name,48 if boss else 31,29 if boss else 19, name in ("beetle","stag")).save(name)
     for name in ("sword","shield","circlet","wand"):
         icon(name).save(name)
     for kind in ("butterfly","leaf","snow","ember"):
