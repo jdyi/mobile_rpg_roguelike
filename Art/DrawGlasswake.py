@@ -1,6 +1,7 @@
 """Draw Glasswake tiles and combine original illustrations with hand-authored pixel art."""
 from pathlib import Path
 from collections import deque
+from functools import lru_cache
 import argparse
 import json
 import math
@@ -12,7 +13,6 @@ OUT = Path(__file__).resolve().parents[1] / "Assets/Resources/Glasswake/Pixel"
 SOURCE = Path(__file__).resolve().parent / "Source"
 OUT.mkdir(parents=True, exist_ok=True)
 INK = "201e30"
-STONE = ("46465e", "646880", "8c91a3", "bcbac4")
 W, H, TILE = 128, 96, 12
 
 def color(hex_code):
@@ -123,6 +123,53 @@ class Raster:
                 result.pixel(x,y,rgba if count==4 else rgba+[255])
             previous=row
         return result
+
+WORLD=SOURCE/"World"
+
+@lru_cache(maxsize=None)
+def atlas(name):
+    return Raster.load(WORLD/(name+".png"))
+
+def cell(sheet, column, row, cols, rows):
+    return (sheet.w*column//cols,sheet.h*row//rows,sheet.w*(column+1)//cols,sheet.h*(row+1)//rows)
+
+def resample(sheet, bounds, width, height, solid=False):
+    left,top,right,bottom=bounds
+    result=Raster(width,height)
+    for y in range(height):
+        y0=top+y*(bottom-top)//height
+        y1=max(y0+1,top+(y+1)*(bottom-top)//height)
+        for x in range(width):
+            x0=left+x*(right-left)//width
+            x1=max(x0+1,left+(x+1)*(right-left)//width)
+            red=green=blue=alpha=0
+            for j in range(y0,y1):
+                for i in range(x0,x1):
+                    r,g,b,a=sheet.sample(i,j)
+                    if not solid and a<112: continue
+                    weight=255 if solid else a
+                    red+=r*weight; green+=g*weight; blue+=b*weight; alpha+=weight
+            count=(x1-x0)*(y1-y0)
+            if alpha>=count*104:
+                result.pixel(x,y,(red//alpha,green//alpha,blue//alpha,255))
+    return result
+
+def cutout(sheet, bounds, width, height):
+    left,top,right,bottom=bounds
+    xs=[]; ys=[]
+    for y in range(top,bottom):
+        for x in range(left,right):
+            if sheet.data[(y*sheet.w+x)*4+3]>=144:
+                xs.append(x); ys.append(y)
+    if not xs:
+        raise ValueError(f"No opaque artwork in cell {bounds}.")
+    box=(min(xs),min(ys),max(xs)+1,max(ys)+1)
+    scale=min(width/(box[2]-box[0]),height/(box[3]-box[1]))
+    return resample(sheet,box,max(1,round((box[2]-box[0])*scale)),max(1,round((box[3]-box[1])*scale)))
+
+def stamp_at_feet(canvas, asset, x, y, mirror=False):
+    canvas.stamp(asset,x-asset.w//2,y-asset.h,mirror)
+
 
 PARTY_WIDTH, PARTY_HEIGHT = 48, 60
 SOURCE_CAST_WIDTH, SOURCE_CAST_HEIGHT = 56, 70
@@ -248,22 +295,6 @@ def ambience(kind, frame):
         p.box(3,2,1,1,"fff1bc")
         if frame: p.box(2,2,3,1,"f3c385"); p.box(3,1,1,3,"f3c385")
     return p
-def icon(name):
-    p=Raster(14,14)
-    if name=="sword":
-        p.shape([(3,10),(10,2),(12,1),(12,4),(6,11),(8,12),(7,13),(4,11),(2,13),(1,12)],"b7c7d1")
-        p.line(6,8,11,2,"f1e7d6"); p.line(3,8,7,12,"d59a5f")
-    elif name=="shield":
-        p.shape([(2,2),(11,2),(12,4),(11,9),(7,13),(3,10),(1,5)],"7d8fa7")
-        p.shape([(3,4),(10,4),(10,8),(7,11),(4,9)],"bec9c6"); p.box(6,5,2,4,"c38855")
-    elif name=="circlet":
-        p.shape([(1,5),(4,7),(7,3),(10,7),(12,5),(12,9),(10,11),(3,11),(1,9)],"ddaa60")
-        p.box(6,7,3,2,"e39088"); p.line(3,10,10,10,"f8d581")
-    else:
-        p.line(2,12,10,4,INK); p.line(3,12,10,5,"b48668")
-        p.shape([(8,2),(11,1),(13,3),(12,6),(9,7),(7,5)],"ab70a1"); p.box(9,3,2,2,"f0afd3")
-    return p
-
 REGIONS = [
     ("overworld", ("2e584a","42734e","648c53","81a95f","a8be70"),("364a50","345d70","4e8290","6c9da0"),"b57b54","d1a676","eed092"),
     ("copperwood", ("583e40","715044","916044","ad794c","cf995a"),("463744","564a63","71657d","a38287"),"80654b","d09b61","e4b275"),
@@ -306,26 +337,6 @@ def make_map(index, region):
             xx,yy=x+dx,y+dy
             terrain[yy][xx]="b" if terrain[yy][xx] in "wb" else "p"
 
-    tree=Raster(12,12); tree.box(5,8,3,4,grass[0])
-    tree.shape([(1,8),(2,4),(5,1),(8,1),(10,4),(11,8),(9,10),(3,10)],grass[1])
-    tree.poly([(2,6),(5,2),(8,2),(9,6),(7,8),(3,8)],grass[3])
-    tree.box(4,3,3,1,grass[4]); tree.box(3,6,2,1,grass[2]); tree.box(7,7,2,1,grass[2])
-    rock=Raster(12,12)
-    rock.shape([(1,9),(2,5),(6,3),(9,4),(11,8),(9,10),(3,10)],STONE[1])
-    rock.poly([(3,6),(6,4),(8,5),(8,7),(4,7)],STONE[2])
-    rock.box(4,5,3,1,STONE[3])
-    moss=Raster.load(SOURCE/"overworld.png")
-    swatches=[]
-    for variation in range(13):
-        patch=Raster(12,12)
-        base=bytes.fromhex(grass[2])
-        for yy in range(12):
-            for xx in range(12):
-                pigment=moss.sample(54+variation*16+xx,143+(variation%3)*11+yy)
-                shade=(sum(pigment[:3])//41-8)*4
-                if variation in (6,11): shade+=6
-                patch.pixel(xx,yy,tuple(max(0,min(255,c+shade)) for c in base)+(255,))
-        swatches.append(patch)
     groves=[(15,14,9),(43,11,8),(22,43,11),(48,78,9),(72,43,8),(101,47,8),(116,16,6),(104,80,10),(22,81,8),(72,11,6)]
     for y in range(4,H-4):
         for x in range(4,W-4):
@@ -359,196 +370,220 @@ def make_map(index, region):
     assert len(reachable)>7000 and (110,65) in reachable, f"{name} roads are disconnected"
 
     p=Raster(W*TILE,H*TILE)
-    garden_colors = [
-        ("d9a3a1","f0c6aa","e9d48c"), ("c27962","e6ab71","f1c58b"),
-        ("9eaabd","d4d4d1","d6e7e7"), ("be81a4","e5a688","eed1a3"),
-    ][index]
+    textures=atlas("terrain")
+    ground_xy=[(0,0),(0,1),(1,1),(2,1)][index]
+    road_xy=[(1,0),(1,2),(0,2),(0,2)][index]
+    materials={
+        "g":resample(textures,cell(textures,*ground_xy,3,3),100,100,solid=True),
+        "p":resample(textures,cell(textures,*road_xy,3,3),96,96,solid=True),
+        "w":resample(textures,cell(textures,2,0,3,3),88,88,solid=True),
+        "b":resample(textures,cell(textures,2,2,3,3),84,84,solid=True),
+        "c":resample(textures,cell(textures,0,2,3,3),88,88,solid=True),
+    }
+    meadow=materials["g"]
+    grass_base=bytes.fromhex(grass[2])
+    for y in range(meadow.h):
+        for x in range(meadow.w):
+            pixel=meadow.sample(x,y)
+            meadow.pixel(x,y,tuple((3*c+base)//4 for c,base in zip(pixel[:3],grass_base))+(255,))
+    props=atlas("props")
+    tree_xy=[(2,0),(0,1),(1,1),(2,1)][index]
+    tree=cutout(props,cell(props,*tree_xy,3,3),27,26)
+    flower=cutout(props,cell(props,0,2,3,3),10,9)
+    stone=cutout(props,cell(props,1,2,3,3),13,19)
+    cottage=cutout(props,cell(props,1,0,3,3),36,34)
+    fountain=cutout(props,cell(props,2,2,3,3),25,23)
+    castle=cutout(props,cell(props,0,0,3,3),194,149)
     for y,row in enumerate(terrain):
-        for x,k in enumerate(row):
-            xx,yy=x*TILE,y*TILE
-            variation=(x*73+y*29+x*y*11)%13
-            if k=="w":
-                edge=any(terrain[j][i]!="w" for i,j in [(x-1,y),(x+1,y),(x,y-1),(x,y+1)] if 0<=i<W and 0<=j<H)
-                p.box(xx,yy,12,12,water[1])
-                if edge:
-                    p.box(xx,yy,12,12,water[2])
-                if variation%3==0:
-                    p.box(xx+2,yy+4,5,1,water[3]); p.box(xx+6,yy+8,3,1,water[0])
-                if edge and variation%2==0:
-                    p.box(xx+4,yy+10,3,1,water[3]); p.box(xx+8,yy+5,2,1,water[3])
-            elif k in "pb":
-                p.box(xx,yy,12,12,path)
-                if k=="b":
-                    p.box(xx,yy,12,1,dirt); p.box(xx,yy+6,12,1,dirt); p.box(xx,yy+1,12,1,light)
-                else:
-                    p.box(xx+variation%7,yy+3,3,1,dirt); p.box(xx+5,yy+8,2,1,light)
-                    p.box(xx+7,yy+variation%9,2,1,light)
-                    if y>0 and terrain[y-1][x] not in "pb": p.box(xx,yy,12,1,dirt)
-                    if y+1<H and terrain[y+1][x] not in "pb": p.box(xx,yy+11,12,1,dirt)
-                    if x>0 and terrain[y][x-1] not in "pb": p.box(xx,yy,1,12,dirt)
-                    if x+1<W and terrain[y][x+1] not in "pb": p.box(xx+11,yy,1,12,dirt)
-            else:
-                p.stamp(swatches[variation],xx,yy)
-                p.box(xx+variation%8,yy+4,2,1,grass[3]); p.box(xx+4,yy+8,2,1,grass[1])
-                if variation%4==0:
-                    p.line(xx+2,yy+8,xx+3,yy+6,grass[1])
-                    p.box(xx+3,yy+6,1,2,grass[3])
-                    p.box(xx+8,yy+2,2,1,grass[4])
-                if k=="t": p.stamp(tree,xx,yy)
-                if k=="r": p.stamp(rock,xx,yy)
-                if variation==7 and k=="g":
-                    p.box(xx+7,yy+6,1,2,grass[0]); p.box(xx+7,yy+5,1,1,light)
-                    p.box(xx+3,yy+7,1,1,"dfaaa3"); p.box(xx+10,yy+9,1,1,"e9d9a3")
-                richness=math.sin(x*.49+y*.16)+math.cos(y*.62-x*.14)
-                if k=="g" and richness>.68 and variation%3!=0:
-                    for ox,oy in ((2,7),(7,4),(9,9)):
-                        stem=xx+(ox+variation)%11
-                        yy_flower=yy+oy
-                        p.box(stem,yy_flower+1,1,2,grass[1])
-                        p.box(stem+1,yy_flower+2,1,1,grass[4])
-                        p.box(stem-1,yy_flower,3,1,garden_colors[(x+y+ox)%3])
-                        p.box(stem,yy_flower-1,1,2,light)
-    roofs=[("373d69","565f91","899bc3"),("70404e","a95852","d58b62"),("44637a","739baa","b0c2c0"),("693e61","a45e79","d58d94")]
-    roof=roofs[index]
+        for x,kind in enumerate(row):
+            surface=kind if kind in ("p","w","b") else "g"
+            if kind=="p" and 62<=x<=66 and 19<=y<=22:
+                surface="c"
+            material=materials[surface]
+            origin_x,origin_y=x*TILE,y*TILE
+            # Mirrored repetition removes a hard seam at the texture boundary.
+            for dy in range(TILE):
+                wy=origin_y+dy
+                cy=wy%(material.h*2)
+                sy=min(cy,2*material.h-1-cy)
+                for dx in range(TILE):
+                    wx=origin_x+dx
+                    cx=wx%(material.w*2)
+                    sx=min(cx,2*material.w-1-cx)
+                    pixel=material.sample(sx,sy)
+                    p.pixel(wx,wy,pixel)
+
+            # One-pixel bank and road edges keep the level readable without a tile grid.
+            if kind in "wpb":
+                line_color=water[3] if kind=="w" else dirt
+                neighbor="w" if kind=="w" else "pb"
+                if x>0 and row[x-1] not in neighbor:
+                    p.line(origin_x,origin_y+1,origin_x,origin_y+TILE-2,line_color)
+                if x+1<W and row[x+1] not in neighbor:
+                    p.line(origin_x+TILE-1,origin_y+1,origin_x+TILE-1,origin_y+TILE-2,line_color)
+                if y>0 and terrain[y-1][x] not in neighbor:
+                    p.line(origin_x+1,origin_y,origin_x+TILE-2,origin_y,line_color)
+                if y+1<H and terrain[y+1][x] not in neighbor:
+                    p.line(origin_x+1,origin_y+TILE-1,origin_x+TILE-2,origin_y+TILE-1,line_color)
+
+    scenery=[]
+    for y,row in enumerate(terrain):
+        for x,kind in enumerate(row):
+            px,py=x*TILE+TILE//2,(y+1)*TILE
+            variant=(x*31+y*19+x*y*13)%23
+            if kind=="t":
+                scenery.append((py,px,tree,variant%2==0))
+            elif kind=="r" and not (y==21 and x in (59,69)):
+                scenery.append((py,px,stone if variant<4 else flower,variant%2==0))
+            elif kind=="g" and variant==8 and math.sin(x*.26-y*.21)>.36:
+                scenery.append((py-2,px,flower,variant%2==0))
     for x,y in [(15,24),(41,30),(43,60),(99,29),(104,66),(28,74)]:
-        xx,yy=x*TILE-15,y*TILE-10
-        p.box(xx,yy+11,32,21,INK); p.box(xx+1,yy+11,30,19,STONE[2])
-        p.shape([(xx,yy+13),(xx+15,yy),(xx+31,yy+13)],roof[1])
-        p.line(xx+6,yy+10,xx+16,yy+2,roof[2]); p.box(xx+13,yy+19,6,11,INK)
-        p.box(xx+4,yy+18,4,4,roof[0]); p.box(xx+23,yy+18,4,4,roof[0])
-    cx,cy=57*TILE,9*TILE
-    p.box(cx,cy+37,180,83,STONE[0]); p.box(cx+4,cy+37,172,79,STONE[2])
-    for y in range(39,116,7):
-        p.box(cx+4,cy+y,172,1,STONE[1])
-        for x in range(8+(y%2)*6,170,15): p.box(cx+x,cy+y,1,7,STONE[1])
-    p.box(cx+68,cy+15,44,75,INK); p.box(cx+72,cy+21,36,66,STONE[3])
-    p.shape([(cx+64,cy+31),(cx+90,cy+4),(cx+116,cy+31)],roof[1])
-    p.line(cx+69,cy+28,cx+90,cy+7,roof[2])
-    for dx in (-12,-6,0,6,12):
-        p.line(cx+90+dx,cy+20+abs(dx)//2,cx+90+dx,cy+28,roof[0])
-    p.box(cx+74,cy+35,30,3,STONE[2])
-    p.box(cx+74,cy+76,30,4,STONE[2])
-    p.shape([(cx+83,cy+67),(cx+83,cy+53),(cx+90,cy+46),(cx+97,cy+53),(cx+97,cy+67)],roof[0])
-    p.box(cx+89,cy+52,2,13,roof[2])
-    p.box(cx+86,cy+58,8,2,roof[2])
-    for x in (0,141):
-        p.box(cx+x,cy+35,39,85,INK); p.box(cx+x+2,cy+34,35,82,STONE[1])
-        p.box(cx+x+6,cy+41,24,71,STONE[2])
-        p.shape([(cx+x,cy+41),(cx+x+20,cy+15),(cx+x+39,cy+41)],roof[1])
-        for offset in range(23,41,4):
-            span=(offset-16)//2
-            p.box(cx+x+20-span,cy+offset,2*span,1,roof[0])
-        p.line(cx+x+4,cy+37,cx+x+20,cy+17,roof[2]); p.box(cx+x+17,cy+56,6,15,roof[0])
-        p.box(cx+x+17,cy+56,1,14,roof[2])
-        for y in range(48,111,9):
-            p.box(cx+x+6,cy+y,10+(y%3)*3,1,STONE[3])
-            p.box(cx+x+19,cy+y+3,11,1,STONE[1])
-        p.box(cx+x+3,cy+107,32,3,STONE[3])
-        p.box(cx+x+2,cy+113,34,3,STONE[0])
-    p.shape([(cx+74,cy+116),(cx+74,cy+96),(cx+81,cy+88),(cx+99,cy+88),(cx+106,cy+96),(cx+106,cy+116)],INK)
-    p.box(cx+83,cy+96,14,18,roof[0]); p.box(cx+84,cy+100,1,14,"c69562")
-    for x in (55,117):
-        p.box(cx+x-2,cy+59,12,2,INK)
-        p.shape([(cx+x,cy+61),(cx+x+8,cy+61),(cx+x+8,cy+79),(cx+x+4,cy+83),(cx+x,cy+79)],roof[1])
-        p.box(cx+x+3,cy+66,3,8,"dbad71")
-        p.box(cx+x+1,cy+68,7,2,"dbad71")
-    for y in (119,123,127):
-        p.box(cx+70,cy+y,40,2,STONE[1])
-        p.box(cx+73,cy+y,34,1,STONE[3])
-    stone_values={color(tone) for tone in STONE}
-    for y in range(36,119):
-        for x in range(180):
-            tone=p.sample(cx+x,cy+y)
-            if bytes(tone) not in stone_values:
-                continue
-            pigment=moss.sample(101+x*5//6,y*2//3-9)
-            variance=(sum(pigment[:3])//88-4)*2
-            if (x*17+y*19+x*y)%43<4:
-                variance+=8
-            p.pixel(cx+x,cy+y,tuple(max(0,min(255,value+variance)) for value in tone[:3])+(255,))
-    for gx in (59,69):
-        xx,yy=gx*TILE,21*TILE
-        p.box(xx-16,yy-6,44,25,grass[1])
-        p.box(xx-13,yy-4,38,1,grass[4])
-        p.box(xx-13,yy+17,38,1,grass[3])
-        for n in range(12):
-            fx=xx-12+(n*13)%35
-            fy=yy-2+(n*7)%17
-            p.box(fx,fy,2,2,("e6b295","e3ca86","b68fa0")[n%3])
-            p.box(fx+1,fy+2,1,2,grass[0])
-        p.shape([(xx+1,yy+9),(xx+2,yy+5),(xx+5,yy+2),(xx+8,yy+5),(xx+10,yy+9)],STONE[2])
-        p.box(xx+5,yy+4,2,2,water[3])
+        scenery.append(((y+2)*TILE,x*TILE+6,cottage,x%2==0))
+    scenery.append((19*TILE,64*TILE+6,castle,False))
+    for x in (59,69):
+        scenery.append((22*TILE,x*TILE+6,fountain,False))
+    for py,px,asset,mirror in sorted(scenery,key=lambda placement:placement[0]):
+        stamp_at_feet(p,asset,px,py,mirror)
     p.save(name)
     (OUT/(name+"_terrain.txt")).write_text("\n".join("".join(row) for row in terrain), encoding="ascii")
     return p
 
-def arena(index, region):
-    _,grass,water,dirt,path,light=region
-    p=Raster(320,104)
-    p.box(0,0,320,104,grass[0])
-    p.box(0,0,320,17,water[0]); p.box(0,9,320,11,water[1])
-    for x,h in [(0,19),(32,25),(68,21),(107,27),(144,19),(177,23),(213,25),(258,22),(288,19)]:
-        p.poly([(x,39),(x+21,h-12),(x+44,39)],grass[1]); p.poly([(x+10,31),(x+21,h-12),(x+27,29)],grass[2])
-    scenic=Raster.load(SOURCE/"battlefield.png")
-    climate=bytes.fromhex(water[2])
-    for y in range(41):
-        for x in range(320):
-            vista=scenic.sample(x*scenic.w//320, y*108//41)
-            backdrop=p.sample(x,y)
-            tint=(sum(vista[:3])//45-7)*4
-            colors=tuple(round(.69*v+.22*b+.09*c)+tint for v,b,c in zip(vista[:3],backdrop[:3],climate))
-            p.pixel(x,y,tuple(max(0,min(255,(c//7)*7)) for c in colors)+(255,))
-    p.box(0,40,320,64,path); p.box(0,40,320,4,light); p.box(0,44,320,4,dirt)
-    rng=random.Random(392+index)
-    accent=bytes.fromhex(path)
-    for _ in range(1130):
-        x,y=rng.randrange(320),rng.randrange(47,104)
-        delta=rng.choice((-20,-11,-6,6,11,16))
-        tone="".join(f"{max(0,min(255,v+delta)):02x}" for v in accent)
-        p.box(x,y,rng.randint(1,5),1,tone)
-    for y in (51,63,78,95):
-        p.box(0,y,320,1,dirt)
-        spacing=20 if y<75 else 26
-        for x in range((y%3)*9,320,spacing):
-            p.box(x,y,1,9 if y<75 else 14,dirt); p.box(x+2,y+1,4,1,light)
-    for x in (10,45,93,214,262,299):
-        p.box(x,31,6,15,STONE[0]); p.box(x+1,31,4,12,STONE[2]); p.box(x,31,6,2,STONE[3])
-    if index in (0,3):
-        wall = ("4f4c65","676581","a09aac") if index==0 else ("613c58","865674","b7798b")
-        p.box(0,15,320,30,wall[0])
-        p.box(0,17,320,23,wall[1])
-        for y in range(16,43,5):
-            p.box(0,y,320,1,wall[0])
-            for x in range((y%2)*6,320,12):
-                p.box(x,y,1,5,wall[0]); p.box(x+1,y+1,rng.randint(2,8),1,wall[2])
-                p.box(x+5,y+3,3,1,rng.choice((wall[1],wall[0],wall[2])))
-        for x in (15,78,230,296):
-            p.box(x,5,12,40,STONE[0]); p.box(x+2,7,8,34,wall[2]); p.box(x+6,8,4,32,wall[1])
-        p.shape([(137,44),(137,28),(145,20),(172,20),(181,28),(181,44)],wall[2])
-        p.poly([(143,43),(143,29),(150,24),(168,24),(175,29),(175,43)],INK)
-        for x in range(145,176,4):
-            p.box(x,28,2,15,wall[0])
-        for x in (57,103,206,260):
-            p.shape([(x,30),(x,23),(x+4,19),(x+8,23),(x+8,30)],INK)
-            p.box(x+4,23,1,6,"8ba4bf")
+def arena(index):
+    sheet=atlas("arenas")
+    left,top,right,bottom=cell(sheet,index%2,index//2,2,2)
+    bounds=(left,top+70,right,bottom-105)
+    resample(sheet,bounds,480,160,solid=True).save("arena"+str(index))
+
+
+CAST_ORDER=("wayfarer","lancer","healer","archer","warden","duelist","seer","hunt","sentinel")
+ENEMY_ORDER=("slime","beetle","bat","ghost","stag","knight","wyvern","phoenix")
+ITEM_ORDER=("sword","shield","circlet","wand")
+MOTIONS=("down","up","side","attack","skill","guard","hit","fallen")
+
+def directional_pose(name, facing):
+    if facing=="down" or name not in CAST_ORDER:
+        return Raster.load(OUT/(name+".png"))
+    sheet=atlas("rear" if facing=="up" else "side")
+    index=CAST_ORDER.index(name)
+    sprite=cutout(sheet,cell(sheet,index%3,index//3,3,3),52,58)
+    result=Raster(SOURCE_CAST_WIDTH,SOURCE_CAST_HEIGHT)
+    stamp_at_feet(result,sprite,result.w//2,result.h-2)
+    return result
+
+def deform(source, action, frame):
+    if action in ("down","up","side") and frame==0:
+        return source
+    target=Raster(source.w,source.h)
+    center=source.w//2
+    for y in range(source.h):
+        for x in range(source.w):
+            r,g,b,alpha=source.sample(x,y)
+            if not alpha: continue
+            dx=dy=0
+            leg=max(0,min(1,(y-source.h*.60)/(source.h*.32)))
+            upper=max(0,min(1,(source.h*.62-y)/(source.h*.5)))
+            wing=-1 if x<center else 1
+            if action in ("down","up","side"):
+                swing=(0,1,0,-1)[frame]
+                if action=="side":
+                    dx=round(wing*leg*swing*4)
+                    dy=-round(max(0,wing*swing)*leg*3)
+                else:
+                    dy=-round(max(0,wing*swing)*leg*5)
+                    dx=round(wing*leg*abs(swing)*1)
+                if frame in (1,3) and y<source.h*.64:
+                    dx=round(upper*swing)
+                    dy=-1
+            elif action=="attack":
+                shoulder=(0,4,-6,-2)[frame]
+                weapon=(0,-7,6,2)[frame]
+                dx=round(upper*shoulder)-round(leg*wing*(frame==2)*4)
+                if x<center-6 and y>source.h*.23:
+                    dy+=weapon
+                    dx+=(-1 if frame==2 else 1)
+            elif action=="skill":
+                dy=-(0,3,5,2)[frame]
+                dx=round((x-center)*upper*(0,.04,.09,.03)[frame])
+            elif action=="guard":
+                dy=round(upper*(1,5,6,3)[frame])
+                dx=round(upper*(-1,-3,-4,-2)[frame])
+            elif action=="hit":
+                dx=round(upper*(2,7,4,1)[frame])
+                dy=round(upper*(0,-2,2,1)[frame])
+                if frame==1:
+                    r,g,b=(r*2+255)//3,(g*2+168)//3,(b*2+176)//3
+            elif action=="fallen":
+                dy=round(upper*(2,4,7,10)[frame])
+                r,g,b=r*3//4,g*3//4,b*3//4
+            if 0<=x+dx<target.w and 0<=y+dy<target.h:
+                target.pixel(x+dx,y+dy,(r,g,b,alpha))
+    return target
+
+def motion_atlas(name):
+    originals={facing:directional_pose(name,facing) for facing in ("down","up","side")}
+    sheet=Raster(SOURCE_CAST_WIDTH*4,SOURCE_CAST_HEIGHT*len(MOTIONS))
+    for row,action in enumerate(MOTIONS):
+        source=originals[action] if action in originals else originals["down"]
+        for frame in range(4):
+            sheet.stamp(deform(source,action,frame),frame*source.w,row*source.h)
+    sheet.save("motion_"+name)
+
+def combat_effect(kind):
+    p=Raster(44,36)
+    if kind in ("slash","cleave","claw"):
+        edge,shine={
+            "slash":("659fd4","e5f4f6"),
+            "cleave":("e89750","ffe09a"),
+            "claw":("b45371","ff96a0"),
+        }[kind]
+        offsets=(0,7) if kind=="claw" else (0,)
+        for dx in offsets:
+            p.poly([(4+dx,28),(14+dx,25),(28+dx,14),(38+dx,4),(34+dx,14),(24+dx,25),(13+dx,31)],edge)
+            p.poly([(9+dx,28),(24+dx,20),(34+dx,9),(30+dx,17),(19+dx,27)],shine)
+        p.box(11,10,2,2,shine); p.box(31,26,3,2,edge)
+    elif kind=="ward":
+        p.shape([(22,3),(36,8),(34,22),(22,33),(10,22),(8,8)],"477eab")
+        p.poly([(22,6),(33,10),(30,22),(22,29),(13,20),(11,10)],"769bc1")
+        p.poly([(22,10),(29,12),(27,22),(22,26),(16,20),(15,12)],"35577a")
+        p.line(11,10,22,6,"d8eff1"); p.line(22,7,32,10,"addbe6")
+    elif kind in ("pierce","volley"):
+        lanes=(12,23) if kind=="volley" else (18,)
+        for y in lanes:
+            p.poly([(3,y),(22,y-2),(34,y-2),(40,y),(34,y+2),(22,y+2)],"ac7bcf")
+            p.line(10,y,38,y,"faf1e7")
+            p.line(39,y,33,y-4,"f5c975"); p.line(39,y,33,y+4,"f5c975")
     else:
-        for x,y in [(7,27),(36,29),(62,25),(89,28),(118,33),(174,27),(204,31),(237,26),(264,34),(293,28)]:
-            p.box(x+4,y-5,3,17,dirt)
-            p.poly([(x-3,y+3),(x+1,y-10),(x+6,y-16),(x+10,y-11),(x+14,y+3)],grass[0])
-            p.poly([(x-1,y+2),(x+3,y-9),(x+6,y-13),(x+11,y+1)],grass[2])
-            p.box(x+4,y-5,4,1,grass[4])
-    for x,y in [(21,60),(68,74),(127,53),(159,91),(187,59),(222,83),(293,67)]:
-        p.box(x,y,6,1,grass[2]); p.box(x+2,y-2,1,2,grass[1]); p.box(x+5,y-1,1,1,grass[4])
-    p.save("arena"+str(index))
+        edge,shine=("75aa88","eaf0b1") if kind=="heal" else ("a45795","ffc1b2")
+        for x,y in [(22,15),(8,10),(35,8),(10,26),(33,26)]:
+            half=9 if x==22 else 3
+            p.poly([(x,y-half),(x+2,y-2),(x+half,y),(x+2,y+2),
+                    (x,y+half),(x-2,y+2),(x-half,y),(x-2,y-2)],edge)
+            p.line(x,y-half+2,x,y+half-2,shine)
+            p.line(x-half+2,y,x+half-2,y,shine)
+    return p
 
 def draw_party_and_enemies():
     catalog=json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))
     recruits=[catalog["starter"],*(entry for entry in catalog["rewards"] if entry["category"]=="Recruit")]
-    for art in sorted({entry["art"] for entry in recruits if entry.get("fixedPose")}):
-        source_party_sprite(art)
-    enemies={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["boss"]]}
-    for art in sorted(enemies):
-        (OUT/(art+".png")).write_bytes((SOURCE/(art+".png")).read_bytes())
+    for name in sorted({entry["art"] for entry in recruits if entry.get("fixedPose")}):
+        source_party_sprite(name)
+        motion_atlas(name)
+    enemies=atlas("monsters")
+    for index,name in enumerate(ENEMY_ORDER):
+        # The two rows leave asymmetric gutters around the broad bosses.
+        columns=[0,423,889,1335,1774] if index<4 else [0,417,830,1328,1774]
+        top,bottom=(0,411) if index<4 else (411,887)
+        col=index%4
+        cutout(enemies,(columns[col],top,columns[col+1],bottom),
+               112 if index>=4 else 82,112 if index>=4 else 68).save(name)
+    extra={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["boss"]]}
+    for name in sorted(extra.difference(ENEMY_ORDER)):
+        (OUT/(name+".png")).write_bytes((SOURCE/(name+".png")).read_bytes())
+    items=atlas("items")
+    for index,item in enumerate(ITEM_ORDER):
+        cutout(items,cell(items,index%2,index//2,2,2),44,44).save(item)
+    for effect in ("slash","cleave","claw","ward","pierce","volley","heal","omen"):
+        combat_effect(effect).save("fx_"+effect)
     for name in ("sword","shield","circlet","wand"):
         for tier in range(1,5):
             poses=Raster(PARTY_WIDTH*len(DIRECTIONS)*2,PARTY_HEIGHT)
@@ -560,21 +595,19 @@ def draw_party_and_enemies():
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cast-only",action="store_true",help="Regenerate source party sprites, enemies, and worn gear.")
+    parser.add_argument("--cast-only",action="store_true",help="Regenerate party animation, monsters, equipment, and combat effects.")
     options=parser.parse_args()
     draw_party_and_enemies()
     if options.cast_only:
         raise SystemExit(0)
-    for name in ("sword","shield","circlet","wand"):
-        icon(name).save(name)
     for kind in ("butterfly","leaf","snow","ember"):
         for frame in range(2):
             ambience(kind,frame).save(f"air_{kind}_{frame}")
     for i,region in enumerate(REGIONS):
         world=make_map(i,region)
-        arena(i,region)
+        arena(i)
         if i==0:
             # The title puts the castle on the left of the menu panel.
             title=Raster(320,180)
-            title.stamp(world,-650,-103)
+            title.stamp(world,-650,-72)
             title.save("arrival")

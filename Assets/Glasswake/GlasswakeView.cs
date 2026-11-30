@@ -150,6 +150,23 @@ namespace Glasswake
             return sprite;
         }
 
+        public Sprite MotionFrame(string id, MotionPose pose, int frame)
+        {
+            const int columns = 4, rows = 8;
+            if ((int)pose >= rows) return null;
+            string key = "motion_" + id + "/" + (int)pose + "/" + frame;
+            if (art.TryGetValue(key, out Sprite sprite)) return sprite;
+            var texture = PixelTexture("motion_" + id);
+            if (texture != null && texture.width % columns == 0 && texture.height % rows == 0)
+            {
+                int width = texture.width / columns, height = texture.height / rows;
+                sprite = Sprite.Create(texture, new Rect(frame * width, (rows - 1 - (int)pose) * height, width, height),
+                    Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+            }
+            art.Add(key, sprite);
+            return sprite;
+        }
+
         public Button Action(string name, float x, float y, float w, float h, Action pressed,
             bool primary = false, Transform parent = null)
         {

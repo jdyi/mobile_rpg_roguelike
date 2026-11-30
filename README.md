@@ -24,9 +24,11 @@ The draft uses player level in place of Brotato's shop wave. Levels 1–2 reserv
 
 ## Pixel art
 
-[Art/Source](Art/Source) supplies the nine playable character illustrations and all eight monster and boss sprites. The party images keep their original pixels on a shared 56×70 canvas. The same illustration appears in the field, battle, party screen, and recruit offers. The sprite mirrors and bobs in the field, and equipped items are drawn in a separate layer.
+[Art/Source](Art/Source) supplies the original party illustrations. The selected portraits appear in recruit offers, equipment screens, and battle idle poses. [The World atlases](Art/Source/World) supply the upgraded terrain, castle, props, arenas, monsters, items, and matching side and rear views. [ImageGen prompts](Art/Source/World/Prompts.md)
 
-Run `python Art/DrawGlasswake.py` to regenerate the [sprites, arenas, maps, and collision grids](Assets/Resources/Glasswake/Pixel). Use `python Art/DrawGlasswake.py --cast-only` to regenerate source party and enemy sprites, gear atlases, and the key. New PNGs should use point filtering and uncompressed import settings.
+Party animation sheets use four frames per row on a 56×70 canvas. The rows are down, up, side, attack, skill, guard, hit, and fallen. Right-facing movement mirrors the left-facing strip. The battle renderer plays windup, strike, and recovery as enemies and party members take their turns. Skill effects and floating numbers follow their targets.
+
+Run `python Art/DrawGlasswake.py` to regenerate the [sprites, arenas, maps, and collision grids](Assets/Resources/Glasswake/Pixel). Use `python Art/DrawGlasswake.py --cast-only` to regenerate the cast, animation sheets, equipment, and combat effects. New PNGs should use point filtering and uncompressed import settings.
 
 ## Unity MCP
 

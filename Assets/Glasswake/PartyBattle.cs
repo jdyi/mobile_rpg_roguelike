@@ -6,6 +6,25 @@ using UnityEngine;
 namespace Glasswake
 {
     public enum Order { Attack, Skill, Guard }
+    public enum MotionPose { Down, Up, Side, Attack, Skill, Guard, Hit, Fallen, BattleIdle }
+
+    public readonly struct BattleImpact
+    {
+        public readonly MotionPose Pose;
+        public readonly string Effect;
+        public readonly int Damage;
+        public readonly PartyMember Healed;
+        public readonly int Recovery;
+
+        public BattleImpact(MotionPose pose, string effect, int damage = 0, PartyMember healed = null, int recovery = 0)
+        {
+            Pose = pose;
+            Effect = effect;
+            Damage = damage;
+            Healed = healed;
+            Recovery = recovery;
+        }
+    }
 
     public sealed class EnemySlot
     {
@@ -114,7 +133,7 @@ namespace Glasswake
                 pending.Enqueue(turn);
         }
 
-        public bool ResolveNext(out object actor, out object target, out string message)
+        public bool ResolveNext(out object actor, out object target, out string message, out BattleImpact impact)
         {
             while (pending.Count > 0 && !Won && !Lost)
             {
@@ -122,23 +141,24 @@ namespace Glasswake
                 if (turn.Member != null && turn.Member.Health > 0)
                 {
                     actor = turn.Member;
-                    message = ResolveMember(turn, out target);
+                    message = ResolveMember(turn, out target, out impact);
                     return true;
                 }
                 if (turn.Enemy != null && turn.Enemy.Health > 0)
                 {
                     actor = turn.Enemy;
-                    message = ResolveEnemy(turn.Enemy, out target);
+                    message = ResolveEnemy(turn.Enemy, out target, out impact);
                     return true;
                 }
             }
             pending.Clear();
             actor = target = null;
             message = null;
+            impact = default;
             return false;
         }
 
-        private string ResolveMember(Turn turn, out object target)
+        private string ResolveMember(Turn turn, out object target, out BattleImpact impact)
         {
             var member = turn.Member;
             if (turn.Order == Order.Guard)
@@ -146,6 +166,7 @@ namespace Glasswake
                 guarded.Add(member);
                 focus[member] = Mathf.Min(3, focus[member] + 1);
                 target = member;
+                impact = new BattleImpact(MotionPose.Guard, "ward");
                 return member.Name + " guards and restores focus.";
             }
             var enemy = turn.Target.Health > 0 ? turn.Target : Enemies.First(x => x.Health > 0);
@@ -155,6 +176,8 @@ namespace Glasswake
             int damage = Mathf.Max(1, power - foe.armor);
             int hits = 1;
             string note = "";
+            PartyMember healed = null;
+            int recovered = 0;
             bool useSkill = turn.Order == Order.Skill && focus[member] > 0;
             if (useSkill)
             {
@@ -163,8 +186,9 @@ namespace Glasswake
                 {
                     case "Mend":
                         var ally = run.Active.Where(x => x.Health > 0).OrderBy(x => x.Health / (float)x.MaxHealth(run.Level)).First();
-                        int recovered = Mathf.Min(ally.MaxHealth(run.Level) - ally.Health, 10 + power / 2);
+                        recovered = Mathf.Min(ally.MaxHealth(run.Level) - ally.Health, 10 + power / 2);
                         ally.Health += recovered;
+                        healed = ally;
                         damage = Mathf.Max(1, damage / 2);
                         note = " " + ally.Name + " recovers " + recovered + " HP.";
                         break;
@@ -196,18 +220,31 @@ namespace Glasswake
                     damage += Mathf.Max(1, power + random.Next(-1, 3) - foe.armor - hit * 2);
                 }
             }
-            if (hits == 0) return member.Name + " misses " + foe.name + ".";
+            if (hits == 0)
+            {
+                impact = new BattleImpact(MotionPose.Attack, "miss");
+                return member.Name + " misses " + foe.name + ".";
+            }
             if (enemy.Ward > 0)
             {
                 damage = Mathf.Max(1, damage - enemy.Ward);
                 enemy.Ward = 0;
             }
             enemy.Health = Mathf.Max(0, enemy.Health - damage);
+            string effect = useSkill ? member.Character.skill switch
+            {
+                "Mend" => "heal",
+                "Bulwark" => "ward",
+                "Pierce" => "pierce",
+                "Volley" => "volley",
+                _ => "cleave"
+            } : "slash";
+            impact = new BattleImpact(useSkill ? MotionPose.Skill : MotionPose.Attack, effect, damage, healed, recovered);
             string action = useSkill ? " uses " + member.Character.skill + " for " : " hits for ";
             return member.Name + action + damage + (hits > 1 ? " (" + hits + " hits)." : ".") + note;
         }
 
-        private string ResolveEnemy(EnemySlot enemy, out object target)
+        private string ResolveEnemy(EnemySlot enemy, out object target, out BattleImpact impact)
         {
             var definition = enemy.Definition;
             var survivors = run.Active.Where(x => x.Health > 0).ToArray();
@@ -227,6 +264,8 @@ namespace Glasswake
                     case "Renew": enemy.Health = Mathf.Min(enemy.MaxHealth, enemy.Health + 12); break;
                 }
             }
+            impact = new BattleImpact(special ? MotionPose.Skill : MotionPose.Attack,
+                blocked ? "ward" : special ? "omen" : "claw", damage);
             return (special ? definition.special : definition.attack) + " hits " + member.Name + " for " + damage + ".";
         }
     }

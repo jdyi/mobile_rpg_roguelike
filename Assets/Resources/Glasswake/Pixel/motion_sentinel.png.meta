@@ -1,0 +1,1183 @@
+fileFormatVersion: 2
+guid: 0204b461ffbfc5340b4281a4d2e5af17
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3113919246863270177
+    second: motion_sentinel_0
+  - first:
+      213: 4448626409946392637
+    second: motion_sentinel_1
+  - first:
+      213: -3642696496956876641
+    second: motion_sentinel_2
+  - first:
+      213: -1213300475464638787
+    second: motion_sentinel_3
+  - first:
+      213: 6303503688583121864
+    second: motion_sentinel_4
+  - first:
+      213: 125853980071519738
+    second: motion_sentinel_5
+  - first:
+      213: 441497344184459957
+    second: motion_sentinel_6
+  - first:
+      213: 25917241749724255
+    second: motion_sentinel_7
+  - first:
+      213: 7579676750561833131
+    second: motion_sentinel_8
+  - first:
+      213: 4403538111866305056
+    second: motion_sentinel_9
+  - first:
+      213: -5582666919505071829
+    second: motion_sentinel_10
+  - first:
+      213: -4639179555773314953
+    second: motion_sentinel_11
+  - first:
+      213: 5121575487180031222
+    second: motion_sentinel_12
+  - first:
+      213: -875150221085791997
+    second: motion_sentinel_13
+  - first:
+      213: -9216439275239879075
+    second: motion_sentinel_14
+  - first:
+      213: 3835192575295290765
+    second: motion_sentinel_15
+  - first:
+      213: -8165465375430507879
+    second: motion_sentinel_16
+  - first:
+      213: -5325117774157689812
+    second: motion_sentinel_17
+  - first:
+      213: -4145412073803170030
+    second: motion_sentinel_18
+  - first:
+      213: -5186270979856609349
+    second: motion_sentinel_19
+  - first:
+      213: 3486490291862261799
+    second: motion_sentinel_20
+  - first:
+      213: -2853793086966373990
+    second: motion_sentinel_21
+  - first:
+      213: -5783335924927574525
+    second: motion_sentinel_22
+  - first:
+      213: -4528420645037991792
+    second: motion_sentinel_23
+  - first:
+      213: -4277221104614866353
+    second: motion_sentinel_24
+  - first:
+      213: -8633870763229725193
+    second: motion_sentinel_25
+  - first:
+      213: 2576413420595077548
+    second: motion_sentinel_26
+  - first:
+      213: -14715826121284181
+    second: motion_sentinel_27
+  - first:
+      213: 8356508831496677892
+    second: motion_sentinel_28
+  - first:
+      213: 9140135669548885987
+    second: motion_sentinel_29
+  - first:
+      213: -219038191862026523
+    second: motion_sentinel_30
+  - first:
+      213: -7417831998064798447
+    second: motion_sentinel_31
+  - first:
+      213: -1548252174285362243
+    second: motion_sentinel_32
+  - first:
+      213: -4457538583975216363
+    second: motion_sentinel_33
+  - first:
+      213: -2097638496823203214
+    second: motion_sentinel_34
+  - first:
+      213: -1197784961479508073
+    second: motion_sentinel_35
+  - first:
+      213: 1844418874641179443
+    second: motion_sentinel_36
+  - first:
+      213: -3437167776808491778
+    second: motion_sentinel_37
+  - first:
+      213: 1826203578946843102
+    second: motion_sentinel_38
+  - first:
+      213: -3292440700347361223
+    second: motion_sentinel_39
+  - first:
+      213: 1538132905200652890
+    second: motion_sentinel_40
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: motion_sentinel_0
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 492
+        width: 52
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12189888e0dd63b20800000000000000
+      internalID: 3113919246863270177
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_1
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 492
+        width: 53
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d38a6476622bcbd30800000000000000
+      internalID: 4448626409946392637
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_2
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 492
+        width: 52
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f98535af5da827dc0800000000000000
+      internalID: -3642696496956876641
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_3
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 494
+        width: 51
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbe1e1a55ad792fe0800000000000000
+      internalID: -1213300475464638787
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_4
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 421
+        width: 51
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cb8c56153b8a7750800000000000000
+      internalID: 6303503688583121864
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_5
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 421
+        width: 50
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af56bbf278f1fb100800000000000000
+      internalID: 125853980071519738
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_6
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 421
+        width: 51
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b2a461de73802600800000000000000
+      internalID: 441497344184459957
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_7
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 421
+        width: 52
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5cdc0418931c5000800000000000000
+      internalID: 25917241749724255
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_8
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 351
+        width: 47
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba0768588db603960800000000000000
+      internalID: 7579676750561833131
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_9
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 375
+        width: 43
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02a7fa0f4928c1d30800000000000000
+      internalID: 4403538111866305056
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_10
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 351
+        width: 6
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b217393d3026682b0800000000000000
+      internalID: -5582666919505071829
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_11
+      rect:
+        serializedVersion: 2
+        x: 73
+        y: 351
+        width: 11
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77880e006c25e9fb0800000000000000
+      internalID: -4639179555773314953
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_12
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 354
+        width: 26
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f4c6b335cd731740800000000000000
+      internalID: 5121575487180031222
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_13
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 351
+        width: 47
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 309a31bb287dad3f0800000000000000
+      internalID: -875150221085791997
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_14
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 375
+        width: 45
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5e4e595f41a81080800000000000000
+      internalID: -9216439275239879075
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_15
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 351
+        width: 35
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8df0b7d357593530800000000000000
+      internalID: 3835192575295290765
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_16
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 282
+        width: 51
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99286b7e0807eae80800000000000000
+      internalID: -8165465375430507879
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_17
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 282
+        width: 54
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2c463c19916916b0800000000000000
+      internalID: -5325117774157689812
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_18
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 279
+        width: 23
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21fb855aea98876c0800000000000000
+      internalID: -4145412073803170030
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_19
+      rect:
+        serializedVersion: 2
+        x: 126
+        y: 282
+        width: 37
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbfcab8950aa608b0800000000000000
+      internalID: -5186270979856609349
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_20
+      rect:
+        serializedVersion: 2
+        x: 171
+        y: 280
+        width: 50
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7205c4fb270826030800000000000000
+      internalID: 3486490291862261799
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_21
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 212
+        width: 52
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9167e4be4a4568d0800000000000000
+      internalID: -2853793086966373990
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_22
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 215
+        width: 53
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30ecfe12e967dbfa0800000000000000
+      internalID: -5783335924927574525
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_23
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 217
+        width: 54
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09817fa7a61d721c0800000000000000
+      internalID: -4528420645037991792
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_24
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 214
+        width: 53
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4280a9211244a4c0800000000000000
+      internalID: -4277221104614866353
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_25
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 142
+        width: 51
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fdbf09f8445e2880800000000000000
+      internalID: -8633870763229725193
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_26
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 142
+        width: 50
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca16e190b5241c320800000000000000
+      internalID: 2576413420595077548
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_27
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 142
+        width: 50
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba5e67bb808bbcff0800000000000000
+      internalID: -14715826121284181
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_28
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 142
+        width: 51
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40a26cfe18848f370800000000000000
+      internalID: 8356508831496677892
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_29
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 72
+        width: 54
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e7a65607f848de70800000000000000
+      internalID: 9140135669548885987
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_30
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 105
+        width: 41
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5eee1ddcce1d5fcf0800000000000000
+      internalID: -219038191862026523
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_31
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 123
+        width: 14
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11552df59119e0990800000000000000
+      internalID: -7417831998064798447
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_32
+      rect:
+        serializedVersion: 2
+        x: 105
+        y: 123
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbbaef8b9d0838ae0800000000000000
+      internalID: -1548252174285362243
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_33
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 72
+        width: 55
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51b3f816644a322c0800000000000000
+      internalID: -4457538583975216363
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_34
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 72
+        width: 53
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27a2ba1a6e0b3e2e0800000000000000
+      internalID: -2097638496823203214
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_35
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 72
+        width: 39
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79f75b57cec906fe0800000000000000
+      internalID: -1197784961479508073
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_36
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 74
+        width: 9
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3336300c131b89910800000000000000
+      internalID: 1844418874641179443
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_37
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 2
+        width: 52
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef429ed2e1abc40d0800000000000000
+      internalID: -3437167776808491778
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_38
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 2
+        width: 52
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed17caaba7af75910800000000000000
+      internalID: 1826203578946843102
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_39
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 2
+        width: 52
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 938d1cb80a6ee42d0800000000000000
+      internalID: -3292440700347361223
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_sentinel_40
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 2
+        width: 52
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5213d75abb885510800000000000000
+      internalID: 1538132905200652890
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      motion_sentinel_0: 3113919246863270177
+      motion_sentinel_1: 4448626409946392637
+      motion_sentinel_10: -5582666919505071829
+      motion_sentinel_11: -4639179555773314953
+      motion_sentinel_12: 5121575487180031222
+      motion_sentinel_13: -875150221085791997
+      motion_sentinel_14: -9216439275239879075
+      motion_sentinel_15: 3835192575295290765
+      motion_sentinel_16: -8165465375430507879
+      motion_sentinel_17: -5325117774157689812
+      motion_sentinel_18: -4145412073803170030
+      motion_sentinel_19: -5186270979856609349
+      motion_sentinel_2: -3642696496956876641
+      motion_sentinel_20: 3486490291862261799
+      motion_sentinel_21: -2853793086966373990
+      motion_sentinel_22: -5783335924927574525
+      motion_sentinel_23: -4528420645037991792
+      motion_sentinel_24: -4277221104614866353
+      motion_sentinel_25: -8633870763229725193
+      motion_sentinel_26: 2576413420595077548
+      motion_sentinel_27: -14715826121284181
+      motion_sentinel_28: 8356508831496677892
+      motion_sentinel_29: 9140135669548885987
+      motion_sentinel_3: -1213300475464638787
+      motion_sentinel_30: -219038191862026523
+      motion_sentinel_31: -7417831998064798447
+      motion_sentinel_32: -1548252174285362243
+      motion_sentinel_33: -4457538583975216363
+      motion_sentinel_34: -2097638496823203214
+      motion_sentinel_35: -1197784961479508073
+      motion_sentinel_36: 1844418874641179443
+      motion_sentinel_37: -3437167776808491778
+      motion_sentinel_38: 1826203578946843102
+      motion_sentinel_39: -3292440700347361223
+      motion_sentinel_4: 6303503688583121864
+      motion_sentinel_40: 1538132905200652890
+      motion_sentinel_5: 125853980071519738
+      motion_sentinel_6: 441497344184459957
+      motion_sentinel_7: 25917241749724255
+      motion_sentinel_8: 7579676750561833131
+      motion_sentinel_9: 4403538111866305056
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

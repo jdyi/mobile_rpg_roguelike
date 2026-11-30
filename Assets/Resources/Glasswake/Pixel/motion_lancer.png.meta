@@ -1,0 +1,1235 @@
+fileFormatVersion: 2
+guid: 4a36522f5afc2fa4e9fce9f99a4eb7d1
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2093134353337728794
+    second: motion_lancer_0
+  - first:
+      213: 7079347813820749712
+    second: motion_lancer_1
+  - first:
+      213: -8574392262874136496
+    second: motion_lancer_2
+  - first:
+      213: 2939282219597582159
+    second: motion_lancer_3
+  - first:
+      213: -4881256822644911106
+    second: motion_lancer_4
+  - first:
+      213: -2907343382389435046
+    second: motion_lancer_5
+  - first:
+      213: 7855218362899328054
+    second: motion_lancer_6
+  - first:
+      213: 5289602546318587489
+    second: motion_lancer_7
+  - first:
+      213: 1347099411456949305
+    second: motion_lancer_8
+  - first:
+      213: -5092286193814342735
+    second: motion_lancer_9
+  - first:
+      213: -3426147717640837545
+    second: motion_lancer_10
+  - first:
+      213: -6595170484730932900
+    second: motion_lancer_11
+  - first:
+      213: 7550771853906952075
+    second: motion_lancer_12
+  - first:
+      213: 7173426406135677871
+    second: motion_lancer_13
+  - first:
+      213: 7704525701661130041
+    second: motion_lancer_14
+  - first:
+      213: -2052486447957126892
+    second: motion_lancer_15
+  - first:
+      213: 7018655379006270969
+    second: motion_lancer_16
+  - first:
+      213: 2292349836470854259
+    second: motion_lancer_17
+  - first:
+      213: 7522966982632579036
+    second: motion_lancer_18
+  - first:
+      213: 3143721679977293440
+    second: motion_lancer_19
+  - first:
+      213: -8636398422082437005
+    second: motion_lancer_20
+  - first:
+      213: -1776752431566966672
+    second: motion_lancer_21
+  - first:
+      213: -5203019200475835121
+    second: motion_lancer_22
+  - first:
+      213: 8628232953318452613
+    second: motion_lancer_23
+  - first:
+      213: 1936609975638285450
+    second: motion_lancer_24
+  - first:
+      213: -6928239623064462953
+    second: motion_lancer_25
+  - first:
+      213: 5844289188286122603
+    second: motion_lancer_26
+  - first:
+      213: 773083327452322390
+    second: motion_lancer_27
+  - first:
+      213: -5637635608038224755
+    second: motion_lancer_28
+  - first:
+      213: -3513033990566928318
+    second: motion_lancer_29
+  - first:
+      213: -249606930219429505
+    second: motion_lancer_30
+  - first:
+      213: -3980809969363964770
+    second: motion_lancer_31
+  - first:
+      213: -2708123219304851978
+    second: motion_lancer_32
+  - first:
+      213: 1280091613455293329
+    second: motion_lancer_33
+  - first:
+      213: -6477450566772819655
+    second: motion_lancer_34
+  - first:
+      213: 2864304176529883452
+    second: motion_lancer_35
+  - first:
+      213: -1376328287224674919
+    second: motion_lancer_36
+  - first:
+      213: -7446246133267378274
+    second: motion_lancer_37
+  - first:
+      213: -7457321325864448379
+    second: motion_lancer_38
+  - first:
+      213: -6273752221810027240
+    second: motion_lancer_39
+  - first:
+      213: -849257170240659181
+    second: motion_lancer_40
+  - first:
+      213: -5194646787865225301
+    second: motion_lancer_41
+  - first:
+      213: 3209137183573942697
+    second: motion_lancer_42
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: motion_lancer_0
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 493
+        width: 49
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e043224561b3f2e0800000000000000
+      internalID: -2093134353337728794
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_1
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 493
+        width: 49
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09759342455ee3260800000000000000
+      internalID: 7079347813820749712
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_2
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 493
+        width: 49
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 050878e7aa3a10980800000000000000
+      internalID: -8574392262874136496
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_3
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 493
+        width: 49
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4f4cb11b9d6ac820800000000000000
+      internalID: 2939282219597582159
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_4
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 421
+        width: 51
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef35cc428ca424cb0800000000000000
+      internalID: -4881256822644911106
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_5
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 421
+        width: 51
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a555894f89a07a7d0800000000000000
+      internalID: -2907343382389435046
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_6
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 421
+        width: 51
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63c6db97b77530d60800000000000000
+      internalID: 7855218362899328054
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_7
+      rect:
+        serializedVersion: 2
+        x: 171
+        y: 421
+        width: 51
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16632588d71786940800000000000000
+      internalID: 5289602546318587489
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_8
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 351
+        width: 50
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93c770907cbd1b210800000000000000
+      internalID: 1347099411456949305
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_9
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 375
+        width: 50
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b3f113dfa09459b0800000000000000
+      internalID: -5092286193814342735
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_10
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 367
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 756a006adc0e370d0800000000000000
+      internalID: -3426147717640837545
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_11
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 351
+        width: 14
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c51d878036f3974a0800000000000000
+      internalID: -6595170484730932900
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_12
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 354
+        width: 27
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8f3424defab9c860800000000000000
+      internalID: 7550771853906952075
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_13
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 351
+        width: 50
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa3cf185f412d8360800000000000000
+      internalID: 7173426406135677871
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_14
+      rect:
+        serializedVersion: 2
+        x: 171
+        y: 375
+        width: 50
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93df06a2e49fbea60800000000000000
+      internalID: 7704525701661130041
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_15
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 368
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 411563b337a1483e0800000000000000
+      internalID: -2052486447957126892
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_16
+      rect:
+        serializedVersion: 2
+        x: 186
+        y: 351
+        width: 33
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fdad8a71e5476160800000000000000
+      internalID: 7018655379006270969
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_17
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 283
+        width: 48
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37225c7e70010df10800000000000000
+      internalID: 2292349836470854259
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_18
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 283
+        width: 49
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cdf9ec0cc92f66860800000000000000
+      internalID: 7522966982632579036
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_19
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 279
+        width: 24
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 086adb7363eb0ab20800000000000000
+      internalID: 3143721679977293440
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_20
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 283
+        width: 35
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37048098469552880800000000000000
+      internalID: -8636398422082437005
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_21
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 281
+        width: 48
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 070b3aeb315b757e0800000000000000
+      internalID: -1776752431566966672
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_22
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 213
+        width: 49
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f05d91c9a992bc7b0800000000000000
+      internalID: -5203019200475835121
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_23
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 216
+        width: 49
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58daddd1824adb770800000000000000
+      internalID: 8628232953318452613
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_24
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 218
+        width: 49
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8cd562238830ea10800000000000000
+      internalID: 1936609975638285450
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_25
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 215
+        width: 49
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 799d47c25c2f9df90800000000000000
+      internalID: -6928239623064462953
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_26
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 143
+        width: 49
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6a43786d061b1150800000000000000
+      internalID: 5844289188286122603
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_27
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 143
+        width: 50
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65a929ab03b8aba00800000000000000
+      internalID: 773083327452322390
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_28
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 143
+        width: 49
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8cc9c1b84813c1b0800000000000000
+      internalID: -5637635608038224755
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_29
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 143
+        width: 49
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 240a26cc2323f3fc0800000000000000
+      internalID: -3513033990566928318
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_30
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 73
+        width: 49
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f719bc6c1d7398cf0800000000000000
+      internalID: -249606930219429505
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_31
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 105
+        width: 33
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9c2ab19c6251c8c0800000000000000
+      internalID: -3980809969363964770
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_32
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 105
+        width: 13
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f5d851c740da6ad0800000000000000
+      internalID: -2708123219304851978
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_33
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 123
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19b95fb4a8cc3c110800000000000000
+      internalID: 1280091613455293329
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_34
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 73
+        width: 50
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9397a5d47097b16a0800000000000000
+      internalID: -6477450566772819655
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_35
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 73
+        width: 49
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c314bba097d00c720800000000000000
+      internalID: 2864304176529883452
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_36
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 73
+        width: 41
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 995c6a107bc46ece0800000000000000
+      internalID: -1376328287224674919
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_37
+      rect:
+        serializedVersion: 2
+        x: 99
+        y: 91
+        width: 7
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9fc87cf79e99a890800000000000000
+      internalID: -7446246133267378274
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_38
+      rect:
+        serializedVersion: 2
+        x: 105
+        y: 99
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58e87e3c3c5428890800000000000000
+      internalID: -7457321325864448379
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_39
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 3
+        width: 49
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 815123218972fe8a0800000000000000
+      internalID: -6273752221810027240
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_40
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 3
+        width: 49
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3112adc6a15d634f0800000000000000
+      internalID: -849257170240659181
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_41
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 3
+        width: 49
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba75ba3d448e8e7b0800000000000000
+      internalID: -5194646787865225301
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: motion_lancer_42
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 3
+        width: 49
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a12c660445298c20800000000000000
+      internalID: 3209137183573942697
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      motion_lancer_0: -2093134353337728794
+      motion_lancer_1: 7079347813820749712
+      motion_lancer_10: -3426147717640837545
+      motion_lancer_11: -6595170484730932900
+      motion_lancer_12: 7550771853906952075
+      motion_lancer_13: 7173426406135677871
+      motion_lancer_14: 7704525701661130041
+      motion_lancer_15: -2052486447957126892
+      motion_lancer_16: 7018655379006270969
+      motion_lancer_17: 2292349836470854259
+      motion_lancer_18: 7522966982632579036
+      motion_lancer_19: 3143721679977293440
+      motion_lancer_2: -8574392262874136496
+      motion_lancer_20: -8636398422082437005
+      motion_lancer_21: -1776752431566966672
+      motion_lancer_22: -5203019200475835121
+      motion_lancer_23: 8628232953318452613
+      motion_lancer_24: 1936609975638285450
+      motion_lancer_25: -6928239623064462953
+      motion_lancer_26: 5844289188286122603
+      motion_lancer_27: 773083327452322390
+      motion_lancer_28: -5637635608038224755
+      motion_lancer_29: -3513033990566928318
+      motion_lancer_3: 2939282219597582159
+      motion_lancer_30: -249606930219429505
+      motion_lancer_31: -3980809969363964770
+      motion_lancer_32: -2708123219304851978
+      motion_lancer_33: 1280091613455293329
+      motion_lancer_34: -6477450566772819655
+      motion_lancer_35: 2864304176529883452
+      motion_lancer_36: -1376328287224674919
+      motion_lancer_37: -7446246133267378274
+      motion_lancer_38: -7457321325864448379
+      motion_lancer_39: -6273752221810027240
+      motion_lancer_4: -4881256822644911106
+      motion_lancer_40: -849257170240659181
+      motion_lancer_41: -5194646787865225301
+      motion_lancer_42: 3209137183573942697
+      motion_lancer_5: -2907343382389435046
+      motion_lancer_6: 7855218362899328054
+      motion_lancer_7: 5289602546318587489
+      motion_lancer_8: 1347099411456949305
+      motion_lancer_9: -5092286193814342735
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:
