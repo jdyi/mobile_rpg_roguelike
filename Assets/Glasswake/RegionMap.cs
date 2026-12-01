@@ -14,12 +14,13 @@ namespace Glasswake
         public int Height => tiles.Length * TileSize;
         public Vector2 Entry { get; }
 
-        public RegionMap(WaveDefinition wave)
+        public RegionMap(WaveDefinition wave, Texture2D texture = null)
         {
-            Texture = GlasswakeView.PixelTexture(wave.mapArt);
+            Texture = texture != null ? texture : GlasswakeView.PixelTexture(wave.mapArt);
             var terrain = Resources.Load<TextAsset>("Glasswake/Pixel/" + wave.mapArt + "_terrain");
             if (Texture == null || terrain == null)
                 throw new InvalidOperationException("Missing region art or collision grid for " + wave.mapArt);
+            Texture.filterMode = FilterMode.Point;
             tiles = terrain.text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             if (tiles.Length == 0 || Array.Exists(tiles, row => row.Length != tiles[0].Length) ||
                 Width != Texture.width || Height != Texture.height)

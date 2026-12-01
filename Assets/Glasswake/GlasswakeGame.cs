@@ -57,6 +57,9 @@ namespace Glasswake
         private int packPage, formationSlot = 1;
         private PartyMember gearRecipient;
         private BattleSounds sounds;
+        private RunCatalog catalog;
+        private ResourceRequest openingMap;
+        private Texture2D openingTexture;
 
         private sealed class Figure
         {
@@ -93,12 +96,14 @@ namespace Glasswake
                 events.AddComponent<InputSystemUIInputModule>();
             }
             ui = new GlasswakeView(transform);
+            catalog = RunCatalog.Load();
+            openingMap = Resources.LoadAsync<Texture2D>("Glasswake/Pixel/" + catalog.waves[0].mapArt);
             Open(Phase.Arrival);
         }
 
         private void BeginRun()
         {
-            run = new Expedition(RunCatalog.Load());
+            run = new Expedition(catalog);
             random = new System.Random();
             gearRecipient = run.Ren;
             StartWave();
@@ -106,9 +111,25 @@ namespace Glasswake
 
         private void OnDestroy() => sounds?.Release();
 
+        private IEnumerator EnterCastleGreen(Button button)
+        {
+            button.interactable = false;
+            if (openingMap != null)
+            {
+                if (!openingMap.isDone)
+                {
+                    button.GetComponentInChildren<Text>().text = "Opening the gate…";
+                    yield return openingMap;
+                }
+                openingTexture = openingMap.asset as Texture2D;
+                openingMap = null;
+            }
+            BeginRun();
+        }
+
         private void StartWave()
         {
-            region = new RegionMap(run.CurrentWave);
+            region = new RegionMap(run.CurrentWave, run.Wave == 0 ? openingTexture : null);
             remaining = run.Catalog.waveSeconds;
             position = region.Entry;
             facing = Vector2.up;
@@ -154,7 +175,7 @@ namespace Glasswake
 
             switch (phase)
             {
-                case Phase.Field: Walk(dt); break;
+                case Phase.Field: Walk(Mathf.Min(dt, 1f / 30)); break;
                 case Phase.Battle: UpdateBattle(); break;
                 case Phase.Omen:
                     AnimateOmen();
@@ -234,7 +255,8 @@ namespace Glasswake
             ui.Box(706, 301, 477, 2, Rule);
             ui.Label("Ren's apartment key opened the wrong door. A castle stood where his street should have been.",
                 706, 323, 465, 113, 24, Cream);
-            ui.Action("Cross the threshold", 706, 479, 290, 62, BeginRun, true);
+            var enter = ui.Action("Cross the threshold", 706, 479, 290, 62, null, true);
+            enter.onClick.AddListener(() => StartCoroutine(EnterCastleGreen(enter)));
         }
 
         private void Header(string kicker, string title, string detail)
