@@ -21,6 +21,11 @@ namespace Glasswake
         private readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         private readonly RectTransform surface;
         private readonly RectTransform canvasRoot;
+        private readonly Image transition;
+        private Rect lastSafeArea;
+        private Vector2 lastScreenSize;
+        private float screenScale = 1;
+        private float transitionTime, transitionDuration, transitionOpacity;
         private RectTransform page;
 
         public GlasswakeView(Transform owner)
@@ -40,15 +45,46 @@ namespace Glasswake
             surface = new GameObject("Game layout", typeof(RectTransform)).GetComponent<RectTransform>();
             surface.SetParent(canvasRoot, false);
             surface.sizeDelta = new Vector2(1280, 720);
+            transition = Box(0, 0, 1280, 720, Ink, surface);
+            transition.name = "Screen transition";
+            transition.enabled = false;
+            Resize();
         }
 
         public void Resize()
         {
             Rect safe = Screen.safeArea;
-            float pixelsToUnits = canvasRoot.rect.width / Mathf.Max(1, Screen.width);
-            float scale = Mathf.Min(safe.width / 1280, safe.height / 720) * pixelsToUnits;
-            surface.localScale = Vector3.one * scale;
-            surface.anchoredPosition = (safe.center - new Vector2(Screen.width, Screen.height) * .5f) * pixelsToUnits;
+            var size = new Vector2(Screen.width, Screen.height);
+            if (size == lastScreenSize && safe == lastSafeArea) return;
+            lastScreenSize = size;
+            lastSafeArea = safe;
+            float pixelsToUnits = canvasRoot.rect.width / Mathf.Max(1, size.x);
+            if (pixelsToUnits <= 0) pixelsToUnits = 1;
+            screenScale = Mathf.Max(.01f, Mathf.Min(safe.width / 1280, safe.height / 720));
+            surface.localScale = Vector3.one * (screenScale * pixelsToUnits);
+            var topLeft = safe.center + new Vector2(-640, 360) * screenScale;
+            var snap = new Vector2(Mathf.Round(topLeft.x) - topLeft.x, Mathf.Round(topLeft.y) - topLeft.y);
+            surface.anchoredPosition = (safe.center + snap - size * .5f) * pixelsToUnits;
+        }
+
+        public Vector2 SnapToScreenPixel(Vector2 point) =>
+            new Vector2(Mathf.Round(point.x * screenScale), Mathf.Round(point.y * screenScale)) / screenScale;
+
+        public void Reveal(float duration, float opacity)
+        {
+            transition.transform.SetAsLastSibling();
+            transitionDuration = transitionTime = duration;
+            transitionOpacity = opacity;
+            TickTransition(0);
+        }
+
+        public void TickTransition(float dt)
+        {
+            if (transitionTime <= 0) return;
+            transitionTime = Mathf.Max(0, transitionTime - dt);
+            float t = transitionTime / transitionDuration;
+            transition.enabled = t > 0;
+            transition.color = new Color(Ink.r, Ink.g, Ink.b, transitionOpacity * t * t);
         }
 
         public void Clear()
@@ -126,7 +162,8 @@ namespace Glasswake
             {
                 var texture = PixelTexture(id);
                 if (texture != null)
-                    sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * .5f);
+                    sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * .5f,
+                        100, 0, SpriteMeshType.FullRect);
                 art.Add(id, sprite);
             }
             return sprite;

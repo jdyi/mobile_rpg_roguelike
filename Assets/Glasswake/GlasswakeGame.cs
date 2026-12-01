@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -25,16 +26,18 @@ namespace Glasswake
         private Expedition run;
         private System.Random random;
         private Phase phase;
-        private bool boss, wasWalking;
+        private bool boss, cameraReady, impactPresented;
+        private int displayedSeconds;
         private PartyBattle battle;
         private RewardDefinition[] offers;
         private float remaining, distance, encounterAt, transitionAt, responseAt, walkDistance;
         private Vector2 position, facing;
         private RegionMap region;
         private FieldAtmosphere atmosphere;
-        private Vector2 fieldOrigin;
+        private Vector2 fieldOrigin, cameraPosition, cameraVelocity;
         private readonly PartyTrail trail = new();
         private readonly List<Figure> fieldParty = new();
+        private readonly List<Figure> fieldDepth = new(Expedition.PartyLimit);
         private readonly Dictionary<object, Figure> figures = new();
         private readonly List<Button> targets = new();
         private readonly List<Text> partyRows = new();
@@ -53,6 +56,7 @@ namespace Glasswake
         private BattleImpact actionImpact;
         private int packPage, formationSlot = 1;
         private PartyMember gearRecipient;
+        private BattleSounds sounds;
 
         private sealed class Figure
         {
@@ -61,6 +65,8 @@ namespace Glasswake
             public Image Sprite;
             public (RewardDefinition Item, Image Layer)[] Gear;
             public Vector2 Home;
+            public float FieldY;
+            public MotionPose FieldFacing = MotionPose.Up;
             public bool FixedPose;
             public int Pose = -1;
         }
@@ -74,6 +80,11 @@ namespace Glasswake
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Ink;
             camera.cullingMask = 0;
+            camera.gameObject.AddComponent<AudioListener>();
+            sounds = new BattleSounds(gameObject.AddComponent<AudioSource>());
+#if UNITY_ANDROID || UNITY_IOS
+            Application.targetFrameRate = 60;
+#endif
 
             if (EventSystem.current == null)
             {
@@ -93,16 +104,34 @@ namespace Glasswake
             StartWave();
         }
 
+        private void OnDestroy() => sounds?.Release();
+
         private void StartWave()
         {
             region = new RegionMap(run.CurrentWave);
             remaining = run.Catalog.waveSeconds;
             position = region.Entry;
             facing = Vector2.up;
-            trail.Reset(position);
+            trail.Stage(region, position, facing);
+            cameraReady = false;
+            cameraVelocity = Vector2.zero;
             walkDistance = 0;
             ResetEncounter();
             Open(Phase.Field);
+            StartCoroutine(WarmEncounter(run.CurrentWave));
+        }
+
+        private IEnumerator WarmEncounter(WaveDefinition wave)
+        {
+            var artwork = wave.encounters.Select(foe => foe.art)
+                .Concat(new[] { wave.arenaArt, wave.boss.art, "fx_slash", "fx_claw", "fx_ward" })
+                .Concat(run.Catalog.rewards.Select(reward => reward.art));
+            foreach (string id in artwork.Distinct())
+            {
+                yield return null;
+                if (run.CurrentWave != wave || phase != Phase.Field) yield break;
+                ui.SpriteFor(id);
+            }
         }
 
         private void Update()
@@ -110,6 +139,7 @@ namespace Glasswake
             if (ui == null) return;
             ui.Resize();
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
+            ui.TickTransition(dt);
             if (phase == Phase.Field || (phase == Phase.Battle && !boss))
             {
                 remaining = Mathf.Max(0, remaining - dt);
@@ -150,15 +180,13 @@ namespace Glasswake
             float traveled = Vector2.Distance(previous, position);
             if (traveled > .01f)
             {
-                facing = move;
+                facing = position - previous;
                 trail.Walk(position);
                 distance += traveled;
                 walkDistance += traveled;
             }
-            bool walking = traveled > .01f;
-            if (walking || wasWalking) RenderField(walking);
+            RenderField(traveled > .01f, dt);
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
-            wasWalking = walking;
             if (distance < encounterAt || !region.CanEncounter(position)) return;
 
             var choices = run.CurrentWave.encounters;
@@ -176,8 +204,10 @@ namespace Glasswake
 
         private void Open(Phase screen)
         {
+            var previous = phase;
             phase = screen;
             ui.Clear();
+            displayedSeconds = -1;
             switch (screen)
             {
                 case Phase.Arrival: DrawArrival(); break;
@@ -190,6 +220,9 @@ namespace Glasswake
                 case Phase.Defeat:
                 case Phase.Victory: DrawEnding(); break;
             }
+            if (previous == Phase.Field && screen == Phase.Battle) ui.Reveal(.22f, .76f);
+            else if (previous == Phase.Battle && screen == Phase.Draft) ui.Reveal(.16f, .44f);
+            else if (screen == Phase.Field && previous is Phase.Draft or Phase.Arrival) ui.Reveal(.17f, .47f);
         }
 
         private void DrawArrival()
@@ -248,44 +281,59 @@ namespace Glasswake
             ui.Label("▶", 94, 55, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
             ui.Label("▼", 53, 99, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
             ui.Label("Drag pad  /  WASD or arrows", 980, 643, 260, 34, 16, Muted, TextAnchor.MiddleCenter);
-            wasWalking = false;
             if (!string.IsNullOrEmpty(fieldNotice))
             {
                 ui.Frame(42, 641, 576, 43, Rule, Ink);
                 ui.Label(fieldNotice, 55, 642, 550, 40, 17, Cream);
                 fieldNotice = null;
             }
-            RenderField(false);
+            RenderField(false, 0);
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
         }
 
-        private void RenderField(bool moving)
+        private void RenderField(bool moving, float dt)
         {
             var view = new Vector2(FieldWidth, FieldHeight) / FieldScale;
             float gateLookAhead = 62 * Mathf.Clamp01(1 - Vector2.Distance(position, region.Entry) / 125);
-            fieldOrigin = new Vector2(
-                Mathf.Round(Mathf.Clamp(position.x - view.x / 2, 0, region.Width - view.x)),
-                Mathf.Round(Mathf.Clamp(position.y - view.y / 2 - gateLookAhead, 0, region.Height - view.y)));
+            var target = new Vector2(Mathf.Clamp(position.x - view.x / 2, 0, region.Width - view.x),
+                Mathf.Clamp(position.y - view.y / 2 - gateLookAhead, 0, region.Height - view.y));
+            if (!cameraReady) cameraPosition = target;
+            else if (dt > 0) cameraPosition = Vector2.SmoothDamp(cameraPosition, target, ref cameraVelocity, .12f,
+                Mathf.Infinity, dt);
+            cameraReady = true;
+            fieldOrigin = ui.SnapToScreenPixel(cameraPosition * FieldScale) / FieldScale;
             mapImage.uvRect = new Rect(fieldOrigin.x / region.Width, 1 - (fieldOrigin.y + view.y) / region.Height,
                 view.x / region.Width, view.y / region.Height);
             mapMarker.anchoredPosition = new Vector2(986 + position.x / region.Width * 240, -209 - position.y / region.Height * 126);
 
-            var sorted = new List<(Figure Figure, float Y)>(fieldParty.Count);
+            int firstSibling = fieldParty[0].Frame.parent.childCount - fieldParty.Count;
+            fieldDepth.Clear();
             for (int i = 0; i < fieldParty.Count; i++)
             {
                 Vector2 direction = facing;
                 Vector2 point = i == 0 ? position : trail.At(i, out direction);
-                int facingIndex = Mathf.Abs(direction.x) > Mathf.Abs(direction.y) ? 2 : direction.y >= 0 ? 0 : 1;
                 var figure = fieldParty[i];
+                float x = Mathf.Abs(direction.x), y = Mathf.Abs(direction.y);
+                // Preserve the active axis near diagonals so a thumb drag does not flip poses every frame.
+                if (x > 0 || y > 0)
+                {
+                    bool sideways = figure.FieldFacing == MotionPose.Side ? x > y * .8f : x > y * 1.2f;
+                    figure.FieldFacing = sideways ? MotionPose.Side : direction.y >= 0 ? MotionPose.Down : MotionPose.Up;
+                }
                 int frame = moving ? (Mathf.FloorToInt(walkDistance / WalkPixelsPerFrame) + i * 2) % 4 : 0;
-                SetAnimationPose(figure, run.Active[i].Character.art, (MotionPose)facingIndex, frame,
-                    facingIndex == 2 && direction.x > 0);
-                figure.Frame.anchoredPosition = new Vector2(Mathf.Round(point.x - fieldOrigin.x) * FieldScale - FieldFigureWidth / 2,
-                    -Mathf.Round(point.y - fieldOrigin.y) * FieldScale + FieldFigureHeight - 4);
-                sorted.Add((figure, point.y));
+                SetAnimationPose(figure, run.Active[i].Character.art, figure.FieldFacing, frame,
+                    figure.FieldFacing == MotionPose.Side && direction.x > 0);
+                var feet = ui.SnapToScreenPixel((point - fieldOrigin) * FieldScale);
+                figure.Frame.anchoredPosition = new Vector2(feet.x - FieldFigureWidth / 2, -feet.y + FieldFigureHeight - 4);
+                figure.FieldY = point.y;
+                int depth = fieldDepth.Count;
+                while (depth > 0 && fieldDepth[depth - 1].FieldY > point.y) depth--;
+                fieldDepth.Insert(depth, figure);
             }
             // Draw the southernmost sprite above its neighbors at crossings.
-            foreach (var entry in sorted.OrderBy(x => x.Y)) entry.Figure.Frame.SetAsLastSibling();
+            for (int i = 0; i < fieldDepth.Count; i++)
+                if (fieldDepth[i].Frame.GetSiblingIndex() != firstSibling + i)
+                    fieldDepth[i].Frame.SetSiblingIndex(firstSibling + i);
         }
 
         private Figure DrawFigure(PartyMember member, float x, float y, float w, float h, Transform parent = null)
@@ -368,6 +416,8 @@ namespace Glasswake
         private void UpdateClock()
         {
             int seconds = Mathf.CeilToInt(remaining);
+            if (seconds == displayedSeconds) return;
+            displayedSeconds = seconds;
             clock.text = (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
             clock.color = seconds <= 15 ? Rose : Cream;
         }
@@ -379,6 +429,7 @@ namespace Glasswake
             choosingTarget = null;
             lastActor = lastTarget = null;
             actionStarted = 0;
+            impactPresented = true;
             responseAt = 0;
             report = boss ? foes[0].arrival : "Monsters block the road.";
             Open(Phase.Battle);
@@ -491,11 +542,15 @@ namespace Glasswake
                     report = result;
                     actionStarted = Time.unscaledTime;
                     responseAt = actionStarted + ActionSeconds;
+                    impactPresented = false;
                 }
                 else if (battle.Won) { WinBattle(); return; }
                 else if (battle.Lost) { Open(Phase.Defeat); return; }
-                else battle.BeginRound();
-                RefreshBattle();
+                else
+                {
+                    battle.BeginRound();
+                    RefreshBattle();
+                }
             }
 
             var keys = Keyboard.current;
@@ -530,6 +585,12 @@ namespace Glasswake
             int frame = progress < .15f ? 0 : progress < .32f ? 1 : progress < .63f ? 2 : 3;
             bool impact = progress >= .32f && progress < 1 && lastTarget != null;
             bool contact = impact && frame == 2;
+            if (!impactPresented && progress >= .32f)
+            {
+                impactPresented = true;
+                sounds.Impact(actionImpact);
+                RefreshBattle();
+            }
             foreach (var (unit, figure) in figures)
             {
                 var member = unit as PartyMember;
@@ -632,6 +693,7 @@ namespace Glasswake
             report = "+" + foes.Sum(x => x.xp) + " XP  /  +" + foes.Sum(x => x.gold) + " gold";
             if (levels > 0) report += "  /  Reached level " + run.Level;
             offers = RewardDraft.Roll(run, random, run.Level);
+            sounds.Reward();
             Open(Phase.Draft);
         }
 

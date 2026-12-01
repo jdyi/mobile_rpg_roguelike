@@ -56,14 +56,31 @@ namespace Glasswake
     public sealed class PartyTrail
     {
         private const float Spacing = 22;
-        private readonly List<(Vector2 Point, float Distance)> history = new();
+        private readonly List<(Vector2 Point, float Distance)> history = new(256);
+        private int first;
         private float total;
 
         public void Reset(Vector2 point)
         {
             history.Clear();
             history.Add((point, 0));
+            first = 0;
             total = 0;
+        }
+
+        public void Stage(RegionMap map, Vector2 leader, Vector2 facing)
+        {
+            // Lay out the formation on walkable ground behind the leader before the first step.
+            var tail = leader;
+            for (int i = 0; i < (Expedition.PartyLimit - 1) * Spacing; i++)
+                tail = map.Move(tail, -facing);
+            Reset(tail);
+            while ((leader - tail).sqrMagnitude > 1)
+            {
+                tail = Vector2.MoveTowards(tail, leader, 1);
+                Walk(tail);
+            }
+            Walk(leader);
         }
 
         public void Walk(Vector2 point)
@@ -73,15 +90,17 @@ namespace Glasswake
             total += step;
             history.Add((point, total));
             float keep = total - (Expedition.PartyLimit + 1) * Spacing;
-            while (history.Count > 2 && history[1].Distance < keep)
-                history.RemoveAt(0);
+            while (first + 2 < history.Count && history[first + 1].Distance < keep) first++;
+            if (first < 128) return;
+            history.RemoveRange(0, first);
+            first = 0;
         }
 
         public Vector2 At(int slot, out Vector2 direction)
         {
             float target = total - slot * Spacing;
             direction = Vector2.up;
-            for (int i = history.Count - 1; i > 0; i--)
+            for (int i = history.Count - 1; i > first; i--)
             {
                 var next = history[i];
                 var previous = history[i - 1];
@@ -89,7 +108,7 @@ namespace Glasswake
                 if (target >= previous.Distance)
                     return Vector2.Lerp(previous.Point, next.Point, Mathf.InverseLerp(previous.Distance, next.Distance, target));
             }
-            return history[0].Point;
+            return history[first].Point;
         }
     }
 }
