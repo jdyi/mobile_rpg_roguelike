@@ -18,6 +18,7 @@ namespace Glasswake
         private const float FieldHeight = 596;
         private const float FieldFigureWidth = 64;
         private const float FieldFigureHeight = 80;
+        private const float WalkPixelsPerFrame = 6;
         private const float OmenDuration = 4.2f;
 
         private GlasswakeView ui;
@@ -27,7 +28,7 @@ namespace Glasswake
         private bool boss, wasWalking;
         private PartyBattle battle;
         private RewardDefinition[] offers;
-        private float remaining, distance, encounterAt, transitionAt, responseAt, walkTime;
+        private float remaining, distance, encounterAt, transitionAt, responseAt, walkDistance;
         private Vector2 position, facing;
         private RegionMap region;
         private FieldAtmosphere atmosphere;
@@ -99,7 +100,7 @@ namespace Glasswake
             position = region.Entry;
             facing = Vector2.up;
             trail.Reset(position);
-            walkTime = 0;
+            walkDistance = 0;
             ResetEncounter();
             Open(Phase.Field);
         }
@@ -152,7 +153,7 @@ namespace Glasswake
                 facing = move;
                 trail.Walk(position);
                 distance += traveled;
-                walkTime += dt;
+                walkDistance += traveled;
             }
             bool walking = traveled > .01f;
             if (walking || wasWalking) RenderField(walking);
@@ -276,7 +277,7 @@ namespace Glasswake
                 Vector2 point = i == 0 ? position : trail.At(i, out direction);
                 int facingIndex = Mathf.Abs(direction.x) > Mathf.Abs(direction.y) ? 2 : direction.y >= 0 ? 0 : 1;
                 var figure = fieldParty[i];
-                int frame = moving ? (Mathf.FloorToInt(walkTime * 10) + i) % 4 : 0;
+                int frame = moving ? (Mathf.FloorToInt(walkDistance / WalkPixelsPerFrame) + i * 2) % 4 : 0;
                 SetAnimationPose(figure, run.Active[i].Character.art, (MotionPose)facingIndex, frame,
                     facingIndex == 2 && direction.x > 0);
                 figure.Frame.anchoredPosition = new Vector2(Mathf.Round(point.x - fieldOrigin.x) * FieldScale - FieldFigureWidth / 2,
@@ -331,15 +332,7 @@ namespace Glasswake
                 figure.Sprite.sprite = ui.SpriteFor(id + "_" + facing + suffix) ?? ui.SpriteFor(id);
             }
             figure.Outfit.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
-            float lean = pose switch
-            {
-                MotionPose.Attack when frameNumber == 2 => -7,
-                MotionPose.Skill when frameNumber == 1 => 3,
-                MotionPose.Hit when frameNumber == 1 => 8,
-                MotionPose.Fallen => -79,
-                _ => 0
-            };
-            figure.Outfit.localRotation = Quaternion.Euler(0, 0, lean);
+            figure.Outfit.localRotation = pose == MotionPose.Fallen ? Quaternion.Euler(0, 0, -90) : Quaternion.identity;
             if (motion != null || (int)pose >= (int)MotionPose.Attack)
             {
                 float sink = pose == MotionPose.Fallen ? size.y * .36f : 0;
@@ -533,35 +526,38 @@ namespace Glasswake
         private void RenderBattleAnimation()
         {
             float progress = lastActor == null ? 1 : Mathf.Clamp01((Time.unscaledTime - actionStarted) / ActionSeconds);
-            int frame = Mathf.Min(3, Mathf.FloorToInt(progress * 4));
+            // Hold each pose until the next beat, with the sprite and effect landing together.
+            int frame = progress < .15f ? 0 : progress < .32f ? 1 : progress < .63f ? 2 : 3;
             bool impact = progress >= .32f && progress < 1 && lastTarget != null;
-            float recoil = impact ? Mathf.Sin(Mathf.PI * (progress - .32f) / .68f) : 0;
+            bool contact = impact && frame == 2;
             foreach (var (unit, figure) in figures)
             {
                 var member = unit as PartyMember;
                 int forward = member != null ? -1 : 1;
                 bool acting = progress < 1 && unit == lastActor;
                 bool struck = impact && actionImpact.Damage > 0 && unit == lastTarget;
-                float distance = acting && actionImpact.Pose == MotionPose.Attack
-                    ? Mathf.Sin(progress * Mathf.PI) * 47 : acting && actionImpact.Pose == MotionPose.Skill
-                        ? Mathf.Sin(progress * Mathf.PI) * 12 : 0;
-                figure.Frame.anchoredPosition = figure.Home + new Vector2(Mathf.Round(forward * (distance - (struck ? 13 * recoil : 0))), 0);
+                int advance = acting && actionImpact.Pose == MotionPose.Attack
+                    ? frame switch { 1 => -6, 2 => 24, 3 => 6, _ => 0 }
+                    : acting && actionImpact.Pose == MotionPose.Skill && frame == 2 ? 6 : 0;
+                int recoil = struck && contact ? 8 : 0;
+                figure.Frame.anchoredPosition = figure.Home + new Vector2(forward * (advance - recoil), 0);
                 if (member != null)
                 {
-                    bool falling = unit == lastTarget && actionImpact.Damage > 0 && progress < .63f;
+                    bool falling = unit == lastTarget && actionImpact.Damage > 0 && frame < 3;
                     var pose = member.Health <= 0 && !falling ? MotionPose.Fallen
                         : acting ? actionImpact.Pose : struck ? MotionPose.Hit : MotionPose.BattleIdle;
-                    SetAnimationPose(figure, member.Character.art, pose, pose == MotionPose.BattleIdle ? 0 : frame, false);
+                    int poseFrame = pose switch { MotionPose.BattleIdle => 0, MotionPose.Hit => contact ? 1 : 3, _ => frame };
+                    SetAnimationPose(figure, member.Character.art, pose, poseFrame, false);
                 }
                 else if (unit is EnemySlot enemy)
                 {
-                    figure.Sprite.color = new Color(1, 1, 1, enemy.Health > 0 ? 1 : Mathf.Clamp01((1 - progress) * 2.6f));
-                    float squash = struck ? .09f * recoil : 0;
-                    figure.Sprite.rectTransform.localScale = new Vector3(1 + squash, 1 - squash, 1);
+                    bool takingHit = unit == lastTarget && actionImpact.Damage > 0 && progress < .63f;
+                    figure.Frame.gameObject.SetActive(enemy.Health > 0 || takingHit);
+                    figure.Sprite.color = struck && contact && progress < .46f ? Hex("FFA8B0") : Color.white;
                 }
             }
 
-            impactSprite.enabled = impact && actionImpact.Effect != "miss";
+            impactSprite.enabled = contact && actionImpact.Effect != "miss";
             impactAmount.enabled = impact && (actionImpact.Damage > 0 || actionImpact.Effect == "miss");
             recoverAmount.enabled = impact && actionImpact.Recovery > 0 && actionImpact.Healed != null;
             if (!impact) return;
@@ -577,25 +573,22 @@ namespace Glasswake
                     new Vector2(effectTarget.Frame.sizeDelta.x * .5f, -effectTarget.Frame.sizeDelta.y * .51f);
                 impactSprite.sprite = ui.SpriteFor("fx_" + actionImpact.Effect);
                 impactSprite.rectTransform.anchoredPosition = effectCenter + new Vector2(-75, 62);
-                impactSprite.rectTransform.localScale = Vector3.one * Mathf.Lerp(.72f, 1.13f, progress);
-                impactSprite.color = new Color(1, 1, 1, Mathf.Clamp01((1 - progress) * 3));
             }
             if (impactAmount.enabled)
-                PositionNumber(impactAmount, center, progress, actionImpact.Damage > 0 ? actionImpact.Damage.ToString() : "MISS", Cream);
+                PositionNumber(impactAmount, center, frame, actionImpact.Damage > 0 ? actionImpact.Damage.ToString() : "MISS", Cream);
             if (recoverAmount.enabled)
             {
                 var healed = figures[actionImpact.Healed];
                 var healCenter = healed.Home + new Vector2(healed.Frame.sizeDelta.x * .5f, -healed.Frame.sizeDelta.y * .35f);
-                PositionNumber(recoverAmount, healCenter, progress, "+" + actionImpact.Recovery, Mint);
+                PositionNumber(recoverAmount, healCenter, frame, "+" + actionImpact.Recovery, Mint);
             }
         }
 
-        private static void PositionNumber(Text text, Vector2 center, float progress, string value, Color color)
+        private static void PositionNumber(Text text, Vector2 center, int frame, string value, Color color)
         {
             text.text = value;
-            color.a = Mathf.Clamp01((1 - progress) * 3);
             text.color = color;
-            text.rectTransform.anchoredPosition = center + new Vector2(-53, 16 + Mathf.Round(progress * 39));
+            text.rectTransform.anchoredPosition = center + new Vector2(-53, frame == 2 ? 30 : 42);
         }
 
         private void RefreshBattle()

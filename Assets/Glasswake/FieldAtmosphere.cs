@@ -6,6 +6,7 @@ namespace Glasswake
     public sealed class FieldAtmosphere
     {
         private const int CellSize = 44;
+        private const float FrameSeconds = .125f;
         private readonly RegionMap region;
         private readonly Vector2 viewport;
         private readonly float scale;
@@ -38,11 +39,11 @@ namespace Glasswake
 
         public void Draw(Vector2 origin, float seconds)
         {
-            int tick = Mathf.FloorToInt(seconds * 10);
+            int tick = Mathf.FloorToInt(seconds / FrameSeconds);
             if (lastTick == tick && lastOrigin == origin) return;
             lastTick = tick;
             lastOrigin = origin;
-            float time = tick * .1f;
+            float time = tick * FrameSeconds;
             Vector2 end = origin + viewport / scale;
             int used = 0;
             for (int row = Mathf.FloorToInt(origin.y / CellSize); row <= end.y / CellSize && used < sprites.Length; row++)
@@ -57,7 +58,8 @@ namespace Glasswake
                 float rhythm = time * (.8f + pattern % 5 * .1f) + pattern * .011f;
                 float sway = Mathf.Sin(rhythm * 1.3f) * 6;
                 float rise = flakes ? Mathf.Repeat(time * 4 + pattern, 26) - 13 : Mathf.Cos(rhythm * .82f) * 5;
-                Vector2 screen = (home + new Vector2(sway, rise) - origin) * scale;
+                Vector2 world = home + new Vector2(Mathf.Round(sway), Mathf.Round(rise));
+                Vector2 screen = (world - origin) * scale;
                 if (screen.x < 0 || screen.x > viewport.x - 15 || screen.y < 0 || screen.y > viewport.y - 11)
                     continue;
                 var image = sprites[used++];
