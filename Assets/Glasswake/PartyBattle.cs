@@ -32,14 +32,15 @@ namespace Glasswake
         public int Health;
         internal readonly CombatState State;
 
-        public EnemySlot(FoeDefinition definition, int level, int formationSize, int extraHealth)
+        public EnemySlot(FoeDefinition definition, int level, int formationSize, int extraHealth, int formationIndex = 0)
         {
             Definition = definition;
             Level = level;
+            FormationIndex = formationIndex;
             int growth = level - 1;
             float swarm = Math.Max(0, formationSize - 2);
-            MaxHealth = Mathf.RoundToInt((definition.health + growth * 4) / (1 + swarm * .105f)) + extraHealth;
-            Power = Math.Max(2, Mathf.RoundToInt((definition.power + growth) / (1 + swarm * .21f)));
+            MaxHealth = Mathf.RoundToInt((definition.health * 1.16f + growth * 5) / (1 + swarm * .105f)) + extraHealth;
+            Power = Math.Max(2, Mathf.RoundToInt((definition.power * 1.12f + growth * 1.2f) / (1 + swarm * .21f)));
             Armor = definition.armor + growth / 3;
             Speed = definition.speed + growth / 2;
             Health = MaxHealth;
@@ -51,6 +52,7 @@ namespace Glasswake
         public int Power { get; }
         public int Armor { get; }
         public int Speed { get; }
+        public int FormationIndex { get; }
     }
 
     public sealed class PartyBattle
@@ -75,6 +77,7 @@ namespace Glasswake
 
         private readonly List<Turn> orders = new();
         private readonly Queue<Turn> pending = new();
+        private readonly Dictionary<object, int> initiativeRolls = new();
         private readonly Dictionary<PartyMember, int> focus = new();
         private readonly Dictionary<PartyMember, CombatState> states = new();
         private readonly Dictionary<EnemySlot, PartyMember> markedTargets = new();
@@ -87,6 +90,7 @@ namespace Glasswake
 
         public readonly EnemySlot[] Enemies;
         public bool Resolving { get; private set; }
+        public object Acting { get; private set; }
         public int Round { get; private set; }
         public bool Won => Enemies.All(x => x.Health <= 0);
         public bool Lost => run.Active.All(x => x.Health <= 0);
@@ -97,12 +101,12 @@ namespace Glasswake
             this.run = run;
             this.random = random;
             this.boss = boss;
-            int extraHealth = boss ? (run.Active.Count - 1) * (12 + 5 * run.Wave) : 0;
-            Enemies = foes.Select(x => new EnemySlot(x, 1 + run.Wave + pressure, foes.Length, extraHealth)).ToArray();
+            int extraHealth = boss ? (run.Active.Count - 1) * (16 + 6 * run.Wave) : 0;
+            Enemies = foes.Select((x, index) => new EnemySlot(x, 1 + run.Wave + pressure, foes.Length, extraHealth, index)).ToArray();
             foreach (var member in run.Active)
             {
                 focus[member] = 2;
-                states[member] = new CombatState(6);
+                states[member] = new CombatState();
                 ApplyGear(member, GearTrigger.BattleStart, new GearResolution());
             }
             BeginRound();
@@ -112,12 +116,28 @@ namespace Glasswake
         public Order? Planned(PartyMember member) => orders.Find(x => x.Member == member)?.Order;
         public bool Enraged(EnemySlot enemy) => enraged.Contains(enemy);
         public bool SpecialThisRound(EnemySlot enemy) => enemy.Definition.specialEvery > 0 &&
-            Round % (Enraged(enemy) ? Math.Max(2, enemy.Definition.specialEvery - 1) : enemy.Definition.specialEvery) == 0;
+            (Round + enemy.FormationIndex) % (Enraged(enemy) ? Math.Max(2, enemy.Definition.specialEvery - 1) : enemy.Definition.specialEvery) == 0;
         public string StateText(PartyMember member) => states[member].Summary();
         public string StateText(EnemySlot enemy) => enemy.State.Summary();
         public bool Broken(EnemySlot enemy) => enemy.State.Broken;
         public float StabilityFraction(EnemySlot enemy) => enemy.State.Stability / (float)enemy.State.MaxStability;
         public PartyMember MarkedTarget(EnemySlot enemy) => markedTargets.TryGetValue(enemy, out var target) && target.Health > 0 ? target : null;
+        public IEnumerable<object> UpcomingTurns()
+        {
+            if (Resolving)
+                return pending.Where(turn => !turn.StatusTick && (turn.Member?.Health ?? turn.Enemy.Health) > 0)
+                    .Select(turn => (object)turn.Member ?? turn.Enemy);
+            return run.Active.Where(x => x.Health > 0).Cast<object>().Concat(Enemies.Where(x => x.Health > 0))
+                .OrderByDescending(Initiative);
+        }
+
+        private int Initiative(object unit)
+        {
+            if (unit is PartyMember member)
+                return Speed(member.Speed(run.Level), states[member]) + initiativeRolls[member] + (Planned(member) == Order.Guard ? 50 : 0);
+            var enemy = (EnemySlot)unit;
+            return Speed(enemy.Speed, enemy.State) + initiativeRolls[enemy];
+        }
 
         public bool Submit(Order order, EnemySlot target) => Submit(order, target, null);
 
@@ -160,14 +180,19 @@ namespace Glasswake
             }
             foreach (var enemy in Enemies) enemy.State.Expire(Round);
             markedTargets.Clear();
+            initiativeRolls.Clear();
             if (boss)
             {
                 foreach (var enemy in Enemies.Where(enemy => enemy.Health > 0 && enemy.Health * 2 <= enemy.MaxHealth))
                     if (enraged.Add(enemy)) enemy.State.Barrier = Math.Max(enemy.State.Barrier, 5 + run.Wave * 2);
-                var living = run.Active.Where(member => member.Health > 0).ToArray();
-                if (living.Length > 0)
-                    foreach (var enemy in Enemies.Where(enemy => enemy.Health > 0 && SpecialThisRound(enemy)))
-                        markedTargets.Add(enemy, living[random.Next(living.Length)]);
+            }
+            var living = run.Active.Where(member => member.Health > 0).ToArray();
+            foreach (var member in living) initiativeRolls.Add(member, random.Next(5));
+            foreach (var enemy in Enemies.Where(x => x.Health > 0))
+            {
+                initiativeRolls.Add(enemy, random.Next(5));
+                if (living.Length > 0 && SpecialThisRound(enemy))
+                    markedTargets.Add(enemy, living[random.Next(living.Length)]);
             }
             selecting = 0;
             Resolving = false;
@@ -188,19 +213,16 @@ namespace Glasswake
                 pending.Enqueue(new Turn { Member = member, StatusTick = true });
             foreach (var enemy in Enemies.Where(x => x.Health > 0 && HasRoundTick(x.State, x.Health < x.MaxHealth)))
                 pending.Enqueue(new Turn { Enemy = enemy, StatusTick = true });
-            foreach (var command in orders)
-            {
-                command.Initiative = Speed(command.Member.Speed(run.Level), states[command.Member]) + random.Next(5);
-                if (command.Order == Order.Guard) command.Initiative += 50;
-            }
+            foreach (var command in orders) command.Initiative = Initiative(command.Member);
             var enemyTurns = Enemies.Where(x => x.Health > 0).Select(x =>
-                new Turn { Enemy = x, Initiative = Speed(x.Speed, x.State) + random.Next(5) });
+                new Turn { Enemy = x, Initiative = Initiative(x) });
             foreach (var turn in orders.Concat(enemyTurns).OrderByDescending(x => x.Initiative))
                 pending.Enqueue(turn);
         }
 
         public bool ResolveNext(out object actor, out object target, out string message, out BattleImpact impact)
         {
+            Acting = null;
             while (pending.Count > 0 && !Won && !Lost)
             {
                 var turn = pending.Dequeue();
@@ -212,14 +234,13 @@ namespace Glasswake
                 }
                 if (turn.Member != null && turn.Member.Health > 0)
                 {
-                    actor = turn.Member;
-                    if (SkipBroken(actor, turn.Member.Name, states[turn.Member], out target, out message, out impact)) return true;
+                    actor = Acting = turn.Member;
                     message = ResolveMember(turn, out target, out impact);
                     return true;
                 }
                 if (turn.Enemy != null && turn.Enemy.Health > 0)
                 {
-                    actor = turn.Enemy;
+                    actor = Acting = turn.Enemy;
                     if (SkipBroken(actor, turn.Enemy.Definition.name, turn.Enemy.State, out target, out message, out impact)) return true;
                     message = ResolveEnemy(turn.Enemy, out target, out impact);
                     return true;
@@ -335,7 +356,6 @@ namespace Glasswake
             {
                 guarded.Add(member);
                 focus[member] = Mathf.Min(3, focus[member] + 1);
-                state.Stability = Math.Min(state.MaxStability, state.Stability + 2);
                 var protection = new GearResolution();
                 ApplyGear(member, GearTrigger.Guard, protection);
                 target = member;
@@ -496,20 +516,16 @@ namespace Glasswake
             }
             bool magic = special && definition.specialDamage != "Melee";
             bool fury = Enraged(enemy);
-            int specialPower = boss ? 8 : Math.Max(2, 5 - Enemies.Length / 2);
+            int specialPower = boss ? 10 + run.Wave : Math.Max(2, 5 - Enemies.Length / 2);
             int raw = Math.Max(1, enemy.Power + (special ? specialPower : 0) + (fury ? 4 + run.Wave : 0) - enemy.State.Strength(CombatStatus.Weaken));
             int damage = DamageRules.Mitigate(raw, magic ? stats.armor / 2 : stats.armor) + state.Strength(CombatStatus.Exposed);
-            if (state.Broken) damage += (damage + 2) / 3;
             bool blocked = guarded.Contains(member);
             if (blocked) damage = Mathf.Max(1, damage / 4);
             damage = Math.Min(member.Health, state.Absorb(damage));
             member.Health -= damage;
             var gear = new GearResolution();
             if (damage > 0 && member.Health > 0)
-            {
-                if (!blocked && state.Stagger(special ? fury ? 4 : 3 : 1)) gear.Notes.Add(member.Name + " breaks!");
                 ApplyGear(member, GearTrigger.Damaged, gear);
-            }
             if (special && !blocked)
             {
                 switch (definition.specialEffect)

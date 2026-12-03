@@ -42,9 +42,9 @@ namespace Glasswake
         private readonly Dictionary<CombatStatus, (int Strength, int Through)> statuses = new();
         public readonly int MaxStability;
         public int Stability, Barrier;
-        public bool Broken => Stability == 0;
+        public bool Broken => MaxStability > 0 && Stability == 0;
 
-        public CombatState(int stability) => MaxStability = Stability = stability;
+        public CombatState(int stability = 0) => MaxStability = Stability = stability;
 
         public int Strength(CombatStatus status) => statuses.TryGetValue(status, out var effect) ? effect.Strength : 0;
 
@@ -75,7 +75,7 @@ namespace Glasswake
 
         public bool Stagger(int damage)
         {
-            if (Broken) return false;
+            if (MaxStability == 0 || Broken) return false;
             Stability = Math.Max(0, Stability - damage);
             return Broken;
         }
@@ -89,10 +89,11 @@ namespace Glasswake
 
         public string Summary()
         {
-            string posture = Broken ? "BROKEN" : "Break " + Stability + "/" + MaxStability;
-            string suffix = string.Join(" ", statuses.Keys.OrderBy(x => x));
-            if (Barrier > 0) suffix = "Ward " + Barrier + " " + suffix;
-            return suffix.Length == 0 ? posture : posture + "  " + suffix.TrimEnd();
+            var parts = new List<string>();
+            if (MaxStability > 0) parts.Add(Broken ? "BROKEN" : "Break " + Stability + "/" + MaxStability);
+            if (Barrier > 0) parts.Add("Ward " + Barrier);
+            parts.AddRange(statuses.Keys.OrderBy(x => x).Select(x => x.ToString()));
+            return string.Join("  ", parts);
         }
 
         public static bool IsHarmful(CombatStatus status) => status is CombatStatus.Burn or CombatStatus.Poison or

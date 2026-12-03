@@ -1858,12 +1858,16 @@
           "xp": 7,
           "gold": 5,
           "attack": "Lashing Vine",
-          "special": "",
-          "specialEvery": 0,
+          "special": "Briar Coil",
+          "specialEvery": 5,
           "arrival": "",
           "speed": 5,
           "evasion": 8,
-          "stability": 4
+          "stability": 4,
+          "specialStatus": "Weaken",
+          "statusRounds": 1,
+          "specialDamage": "Melee",
+          "specialEffect": ""
         },
         {
           "name": "Copperback",
@@ -1874,12 +1878,16 @@
           "xp": 9,
           "gold": 7,
           "attack": "Shell Rush",
-          "special": "",
-          "specialEvery": 0,
+          "special": "Carapace Charge",
+          "specialEvery": 5,
           "arrival": "",
           "speed": 8,
           "evasion": 11,
-          "stability": 4
+          "stability": 4,
+          "specialStatus": "Exposed",
+          "statusRounds": 1,
+          "specialDamage": "Melee",
+          "specialEffect": ""
         }
       ],
       "boss": {
@@ -1940,12 +1948,16 @@
           "xp": 12,
           "gold": 8,
           "attack": "Wing Snare",
-          "special": "",
-          "specialEvery": 0,
+          "special": "Wing Rake",
+          "specialEvery": 5,
           "arrival": "",
           "speed": 16,
           "evasion": 19,
-          "stability": 4
+          "stability": 4,
+          "specialStatus": "Weaken",
+          "statusRounds": 1,
+          "specialDamage": "Melee",
+          "specialEffect": ""
         },
         {
           "name": "Amber Wisp",
@@ -1956,12 +1968,16 @@
           "xp": 12,
           "gold": 9,
           "attack": "Cinder Touch",
-          "special": "",
-          "specialEvery": 0,
+          "special": "Lantern Flare",
+          "specialEvery": 5,
           "arrival": "",
           "speed": 12,
           "evasion": 15,
-          "stability": 4
+          "stability": 4,
+          "specialStatus": "Burn",
+          "statusRounds": 1,
+          "specialDamage": "Magic",
+          "specialEffect": ""
         }
       ],
       "boss": {
@@ -2022,12 +2038,16 @@
           "xp": 16,
           "gold": 11,
           "attack": "Frost Dive",
-          "special": "",
-          "specialEvery": 0,
+          "special": "Ice Needle",
+          "specialEvery": 5,
           "arrival": "",
           "speed": 16,
           "evasion": 19,
-          "stability": 5
+          "stability": 5,
+          "specialStatus": "Chill",
+          "statusRounds": 1,
+          "specialDamage": "Magic",
+          "specialEffect": ""
         },
         {
           "name": "Rimeback",
@@ -2038,12 +2058,16 @@
           "xp": 18,
           "gold": 12,
           "attack": "Ice Ram",
-          "special": "",
-          "specialEvery": 0,
+          "special": "Frost Ram",
+          "specialEvery": 5,
           "arrival": "",
           "speed": 8,
           "evasion": 11,
-          "stability": 5
+          "stability": 5,
+          "specialStatus": "Exposed",
+          "statusRounds": 1,
+          "specialDamage": "Melee",
+          "specialEffect": ""
         }
       ],
       "boss": {
@@ -2104,12 +2128,16 @@
           "xp": 23,
           "gold": 15,
           "attack": "Crownfire",
-          "special": "",
-          "specialEvery": 0,
+          "special": "Crownfire",
+          "specialEvery": 5,
           "arrival": "",
           "speed": 12,
           "evasion": 15,
-          "stability": 5
+          "stability": 5,
+          "specialStatus": "Burn",
+          "statusRounds": 1,
+          "specialDamage": "Magic",
+          "specialEffect": ""
         },
         {
           "name": "Sunthorn Slime",
@@ -2121,12 +2149,16 @@
           "xp": 24,
           "gold": 16,
           "attack": "Scorch Vine",
-          "special": "",
-          "specialEvery": 0,
+          "special": "Sap Burst",
+          "specialEvery": 5,
           "arrival": "",
           "speed": 5,
           "evasion": 8,
-          "stability": 5
+          "stability": 5,
+          "specialStatus": "Weaken",
+          "statusRounds": 1,
+          "specialDamage": "Magic",
+          "specialEffect": ""
         }
       ],
       "boss": {

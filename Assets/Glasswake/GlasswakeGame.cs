@@ -21,6 +21,7 @@ namespace Glasswake
         private const float FieldFigureHeight = 80;
         private const float WalkPixelsPerFrame = 3.5f;
         private const float OmenDuration = 4.2f;
+        private const float BattleTimeCost = 10;
 
         private GlasswakeView ui;
         private Expedition run;
@@ -47,6 +48,7 @@ namespace Glasswake
         private readonly List<Image> targetBreakBars = new();
         private readonly List<Text> partyRows = new();
         private readonly List<Text> partyStates = new();
+        private readonly List<(Image Tile, Image Portrait, Text Name)> turnOrder = new();
         private RawImage mapImage;
         private RectTransform mapMarker, omenPortrait;
         private DirectionPad pad;
@@ -181,18 +183,18 @@ namespace Glasswake
             ui.Resize();
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
             ui.TickTransition(dt);
-            if (phase == Phase.Field || (phase == Phase.Battle && !boss && rulesOverlay == null))
+            if (phase == Phase.Field)
             {
                 float boundary = midpointCleared ? 0 : run.Catalog.waveSeconds / 2;
-                remaining = Mathf.Max(boundary, remaining - dt);
-                UpdateClock();
-                if (remaining <= boundary && phase == Phase.Field)
+                if (remaining <= boundary)
                 {
                     approaching = midpointCleared ? run.CurrentWave.boss : run.CurrentWave.miniBoss;
                     transitionAt = Time.unscaledTime + OmenDuration;
                     Open(Phase.Omen);
                     return;
                 }
+                remaining = Mathf.Max(boundary, remaining - dt);
+                UpdateClock();
             }
 
             switch (phase)
@@ -525,7 +527,8 @@ namespace Glasswake
             displayedSeconds = seconds;
             clock.text = FormatClock(seconds);
             clock.color = remaining - (midpointCleared ? 0 : run.Catalog.waveSeconds / 2) <= 15 ? Rose : Cream;
-            forecast.text = (midpointCleared ? "GATE" : "MIDPOINT") + "  /  FOE LV " + (1 + run.Wave + run.Pressure(remaining));
+            forecast.text = phase == Phase.Battle ? "PAUSED  /  WIN −10S" :
+                (midpointCleared ? "GATE" : "MIDPOINT") + "  /  FOE LV " + (1 + run.Wave + run.Pressure(remaining));
         }
 
         private static string FormatClock(int seconds) => (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
@@ -562,8 +565,22 @@ namespace Glasswake
                 clock = ui.Label("", 1090, 49, 155, 29, 21, Cream, TextAnchor.MiddleRight, true);
                 UpdateClock();
             }
-            ui.Frame(22, 96, 1235, 411, Rule, Ink);
-            ui.Picture(Arena, 26, 100, 1227, 403, preserveAspect: false);
+            ui.Frame(22, 96, 1235, 58, Rule, Panel);
+            ui.Label("TURN ORDER", 38, 100, 130, 22, 13, Gold, bold: true);
+            ui.Label("Next →", 38, 123, 125, 23, 18, Cream);
+            turnOrder.Clear();
+            for (int i = 0; i < battle.Enemies.Length + run.Active.Count; i++)
+            {
+                var tile = ui.Box(168 + 89 * i, 102, 84, 46, Tile);
+                var portrait = ui.Picture("", 3, 4, 33, 38, tile.transform);
+                var name = ui.Label("", 36, 1, 46, 44, 11, Cream, TextAnchor.MiddleCenter, parent: tile.transform);
+                name.resizeTextForBestFit = true;
+                name.resizeTextMinSize = 9;
+                name.resizeTextMaxSize = 12;
+                turnOrder.Add((tile, portrait, name));
+            }
+            ui.Frame(22, 162, 1235, 345, Rule, Ink);
+            ui.Picture(Arena, 26, 166, 1227, 337, preserveAspect: false);
             figures.Clear();
             targets.Clear();
             targetStates.Clear();
@@ -706,6 +723,7 @@ namespace Glasswake
                     actionStarted = Time.unscaledTime;
                     responseAt = actionStarted + ActionDuration;
                     impactPresented = false;
+                    RefreshTurnOrder();
                 }
                 else if (battle.Won) { WinBattle(); return; }
                 else if (battle.Lost) { Open(Phase.Defeat); return; }
@@ -745,12 +763,12 @@ namespace Glasswake
             ui.Frame(251, 99, 778, 522, Gold, Panel, parent);
             ui.Label("Battle help", 283, 119, 694, 61, 36, Cream, bold: true, parent: parent);
             ui.Label("BREAK", 285, 196, 650, 22, 16, Gold, bold: true, parent: parent);
-            ui.Label("Hits lower stability. At zero, a fighter takes about a third more damage and loses their next turn. Guard restores 2 stability and blocks special ailments.",
+            ui.Label("Hits lower enemy stability. A broken enemy takes extra damage and misses its next action. Party members can Guard to block special ailments.",
                 285, 222, 705, 69, 19, Cream, TextAnchor.UpperLeft, parent: parent);
             ui.Label("STATUSES", 285, 301, 650, 22, 16, Gold, bold: true, parent: parent);
             ui.Label("Burn and Poison deal damage each round. Chill slows turns, Weaken cuts attack, and Exposed adds damage taken from later hits.",
                 285, 326, 705, 61, 19, Cream, TextAnchor.UpperLeft, parent: parent);
-            ui.Label("Regen restores HP, Haste improves initiative, Resolve blocks the next ailment, and Ward absorbs damage. Pink text shows a boss's ailment and who it will target.",
+            ui.Label("Regen restores HP, Haste improves initiative, Resolve blocks the next ailment, and Ward absorbs damage. Pink text shows an enemy's special and who it will target.",
                 285, 402, 705, 75, 19, Cream, TextAnchor.UpperLeft, parent: parent);
             ui.Label("Attack saves Focus. Skills hit harder and take more Break. Guard restores Focus and can blunt a marked boss strike.",
                 285, 481, 705, 55, 19, Cream, TextAnchor.UpperLeft, parent: parent);
@@ -919,6 +937,7 @@ namespace Glasswake
 
         private void RefreshBattle()
         {
+            RefreshTurnOrder();
             roundLabel.text = "ROUND " + battle.Round;
             combatLog.text = report;
             var member = battle.Selecting;
@@ -947,12 +966,13 @@ namespace Glasswake
                 string name = enemy.Definition.name;
                 bool grid = battle.Enemies.Length > 4;
                 if (grid && name.Length > 15) name = name[..14] + "…";
-                label.text = (enemy == selectedTarget ? "▶ " : "") + (grid ? (i + 1) + " " : "") + name +
+                label.text = (enemy == selectedTarget ? "▶ " : "") + (battle.Enemies.Length > 1 ? (i + 1) + " " : "") + name +
                     (grid ? "  " : "   ") + enemy.Health + " HP" + (special && !battle.Broken(enemy) ? " !" : "");
                 label.color = enemy.Health <= 0 ? Muted : enemy == selectedTarget ? Gold : special ? Rose : Cream;
                 var marked = battle.MarkedTarget(enemy);
-                string warning = special && !battle.Broken(enemy) && !string.IsNullOrEmpty(enemy.Definition.specialStatus)
-                    ? enemy.Definition.specialStatus + (marked != null ? " → " + marked.Name : "") + "  /  " : "";
+                string warning = special && !battle.Broken(enemy)
+                    ? (string.IsNullOrEmpty(enemy.Definition.specialStatus) ? "Special" : enemy.Definition.specialStatus) +
+                        (marked != null ? " → " + marked.Name : "") + " / " : "";
                 targetStates[i].text = enemy.Health > 0 ? warning + (battle.Enraged(enemy) ? "Enraged  /  " : "") + battle.StateText(enemy) : "Defeated";
                 targetStates[i].color = battle.Broken(enemy) ? Gold : special ? Rose : Muted;
                 var bar = targetBreakBars[i];
@@ -972,11 +992,38 @@ namespace Glasswake
             }
         }
 
+        private void RefreshTurnOrder()
+        {
+            var upcoming = battle.UpcomingTurns();
+            if (battle.Acting != null) upcoming = upcoming.Prepend(battle.Acting);
+            int index = 0;
+            foreach (var unit in upcoming)
+            {
+                var (tile, portrait, name) = turnOrder[index++];
+                tile.gameObject.SetActive(true);
+                bool acting = unit == battle.Acting;
+                var ally = unit as PartyMember;
+                var enemy = unit as EnemySlot;
+                portrait.sprite = ui.SpriteFor(ally != null ? ally.Character.art : enemy.Definition.art);
+                portrait.enabled = portrait.sprite != null;
+                name.text = ally != null ? ally.Name : "Foe " + (enemy.FormationIndex + 1);
+                tile.color = acting ? Gold : ally != null ? Tile : Hex("55374B");
+                name.color = acting ? Ink : Cream;
+            }
+            while (index < turnOrder.Count) turnOrder[index++].Tile.gameObject.SetActive(false);
+        }
+
         private void WinBattle()
         {
             var foes = battle.Enemies.Select(x => x.Definition).ToArray();
             int levels = run.Award(foes, boss, out int xp, out int gold);
             report = "+" + xp + " XP  /  +" + gold + " gold";
+            if (!boss)
+            {
+                float cost = Mathf.Min(remaining, BattleTimeCost);
+                remaining -= cost;
+                report += "  /  −" + Mathf.CeilToInt(cost) + "s";
+            }
             if (levels > 0) report += "  /  Reached level " + run.Level;
             offers = RewardDraft.Roll(run, random, run.Level);
             sounds.Reward();
