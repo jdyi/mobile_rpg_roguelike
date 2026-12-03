@@ -32,7 +32,8 @@ namespace Glasswake
         public int Health;
         internal readonly CombatState State;
 
-        public EnemySlot(FoeDefinition definition, int level, int formationSize, int extraHealth, int formationIndex = 0)
+        public EnemySlot(FoeDefinition definition, int level, int formationSize, int extraHealth, int formationIndex = 0,
+            int extraStability = 0)
         {
             Definition = definition;
             Level = level;
@@ -44,7 +45,8 @@ namespace Glasswake
             Armor = definition.armor + growth / 3;
             Speed = definition.speed + growth / 2;
             Health = MaxHealth;
-            State = new CombatState(Math.Max(2, (definition.stability > 0 ? definition.stability : 5) + growth / 3 - (int)swarm / 2));
+            int stability = (definition.stability > 0 ? definition.stability : 5) + growth / 3 + extraStability - (int)swarm / 2;
+            State = new CombatState(Math.Max(2, stability));
         }
 
         public int Level { get; }
@@ -101,8 +103,11 @@ namespace Glasswake
             this.run = run;
             this.random = random;
             this.boss = boss;
-            int extraHealth = boss ? (run.Active.Count - 1) * (16 + 6 * run.Wave) : 0;
-            Enemies = foes.Select((x, index) => new EnemySlot(x, 1 + run.Wave + pressure, foes.Length, extraHealth, index)).ToArray();
+            int level = run.FoeLevel(pressure);
+            int excessLevel = level - (1 + run.Wave + pressure);
+            int extraHealth = boss ? (run.Active.Count - 1) * (16 + 6 * run.Wave) + excessLevel * 8 : 0;
+            int extraStability = boss ? Math.Max(0, run.Wave - 1) : 0;
+            Enemies = foes.Select((x, index) => new EnemySlot(x, level, foes.Length, extraHealth, index, extraStability)).ToArray();
             foreach (var member in run.Active)
             {
                 focus[member] = 2;

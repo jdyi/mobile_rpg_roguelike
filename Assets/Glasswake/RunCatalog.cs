@@ -165,6 +165,13 @@ namespace Glasswake
         public int NextLevel => 12 + (Level - 1) * 7;
         public WaveDefinition CurrentWave => Catalog.waves[Wave];
         public int Pressure(float remaining) => Mathf.FloorToInt((Catalog.waveSeconds - Mathf.Clamp(remaining, 0, Catalog.waveSeconds)) / 30);
+        public int FoeLevel(int pressure)
+        {
+            int expectedLevel = 4 + Wave * 4 + pressure / 2;
+            int overleveled = Mathf.Max(0, Level - expectedLevel);
+            return 1 + Wave + pressure + (overleveled + 1) / 2;
+        }
+
         public FoeDefinition[] RollEncounter(System.Random random, int pressure)
         {
             int sizeLimit = Math.Min(FormationLimit, Active.Count * 2);

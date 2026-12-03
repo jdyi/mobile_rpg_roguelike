@@ -613,7 +613,7 @@ namespace Glasswake
             clock.text = FormatClock(seconds);
             clock.color = remaining - (midpointCleared ? 0 : run.Catalog.waveSeconds / 2) <= 15 ? Rose : Cream;
             forecast.text = phase == Phase.Battle ? "PAUSED  /  WIN −10S" :
-                (midpointCleared ? "GATE" : "MIDPOINT") + "  /  FOE LV " + (1 + run.Wave + run.Pressure(remaining));
+                (midpointCleared ? "GATE" : "MIDPOINT") + "  /  FOE LV " + run.FoeLevel(run.Pressure(remaining));
         }
 
         private static string FormatClock(int seconds) => (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
