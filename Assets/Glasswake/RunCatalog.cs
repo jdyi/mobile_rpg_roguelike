@@ -313,10 +313,12 @@ namespace Glasswake
                 Experience -= NextLevel;
                 Level++;
             }
+            int restore = 8 + (Level - previousLevel) * 5;
             foreach (var member in Members)
             {
-                int restore = 8 + (Level - previousLevel) * 5;
-                member.Health = boss ? member.MaxHealth(Level) : Mathf.Min(member.MaxHealth(Level), member.Health + restore);
+                int maximum = member.MaxHealth(Level);
+                if (member.Health <= 0) member.Health = 1;
+                else member.Health = boss ? maximum : Mathf.Min(maximum, member.Health + restore);
             }
             return Level - previousLevel;
         }

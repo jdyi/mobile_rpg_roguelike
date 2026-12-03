@@ -604,6 +604,14 @@ def touch_controls():
                     sprite.box(x,y,1,1,"ffffff")
         sprite.save(name)
 
+def gold_coin():
+    coin=Raster(16,16)
+    coin.shape([(5,2),(10,2),(13,5),(13,10),(10,13),(5,13),(2,10),(2,5)],"b87636")
+    coin.shape([(5,3),(10,3),(12,5),(12,9),(10,11),(5,11),(3,9),(3,5)],"e8af56")
+    coin.box(5,4,5,1,"fff1b7")
+    coin.box(7,5,2,5,"ffda76"); coin.box(6,7,4,1,"8d562f")
+    coin.save("gold_coin")
+
 
 CAST = {
     # Headpiece, hair or metal, clothes, shade, highlight, signature weapon.
@@ -1274,6 +1282,7 @@ def draw_party_and_enemies():
         for tier in range(1,len(GEAR_PALETTES)+1):
             draw_sheet(lambda action,frame: draw_actor(None,action,frame,gear=(name,tier))).save(f"gear_{name}_{tier}")
     source_gear_sheets()
+    gold_coin()
     house_key().save("house_key")
     draw_dust()
     draw_target_arrow()

@@ -30,7 +30,7 @@ namespace Glasswake
         private Phase phase;
         private bool boss, miniBoss, midpointCleared, cameraReady, impactPresented;
         private FoeDefinition approaching;
-        private int displayedSeconds, paidRefreshes;
+        private int displayedSeconds, paidRefreshes, battleGold;
         private PartyBattle battle;
         private RewardDefinition[] offers;
         private float remaining, distance, encounterAt, transitionAt, responseAt, walkDistance;
@@ -51,7 +51,7 @@ namespace Glasswake
         private readonly List<Image> targetBreakBars = new();
         private readonly List<Text> partyRows = new();
         private readonly List<Text> partyStates = new();
-        private readonly List<(Image Tile, Image Portrait, Text Name)> turnOrder = new();
+        private readonly List<(Image Marker, Image Portrait, Image Team)> turnOrder = new();
         private RawImage mapImage;
         private RectTransform mapMarker, omenPortrait;
         private DirectionPad pad;
@@ -339,16 +339,12 @@ namespace Glasswake
                 fieldParty.Add(DrawFigure(member, 0, 0, FieldFigureWidth, FieldFigureHeight, viewport));
             PlayEquipGlint();
 
-            var hud = ui.Box(22, 19, 374, 122, new Color(Ink.r, Ink.g, Ink.b, .82f)).transform;
-            ui.Label(run.CurrentWave.region, 14, 3, 345, 37, 26, Cream, bold: true, parent: hud);
-            clock = ui.Label("", 14, 40, 111, 49, 32, Cream, bold: true, parent: hud);
-            forecast = ui.Label("", 142, 44, 215, 34, 15, Gold, bold: true, parent: hud);
-            string advance = midpointCleared ? "Gate at 00:00" : "Mini-boss at " + FormatClock(Mathf.CeilToInt(run.Catalog.waveSeconds / 2));
-            ui.Label(advance, 142, 75, 216, 23, 14, Muted, parent: hud);
-            ui.Label("WAVE " + (run.Wave + 1) + "/" + run.Catalog.waves.Length + "    LV " + run.Level +
-                "    PARTY " + run.Active.Count + "/" + Expedition.PartyLimit + "    " + run.Gold + " G",
-                14, 96, 354, 23, 14, Mint, bold: true, parent: hud);
+            var hud = ui.Box(22, 19, 114, 50, new Color(Ink.r, Ink.g, Ink.b, .79f)).transform;
+            clock = ui.Label("", 0, 0, 114, 50, 29, Cream, TextAnchor.MiddleCenter, true, hud);
+            forecast = null;
             UpdateClock();
+            var purse = ui.Box(MiniMapX - 124, MiniMapY - 3, 113, 42, new Color(Ink.r, Ink.g, Ink.b, .75f)).transform;
+            GoldAmount(run.Gold.ToString(), 9, 3, 72, purse);
             var mini = ui.Action("", MiniMapX - 3, MiniMapY - 3, MiniMapWidth + 6, MiniMapHeight + 6, ShowFullMap);
             ((Image)mini.targetGraphic).color = new Color(Ink.r, Ink.g, Ink.b, .72f);
             var map = ui.Picture(run.CurrentWave.mapArt, 3, 3, MiniMapWidth, MiniMapHeight, mini.transform, false);
@@ -366,6 +362,12 @@ namespace Glasswake
             DrawNotice(364, 654, 552);
             RenderField(false, 0);
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
+        }
+
+        private void GoldAmount(string amount, float x, float y, float width, Transform parent = null)
+        {
+            ui.Picture("gold_coin", x, y + 6, 24, 24, parent);
+            ui.Label(amount, x + 30, y, width, 36, 18, Gold, bold: true, parent: parent);
         }
 
         private void ShowFullMap()
@@ -612,8 +614,7 @@ namespace Glasswake
             displayedSeconds = seconds;
             clock.text = FormatClock(seconds);
             clock.color = remaining - (midpointCleared ? 0 : run.Catalog.waveSeconds / 2) <= 15 ? Rose : Cream;
-            forecast.text = phase == Phase.Battle ? "PAUSED  /  WIN −10S" :
-                (midpointCleared ? "GATE" : "MIDPOINT") + "  /  FOE LV " + run.FoeLevel(run.Pressure(remaining));
+            if (forecast != null) forecast.text = "PAUSED  /  WIN −10S";
         }
 
         private static string FormatClock(int seconds) => (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
@@ -653,22 +654,18 @@ namespace Glasswake
                 clock = ui.Label("", 1090, 49, 155, 29, 21, Cream, TextAnchor.MiddleRight, true);
                 UpdateClock();
             }
-            ui.Frame(22, 96, 1235, 58, Rule, Panel);
-            ui.Label("TURN ORDER", 38, 100, 130, 22, 13, Gold, bold: true);
-            ui.Label("Next →", 38, 123, 125, 23, 18, Cream);
+            ui.Box(37, 108, 1206, 1, Rule);
+            ui.Label("›", 31, 90, 18, 35, 23, Gold, TextAnchor.MiddleCenter);
             turnOrder.Clear();
             for (int i = 0; i < battle.Enemies.Length + run.Active.Count; i++)
             {
-                var tile = ui.Box(168 + 89 * i, 102, 84, 46, Tile);
-                var portrait = ui.Picture("", 3, 4, 33, 38, tile.transform);
-                var name = ui.Label("", 36, 1, 46, 44, 11, Cream, TextAnchor.MiddleCenter, parent: tile.transform);
-                name.resizeTextForBestFit = true;
-                name.resizeTextMinSize = 9;
-                name.resizeTextMaxSize = 12;
-                turnOrder.Add((tile, portrait, name));
+                var marker = ui.Box(55 + 42 * i, 91, 36, 34, Ink);
+                var portrait = ui.Picture("", 2, 0, 32, 31, marker.transform);
+                var team = ui.Box(9, 32, 18, 2, Gold, marker.transform);
+                turnOrder.Add((marker, portrait, team));
             }
-            ui.Frame(22, 162, 1235, 345, Rule, Ink);
-            ui.Picture(Arena, 26, 166, 1227, 337, preserveAspect: false);
+            ui.Frame(22, 132, 1235, 375, Rule, Ink);
+            ui.Picture(Arena, 26, 136, 1227, 367, preserveAspect: false);
             figures.Clear();
             targets.Clear();
             targetStates.Clear();
@@ -1087,25 +1084,26 @@ namespace Glasswake
             int index = 0;
             foreach (var unit in upcoming)
             {
-                var (tile, portrait, name) = turnOrder[index++];
-                tile.gameObject.SetActive(true);
+                var (marker, portrait, team) = turnOrder[index++];
+                marker.gameObject.SetActive(true);
                 bool acting = unit == battle.Acting;
                 var ally = unit as PartyMember;
                 var enemy = unit as EnemySlot;
                 portrait.sprite = ui.SpriteFor(ally != null ? ally.Character.art : enemy.Definition.art);
                 portrait.enabled = portrait.sprite != null;
-                name.text = ally != null ? ally.Name : "Foe " + (enemy.FormationIndex + 1);
-                tile.color = acting ? Gold : ally != null ? Tile : Hex("55374B");
-                name.color = acting ? Ink : Cream;
+                marker.name = ally != null ? ally.Name : enemy.Definition.name;
+                marker.color = acting ? Gold : Ink;
+                team.color = acting ? Gold : ally != null ? Mint : Rose;
             }
-            while (index < turnOrder.Count) turnOrder[index++].Tile.gameObject.SetActive(false);
+            while (index < turnOrder.Count) turnOrder[index++].Marker.gameObject.SetActive(false);
         }
 
         private void WinBattle()
         {
             var foes = battle.Enemies.Select(x => x.Definition).ToArray();
-            int levels = run.Award(foes, boss, out int xp, out int gold);
-            report = "+" + xp + " XP  /  +" + gold + " gold";
+            bool revived = run.Active.Any(member => member.Health <= 0);
+            int levels = run.Award(foes, boss, out int xp, out battleGold);
+            report = "+" + xp + " XP";
             if (!boss)
             {
                 float cost = Mathf.Min(remaining, BattleTimeCost);
@@ -1113,6 +1111,7 @@ namespace Glasswake
                 report += "  /  −" + Mathf.CeilToInt(cost) + "s";
             }
             if (levels > 0) report += "  /  Reached level " + run.Level;
+            if (revived) report += "  /  Fallen allies return at 1 HP";
             offers = RewardDraft.Roll(run, random, run.Level);
             paidRefreshes = 0;
             sounds.Reward();
@@ -1149,17 +1148,21 @@ namespace Glasswake
 
         private void DrawDraft()
         {
-            Header("VICTORY   /   BATTLE SPOILS", "Choose one reward", run.Gold + " gold in purse");
-            ui.Label(report, 33, 100, 946, 38, 20, Mint);
+            Header("VICTORY   /   BATTLE SPOILS", "Choose a reward", "");
+            GoldAmount(run.Gold.ToString(), 1120, 35, 100);
+            if (battleGold > 0) GoldAmount("+" + battleGold, 33, 100, 100);
+            ui.Label(report, 139, 100, 865, 38, 20, Mint);
             DrawBuildButton(1019, 100);
             DrawOfferRecipient();
             DrawOffers(202, false);
             DrawRefresh(false);
+            ui.Action("Skip reward", 994, 624, 243, 56, FinishDraft);
         }
 
         private void DrawCamp()
         {
-            Header("GATE CLEARED", "Waystone camp", run.Gold + " gold in purse");
+            Header("GATE CLEARED", "Waystone camp", "");
+            GoldAmount(run.Gold.ToString(), 1120, 35, 100);
             ui.Label("Spend gold on equipment before leaving camp.", 33, 100, 946, 38, 20, Muted);
             DrawBuildButton(1019, 100);
             DrawOfferRecipient();
@@ -1197,7 +1200,10 @@ namespace Glasswake
         private void DrawRefresh(bool shop)
         {
             int price = RewardDraft.RefreshCost(run.Wave, paidRefreshes);
-            var button = ui.Action("Refresh offers  /  " + price + " gold", 33, 624, 300, 56, () => RefreshOffers(shop));
+            var button = ui.Action("", 33, 624, 248, 56, () => RefreshOffers(shop));
+            button.name = "Refresh offers";
+            ui.Label("Refresh", 23, 0, 124, 56, 19, Cream, bold: true, parent: button.transform);
+            GoldAmount(price.ToString(), 151, 10, 60, button.transform);
             button.interactable = run.Gold >= price;
         }
 
@@ -1253,12 +1259,17 @@ namespace Glasswake
                 ui.Label(stats, x + 14, y + 244, 262, 35, 14, Mint);
                 string detail = reward.Recruit ? RecruitDetail(reward) : reward.detail;
                 ui.Label(detail, x + 14, y + 282, 262, 63, 16, Cream, TextAnchor.UpperLeft);
-                var button = ui.Action(shop ? (bought ? "Owned" : gearRecipient.Name + "  /  " + reward.price + " gold")
+                var button = ui.Action(shop ? (bought ? "Owned" : "")
                     : reward.Recruit ? (member != null ? "Raise rank" : run.Active.Count == Expedition.PartyLimit ? "Choose replacement" : "Recruit")
                     : reward.Lesson ? (knows ? gearRecipient.Name + " knows this" : "Teach " + gearRecipient.Name)
                     : duplicate ? "Salvage" : "Equip on " + gearRecipient.Name,
                     x + 13, y + 349, 264, 43, () => ChooseReward(reward, shop), !shop);
                 button.interactable = canChoose;
+                if (shop && !bought)
+                {
+                    ui.Label("Buy for " + gearRecipient.Name, 12, 0, 152, 43, 17, Cream, parent: button.transform);
+                    GoldAmount(reward.price.ToString(), 176, 4, 54, button.transform);
+                }
             }
         }
 
@@ -1329,6 +1340,7 @@ namespace Glasswake
 
         private void FinishDraft()
         {
+            if (phase != Phase.Draft) return;
             if (boss && !miniBoss)
             {
                 offers = RewardDraft.RollEquipment(run, random, run.Level);
@@ -1346,7 +1358,7 @@ namespace Glasswake
 
         private void DrawPack()
         {
-            Header("EXPEDITION", "Party and gear", "LV " + run.Level + "  /  " + run.Gold + " gold");
+            Header("EXPEDITION", "Party and gear", "LV " + run.Level);
             int maxSlot = Mathf.Min(Expedition.PartyLimit - 1, run.Active.Count - 1);
             formationSlot = Mathf.Clamp(formationSlot, 1, Mathf.Max(1, maxSlot));
             ui.Label("Active party Luck " + run.Luck, 34, 101, 384, 39, 19, Muted);
