@@ -131,6 +131,59 @@ class Raster:
         return result
 
 WORLD=SOURCE/"World"
+APPROVED_SPRITES={
+    # Origins also align the exact crops with the grip and baseline of existing gear.
+    "wayfarer":(775,173,504,630),
+    "slime":(184,143,662,662),
+}
+APPROVED_SUBJECT_BOUNDS={
+    "wayfarer":(822,280,1194,765),
+    "slime":(325,423,705,765),
+}
+
+@lru_cache(maxsize=1)
+def approved_board():
+    return Raster.load(SOURCE/"ApprovedOption01.png")
+
+def approved_sprite(name):
+    board=approved_board()
+    left,top,width,height=APPROVED_SPRITES[name]
+    x0,y0,x1,y1=APPROVED_SUBJECT_BOUNDS[name]
+    sprite=Raster(width,height)
+    background=bytearray(b"\1")*(width*height)
+    for y in range(y0-top,y1-top):
+        for x in range(x0-left,x1-left):
+            pixel=board.sample(left+x,top+y)
+            offset=y*width+x
+            # Sample the board's tan matte without changing any retained color.
+            background[offset]=max(abs(pixel[i]-tone) for i,tone in enumerate((199,159,117)))<=18
+            sprite.pixel(x,y,pixel)
+    perimeter=deque([(x,y) for x in range(width) for y in (0,height-1)] +
+                    [(x,y) for x in (0,width-1) for y in range(1,height-1)])
+    while perimeter:
+        x,y=perimeter.popleft()
+        index=y*width+x
+        if not background[index]:
+            continue
+        background[index]=0
+        sprite.data[index*4:index*4+4]=b"\0\0\0\0"
+        perimeter.extend((nx,ny) for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))
+                         if 0<=nx<width and 0<=ny<height and background[ny*width+nx])
+    return sprite
+
+def approved_ren_unarmed(ren):
+    result=Raster(ren.w,ren.h)
+    result.data[:]=ren.data
+    left,top,_,_=APPROVED_SPRITES["wayfarer"]
+    # Knock out only the sword and hilt so equipment can occupy the original grip.
+    sword_edge=((620,925),(638,929),(662,926),(678,936),(714,913))
+    start=617
+    for end,right in sword_edge:
+        for y in range(start,end):
+            for x in range(819,right):
+                result.pixel(x-left,y-top,b"\0\0\0\0")
+        start=end
+    return result
 
 @lru_cache(maxsize=None)
 def atlas(name):
@@ -496,7 +549,6 @@ def arena(index):
 
 CAST = {
     # Headpiece, hair or metal, clothes, shade, highlight, signature weapon.
-    "wayfarer": ("hair","202844","354e9c","26345d","70b6ed","sword"),
     "lancer":   ("tail","ba8351","a44658","5c344e","f6cb8c","lance"),
     "healer":   ("veil","f5eece","d9d5e8","6e688b","fff8e8","moon"),
     "archer":   ("hood","789864","538a60","2b513f","c3d788","bow"),
@@ -522,42 +574,6 @@ MOTIONS=("down","up","side","attack","skill","guard","hit","fallen","idle")
 FRAME_COUNT=8
 ACTOR_WIDTH, ACTOR_HEIGHT=28,35
 SKIN, SKIN_SHADE, BOOT = "f3b986","bc795f","553748"
-
-REN_COLORS = {
-    "I":"181b2f", "h":"232941", "b":"2e468a", "c":"356198",
-    "a":"76bfdc", "s":"fac08a", "d":"d69371", "t":"65423b", "r":"9b644c",
-}
-# Option 1. The battle face is offset left. The other facings share its hair and height.
-REN_PROFILE = (
-    ".........III...",
-    ".....II..IhI...",
-    "....IhhIIhhI...",
-    "...IhhhhhhhhI..",
-    ".IIbbbbbbhhhhI.",
-    ".IhhhhhhhhhhhhI",
-    "IhIIIIIIhhhhhhI",
-    "IhIsssssshhhhhI",
-    ".IIsIssIshhhhhI",
-    ".IIsIssIshhhhI.",
-    "..IssssddhhhhI.",
-    "...IssddhhhhI..",
-    "....IIIIIIII...",
-)
-REN_FRONT = (
-    ".........III...",
-    ".....II..IhI...",
-    "....IhhIIhhI...",
-    "...IhhhhhhhhI..",
-    ".IIbbbbbbhhhhI.",
-    ".IhhhhhhhhhhhI.",
-    ".IhIIIIIIIhhhI.",
-    "..IssssssssI...",
-    "..IsIssssIsI...",
-    "..IsIssssIsI...",
-    "..IdsssdssdI...",
-    "...IssddssI....",
-    "....IIIIII.....",
-)
 
 def pose_layout(action, frame):
     step=(0,2,3,1,0,-2,-3,-1)[frame] if action in MOTIONS[:3] else 0
@@ -597,66 +613,6 @@ def weapon(p, kind, hand, tip, accent):
         p.line(tx+1,ty,x+1,y-2,"fff2cc")
         if kind=="sword":
             p.box(x-2,y-1,5,1,accent)
-
-def draw_ren(p, x, y, step, action, frame, palm, tip, signature):
-    edge,hair,indigo,blue,light,skin,cheek,boot,toe=(REN_COLORS[key] for key in "Ihbcasdtr")
-    back=action=="up"
-    side=action not in ("up","down")
-    if action=="fallen":
-        resting=draw_actor(CAST["wayfarer"],"idle",0,signature=signature)
-        for sy in range(5,33):
-            for sx in range(3,24):
-                pixel=resting.sample(sx,sy)
-                if pixel[3]:
-                    p.pixel(2+(32-sy)*23//28,9+sx,pixel)
-        return p
-
-    for direction in (-1,1):
-        lift=min(2,max(0,-step*direction))
-        foot=x+direction*(max(2,3+step) if side else 3)
-        p.box(foot-2,26-lift,4,5,hair)
-        p.box(foot-3,30-lift,5,3,edge)
-        p.box(foot-2,30-lift,3,2,boot)
-        p.box(foot-2,30-lift,2,1,toe)
-
-    # Cape behind the torso leaves both hands and the boot silhouette readable.
-    cape=2 if side else 0
-    if action in ("attack","skill") and frame in (1,2):
-        cape+=1
-    p.poly([(x-5,19+y),(x+4,18+y),(x+6+cape,24+y),(x+6+cape,29+y),
-            (x+3,29+y),(x-5,25+y)],edge)
-    p.poly([(x-3,20+y),(x+4,20+y),(x+5+cape,25+y),(x+5+cape,28+y),
-            (x+3,28+y),(x-2,24+y)],hair)
-    p.box(x+4+cape,26+y,1,2,blue)
-    p.poly([(x-5,19+y),(x+3,18+y),(x+5,20+y),(x+5,26+y),(x+3,28+y),
-            (x-4,28+y),(x-5,25+y)],edge)
-    p.box(x-4,20+y,8,5,indigo)
-    p.box(x-3,20+y,6,2,blue)
-    p.box(x-4,25+y,8,2,blue)
-    if not back:
-        p.box(x-1,23+y,2,1,light)
-    forearm=x+4 if side else x+5
-    p.poly([(forearm-2,20+y),(forearm+1,20+y),(forearm+2,25+y),
-            (forearm+2,28+y),(forearm-1,28+y),(forearm-1,24+y)],edge)
-    p.box(forearm,22+y,1,4,blue)
-    if not back:
-        p.box(forearm,26+y,2,1,skin)
-
-    head=REN_PROFILE if side else REN_FRONT
-    if back:
-        head=tuple(row.translate(str.maketrans({"s":"h","d":"h"})) for row in REN_FRONT)
-    elif frame==7 and action in ("idle","down","side"):
-        head=head[:9]+(head[9].replace("Is","ss"),)+head[10:]
-    p.pattern(x-8,y+6,head,REN_COLORS)
-    if signature:
-        weapon(p,"sword",palm,tip,light)
-    wx,wy=palm
-    shoulder=x-4 if side else x-5
-    p.poly([(shoulder-1,19+y),(shoulder+2,19+y),(wx+2,wy-1),
-            (wx+1,wy+1),(wx-2,wy+1),(wx-2,wy-1)],edge)
-    p.box(shoulder,20+y,1,2,blue)
-    p.box(wx,wy-1,1,2,skin)
-    return p
 
 def draw_actor(style, action, frame, gear=None, signature=True):
     p=Raster(ACTOR_WIDTH,ACTOR_HEIGHT)
@@ -707,8 +663,6 @@ def draw_actor(style, action, frame, gear=None, signature=True):
     head,hair,cloth,shade,accent,tool=style
     if tool=="sword" and action not in ("attack", "skill", "guard"):
         tip=(max(2,palm[0]-6),min(31,palm[1]+6))
-    if style==CAST["wayfarer"]:
-        return draw_ren(p,x,y,step,action,frame,palm,tip,signature)
     robe=head in ("veil","hat")
     boot_y=31
     if action=="fallen":
@@ -1116,8 +1070,14 @@ def draw_item_icon(item):
 
 def draw_party_and_enemies():
     catalog=json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))
+    ren=approved_sprite("wayfarer")
+    ren.save("wayfarer")
+    approved_ren_unarmed(ren).save("wayfarer_unarmed")
+    approved_sprite("slime").save("slime")
     recruits=[catalog["starter"],*(entry for entry in catalog["rewards"] if entry["category"]=="Recruit")]
     for name in sorted({entry["art"] for entry in recruits if entry.get("fixedPose")}):
+        if name in APPROVED_SPRITES:
+            continue
         style=CAST.get(name)
         draw=draw_actor if style is not None else draw_creature
         style=style or CREATURES.get(name)
@@ -1129,7 +1089,6 @@ def draw_party_and_enemies():
         if name in CAST:
             draw_sheet(lambda action,frame: draw_actor(style,action,frame,signature=False)).save("motion_"+name+"_unarmed")
     foes={
-        "slime":(bramble_slime(),False),
         "beetle":(copperback(),False),
         "bat":(duskwing("433b60","775984","b58eca","ffdc99"),True),
         "ghost":(wisp("9e5a61","dd9966","f9d69c","533a51"),True),
@@ -1148,6 +1107,8 @@ def draw_party_and_enemies():
     }
     foe_art={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["miniBoss"],wave["boss"]]}
     for name in sorted(foe_art):
+        if name in APPROVED_SPRITES:
+            continue
         if name in foes:
             sprite,airborne=foes[name]
             animated_foe(name,sprite,airborne)

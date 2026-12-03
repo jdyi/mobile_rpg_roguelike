@@ -5,6 +5,7 @@
     "name": "Ren, the Wayfarer",
     "category": "Recruit",
     "fixedPose": true,
+    "sourcePose": true,
     "family": "Vanguard",
     "art": "wayfarer",
     "detail": "A traveler from beyond the gate.",
@@ -1850,6 +1851,7 @@
         {
           "name": "Bramble Slime",
           "art": "slime",
+          "sourcePose": true,
           "health": 20,
           "power": 5,
           "armor": 0,

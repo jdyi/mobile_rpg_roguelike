@@ -85,7 +85,7 @@ namespace Glasswake
             public float FieldY;
             public MotionPose FieldFacing = MotionPose.Up;
             public float Tempo;
-            public bool FixedPose, EquippedBlade;
+            public bool FixedPose, EquippedBlade, SourcePose, MirrorSource;
             public int Pose = -1;
         }
 
@@ -164,7 +164,7 @@ namespace Glasswake
         {
             var foes = wave.encounters.Append(wave.miniBoss).Append(wave.boss);
             var artwork = foes.Select(foe => foe.art)
-                .Concat(foes.Select(foe => "foe_" + foe.art))
+                .Concat(foes.Where(foe => !foe.sourcePose).Select(foe => "foe_" + foe.art))
                 .Concat(new[] { wave.arenaArt, "burst_slash", "burst_claw", "burst_ward" })
                 .Concat(run.Catalog.rewards.Select(reward => reward.art));
             foreach (string id in artwork.Distinct())
@@ -392,8 +392,10 @@ namespace Glasswake
                     figure.FieldFacing = sideways ? MotionPose.Side : direction.y >= 0 ? MotionPose.Down : MotionPose.Up;
                 }
                 int frame = moving ? (Mathf.FloorToInt(walkDistance / WalkPixelsPerFrame) + i * 3) % PartyFrames : 0;
+                bool side = figure.FieldFacing == MotionPose.Side;
+                if (side) figure.MirrorSource = direction.x > 0;
                 SetAnimationPose(figure, run.Active[i].Character.art, figure.FieldFacing, frame,
-                    figure.FieldFacing == MotionPose.Side && direction.x > 0);
+                    figure.SourcePose ? figure.MirrorSource : side && direction.x > 0);
                 var feet = ui.SnapToScreenPixel((point - fieldOrigin) * FieldScale);
                 figure.Frame.anchoredPosition = new Vector2(feet.x - FieldFigureWidth / 2, -feet.y + FieldFigureHeight - 4);
                 figure.FieldY = point.y;
@@ -419,6 +421,7 @@ namespace Glasswake
                 Outfit = outfit,
                 Sprite = ui.Picture(member.Character.art, 0, 0, w, h, outfit),
                 FixedPose = member.Character.fixedPose,
+                SourcePose = member.Character.sourcePose,
                 EquippedBlade = member.Gear.ContainsKey("Blade"),
                 Gear = member.Gear.Values.OrderBy(x => x.slot == "Ward" ? 0 : x.slot == "Blade" ? 1 : 2)
                     .Select(x => (x, ui.Picture(x.art, 0, 0, w, h, outfit))).ToArray(),
@@ -433,36 +436,38 @@ namespace Glasswake
             int frameIndex = (int)pose * PartyFrames * 2 + frameNumber * 2 + (mirror ? 1 : 0);
             if (figure.Pose == frameIndex) return;
             figure.Pose = frameIndex;
-            var motion = figure.EquippedBlade ? ui.MotionFrame(id + "_unarmed", pose, frameNumber) : null;
-            motion ??= ui.MotionFrame(id, pose, frameNumber);
             var size = figure.Outfit.sizeDelta;
-            bool stepping = frameNumber % 2 == 1;
-            int direction = Mathf.Min((int)pose, 2);
-            if (motion != null)
-                figure.Sprite.sprite = motion;
-            else if (figure.FixedPose)
-            {
-                figure.Outfit.anchoredPosition = new Vector2(size.x / 2,
-                    -size.y / 2 + (stepping ? Mathf.Round(size.y / 35f) : 0));
-                figure.Sprite.sprite = ui.SpriteFor(id);
-            }
+            figure.Outfit.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
+            if (figure.SourcePose)
+                PoseSourceSprite(figure, id, pose, frameNumber, size, mirror);
             else
             {
-                string facing = direction switch { 0 => "front", 1 => "back", _ => "side" };
-                string suffix = stepping ? "_walk" : "";
-                figure.Sprite.sprite = ui.SpriteFor(id + "_" + facing + suffix) ?? ui.SpriteFor(id);
-            }
-            figure.Outfit.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
-            bool legacyFall = motion == null && pose == MotionPose.Fallen;
-            figure.Outfit.localRotation = legacyFall ? Quaternion.Euler(0, 0, -90) : Quaternion.identity;
-            if (motion != null || legacyFall)
-            {
-                float sink = legacyFall ? size.y * .36f : 0;
-                figure.Outfit.anchoredPosition = new Vector2(size.x / 2, -size.y / 2 - sink);
+                var motion = figure.EquippedBlade ? ui.MotionFrame(id + "_unarmed", pose, frameNumber) : null;
+                motion ??= ui.MotionFrame(id, pose, frameNumber);
+                bool stepping = frameNumber % 2 == 1;
+                if (motion != null)
+                    figure.Sprite.sprite = motion;
+                else if (figure.FixedPose)
+                {
+                    figure.Outfit.anchoredPosition = new Vector2(size.x / 2,
+                        -size.y / 2 + (stepping ? Mathf.Round(size.y / 35f) : 0));
+                    figure.Sprite.sprite = ui.SpriteFor(id);
+                }
+                else
+                {
+                    string facing = Mathf.Min((int)pose, 2) switch { 0 => "front", 1 => "back", _ => "side" };
+                    string suffix = stepping ? "_walk" : "";
+                    figure.Sprite.sprite = ui.SpriteFor(id + "_" + facing + suffix) ?? ui.SpriteFor(id);
+                }
+                bool legacyFall = motion == null && pose == MotionPose.Fallen;
+                figure.Outfit.localRotation = legacyFall ? Quaternion.Euler(0, 0, -90) : Quaternion.identity;
+                if (motion != null || legacyFall)
+                    figure.Outfit.anchoredPosition = new Vector2(size.x / 2, -size.y / 2 - (legacyFall ? size.y * .36f : 0));
             }
             foreach (var (item, layer) in figure.Gear)
             {
-                var frame = ui.GearFrame(item.WornArt, item.tier, pose, frameNumber);
+                var frame = figure.SourcePose ? ui.GearFrame(item.WornArt, item.tier, MotionPose.BattleIdle, 0)
+                    : ui.GearFrame(item.WornArt, item.tier, pose, frameNumber);
                 layer.sprite = frame != null ? frame : ui.SpriteFor(item.art);
                 layer.enabled = layer.sprite != null;
                 if (frame != null) continue;
@@ -478,6 +483,32 @@ namespace Glasswake
                 layer.rectTransform.sizeDelta = Vector2.one * size.x * .28f;
                 layer.color = TierColor(item.tier);
             }
+        }
+
+        private void PoseSourceSprite(Figure figure, string id, MotionPose pose, int frame, Vector2 size, bool mirror)
+        {
+            // Move the approved sprite as a whole so every pose keeps the same face and silhouette.
+            var sprite = figure.EquippedBlade ? ui.SpriteFor(id + "_unarmed") : null;
+            figure.Sprite.sprite = sprite ?? ui.SpriteFor(id);
+            float rise = pose switch
+            {
+                MotionPose.Down or MotionPose.Up or MotionPose.Side => frame % 4 == 2 ? .038f : frame % 2 == 1 ? .018f : 0,
+                MotionPose.Attack => frame == 2 ? .035f : 0,
+                MotionPose.Skill => frame == 2 ? .06f : 0,
+                MotionPose.Guard => frame is 1 or 2 ? -.04f : 0,
+                MotionPose.Fallen => -.27f,
+                _ => 0
+            };
+            float lean = pose switch
+            {
+                MotionPose.Attack => frame switch { 1 => -9, 2 => 12, 3 => 4, _ => 0 },
+                MotionPose.Guard => frame is 1 or 2 ? 6 : 0,
+                MotionPose.Hit => frame == 1 ? -8 : 0,
+                MotionPose.Fallen => -90,
+                _ => 0
+            };
+            figure.Outfit.anchoredPosition = ui.SnapToScreenPixel(new Vector2(size.x / 2, -size.y / 2 + size.y * rise));
+            figure.Outfit.localRotation = Quaternion.Euler(0, 0, mirror ? -lean : lean);
         }
 
         private void DrawShadow(float width, float height, Transform frame)
@@ -828,9 +859,17 @@ namespace Glasswake
                     figure.Frame.gameObject.SetActive(enemy.Health > 0 || takingHit);
                     int idleFrame = Mathf.FloorToInt((Time.unscaledTime + figure.Tempo) * 4) % 4 == 1 ? 1 : 0;
                     int enemyFrame = struck ? 4 : acting ? frame switch { 1 => 2, 2 => 3, _ => 0 } : idleFrame;
-                    figure.Sprite.sprite = ui.AtlasFrame("foe_" + enemy.Definition.art, 5, 1, 0, enemyFrame)
-                        ?? ui.SpriteFor(enemy.Definition.art);
-                    figure.Sprite.color = struck && contact && progress < .47f ? Hex("FFA8B0") : Color.white;
+                    if (enemy.Definition.sourcePose)
+                    {
+                        float lift = enemyFrame switch { 1 => 3, 2 => -2, 3 => 8, 4 => 2, _ => 0 };
+                        figure.Sprite.rectTransform.anchoredPosition = ui.SnapToScreenPixel(new Vector2(0, lift));
+                    }
+                    else
+                    {
+                        figure.Sprite.sprite = ui.AtlasFrame("foe_" + enemy.Definition.art, 5, 1, 0, enemyFrame)
+                            ?? ui.SpriteFor(enemy.Definition.art);
+                        figure.Sprite.color = struck && contact && progress < .47f ? Hex("FFA8B0") : Color.white;
+                    }
                 }
             }
 

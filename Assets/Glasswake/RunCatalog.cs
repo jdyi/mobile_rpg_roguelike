@@ -14,7 +14,7 @@ namespace Glasswake
         public BuildStats stats, aura, secondary;
         public SkillDefinition teaches;
         public int tier, health, power, armor, price, speed, accuracy;
-        public bool fixedPose;
+        public bool fixedPose, sourcePose;
         public bool Recruit => category == "Recruit";
         public bool Equipment => category == "Equipment";
         public bool Lesson => category == "Skill";
@@ -34,6 +34,7 @@ namespace Glasswake
     {
         public string name, art, arrival, attack, special, specialEffect, specialStatus, specialDamage;
         public int health, power, armor, xp, gold, specialEvery, speed, evasion, stability, statusRounds;
+        public bool sourcePose;
     }
 
     [Serializable]
