@@ -429,6 +429,29 @@
       }
     },
     {
+      "id": "cinder_fan",
+      "name": "Cinder Fan",
+      "category": "Skill",
+      "family": "Magic",
+      "art": "item_spark",
+      "tier": 3,
+      "detail": "Burn the main target and send embers into up to three more foes.",
+      "teaches": {
+        "name": "Cinder Fan",
+        "damage": "Magic",
+        "scaling": 128,
+        "cost": 2,
+        "hits": 1,
+        "effect": "omen",
+        "status": "Burn",
+        "strength": 3,
+        "rounds": 2,
+        "splash": 40,
+        "extraTargets": 3,
+        "spreadStatus": true
+      }
+    },
+    {
       "id": "soothe",
       "name": "Soothing Light",
       "category": "Skill",
@@ -586,7 +609,9 @@
         "cost": 2,
         "hits": 1,
         "effect": "cleave",
-        "pressure": 3
+        "pressure": 3,
+        "splash": 55,
+        "extraTargets": 3
       }
     },
     {
@@ -1879,7 +1904,27 @@
       "arenaArt": "arena0",
       "encounterSize": 2,
       "entryX": 64,
-      "entryY": 20
+      "entryY": 20,
+      "miniBoss": {
+        "name": "The Briarback",
+        "art": "beetle",
+        "arrival": "A copper shell climbs out from beneath the old road.",
+        "attack": "Briar Jab",
+        "special": "Shell Rush",
+        "specialEffect": "Ward",
+        "specialStatus": "Exposed",
+        "specialDamage": "Melee",
+        "health": 40,
+        "power": 6,
+        "armor": 2,
+        "xp": 13,
+        "gold": 15,
+        "speed": 7,
+        "stability": 5,
+        "evasion": 14,
+        "statusRounds": 2,
+        "specialEvery": 3
+      }
     },
     {
       "region": "Copperwood",
@@ -1941,7 +1986,27 @@
       "arenaArt": "arena1",
       "encounterSize": 2,
       "entryX": 64,
-      "entryY": 20
+      "entryY": 20,
+      "miniBoss": {
+        "name": "The Ragged Matron",
+        "art": "bat",
+        "arrival": "Every lantern goes quiet as a shadow opens its wings.",
+        "attack": "Raking Talons",
+        "special": "Dusk Cry",
+        "specialEffect": "Drain",
+        "specialStatus": "Weaken",
+        "specialDamage": "Magic",
+        "health": 68,
+        "power": 10,
+        "armor": 2,
+        "xp": 21,
+        "gold": 22,
+        "speed": 14,
+        "stability": 7,
+        "evasion": 15,
+        "statusRounds": 2,
+        "specialEvery": 3
+      }
     },
     {
       "region": "Frostmere",
@@ -2003,7 +2068,27 @@
       "arenaArt": "arena2",
       "encounterSize": 3,
       "entryX": 64,
-      "entryY": 20
+      "entryY": 20,
+      "miniBoss": {
+        "name": "The Pale Hart",
+        "art": "stag",
+        "arrival": "Ice snaps under antlers rimed with frost.",
+        "attack": "Rime Tines",
+        "special": "Frozen Crossing",
+        "specialEffect": "Ward",
+        "specialStatus": "Chill",
+        "specialDamage": "Magic",
+        "health": 98,
+        "power": 14,
+        "armor": 4,
+        "xp": 28,
+        "gold": 30,
+        "speed": 13,
+        "stability": 8,
+        "evasion": 16,
+        "statusRounds": 2,
+        "specialEvery": 3
+      }
     },
     {
       "region": "The Sunfall",
@@ -2065,7 +2150,27 @@
       "arenaArt": "arena3",
       "encounterSize": 3,
       "entryX": 64,
-      "entryY": 20
+      "entryY": 20,
+      "miniBoss": {
+        "name": "The Cinder Drake",
+        "art": "wyvern",
+        "arrival": "A shower of ash follows a pair of burning wings.",
+        "attack": "Ember Claws",
+        "special": "Ashfall",
+        "specialEffect": "Renew",
+        "specialStatus": "Burn",
+        "specialDamage": "Magic",
+        "health": 135,
+        "power": 19,
+        "armor": 5,
+        "xp": 36,
+        "gold": 38,
+        "speed": 17,
+        "stability": 10,
+        "evasion": 17,
+        "statusRounds": 2,
+        "specialEvery": 3
+      }
     }
   ],
   "builds": [
@@ -2080,7 +2185,7 @@
       "id": "fire",
       "name": "Cinder Mage",
       "plan": "Cast Burn spells, build up their tick damage, then punish burning foes.",
-      "skills": "Hearth Spark",
+      "skills": "Hearth Spark or Cinder Fan",
       "lesson": "spark"
     },
     {

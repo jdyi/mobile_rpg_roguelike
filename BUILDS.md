@@ -7,7 +7,7 @@ You can equip a blade, ward, sigil, and relic on each party member. Common equip
 | Build | Core equipment | Skills | Game plan |
 | --- | --- | --- | --- |
 | Blood Drinker | Marrowfang + Blood Vow | Cleave or Twin Thrust | Convert damage into recovery. Use a hard-hitting skill while wounded. |
-| Cinder Mage | Kiln Rod + Wickkeeper Seal | Hearth Spark | Cast Burn spells, build up their tick damage, then punish burning foes. |
+| Cinder Mage | Kiln Rod + Wickkeeper Seal | Hearth Spark or Cinder Fan | Cast Burn spells, build up their tick damage, then punish burning foes. |
 | Spore Alchemist | Sporeglass Rod + Briar Vivarium | Spore or Briar Grasp | Make Poison your long-fight damage engine. Guard while it ticks. |
 | Winter Controller | Hoarfrost Rod + Whiteout Pin | Frostbite or Riptide | Chill the fastest enemy, then act first and hammer its Break bar. |
 | Mark and Shatter | Fracture Mirror + Fracture Ring | Mirror Mark | Expose targets with Magic before a second fighter unloads. |

@@ -26,7 +26,8 @@ namespace Glasswake
         private Expedition run;
         private System.Random random;
         private Phase phase;
-        private bool boss, cameraReady, impactPresented;
+        private bool boss, miniBoss, midpointCleared, cameraReady, impactPresented;
+        private FoeDefinition approaching;
         private int displayedSeconds;
         private PartyBattle battle;
         private RewardDefinition[] offers;
@@ -49,7 +50,7 @@ namespace Glasswake
         private RawImage mapImage;
         private RectTransform mapMarker, omenPortrait;
         private DirectionPad pad;
-        private Text clock, combatLog, roundLabel, commandHint, skillLabel;
+        private Text clock, forecast, combatLog, roundLabel, commandHint, skillLabel;
         private Image omenVeil, omenKey, impactSprite;
         private Text impactAmount, recoverAmount;
         private Button attackButton, skillButton, guardButton, backButton, battleHelpButton;
@@ -65,6 +66,7 @@ namespace Glasswake
         private const float ContactBeat = .35f;
         private const float RecoveryBeat = .59f;
         private float actionStarted;
+        private float ActionDuration => battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
         private BattleImpact actionImpact;
         private int packPage, formationSlot = 1;
         private PartyMember gearRecipient;
@@ -145,6 +147,8 @@ namespace Glasswake
         {
             region = new RegionMap(run.CurrentWave, run.Wave == 0 ? openingTexture : null);
             remaining = run.Catalog.waveSeconds;
+            boss = miniBoss = midpointCleared = false;
+            approaching = null;
             position = region.Entry;
             facing = Vector2.up;
             trail.Stage(region, position, facing);
@@ -158,9 +162,10 @@ namespace Glasswake
 
         private IEnumerator WarmEncounter(WaveDefinition wave)
         {
-            var artwork = wave.encounters.Select(foe => foe.art)
-                .Concat(wave.encounters.Select(foe => "foe_" + foe.art))
-                .Concat(new[] { wave.arenaArt, wave.boss.art, "burst_slash", "burst_claw", "burst_ward" })
+            var foes = wave.encounters.Append(wave.miniBoss).Append(wave.boss);
+            var artwork = foes.Select(foe => foe.art)
+                .Concat(foes.Select(foe => "foe_" + foe.art))
+                .Concat(new[] { wave.arenaArt, "burst_slash", "burst_claw", "burst_ward" })
                 .Concat(run.Catalog.rewards.Select(reward => reward.art));
             foreach (string id in artwork.Distinct())
             {
@@ -178,10 +183,12 @@ namespace Glasswake
             ui.TickTransition(dt);
             if (phase == Phase.Field || (phase == Phase.Battle && !boss && rulesOverlay == null))
             {
-                remaining = Mathf.Max(0, remaining - dt);
+                float boundary = midpointCleared ? 0 : run.Catalog.waveSeconds / 2;
+                remaining = Mathf.Max(boundary, remaining - dt);
                 UpdateClock();
-                if (remaining <= 0)
+                if (remaining <= boundary && phase == Phase.Field)
                 {
+                    approaching = midpointCleared ? run.CurrentWave.boss : run.CurrentWave.miniBoss;
                     transitionAt = Time.unscaledTime + OmenDuration;
                     Open(Phase.Omen);
                     return;
@@ -194,7 +201,7 @@ namespace Glasswake
                 case Phase.Battle: UpdateBattle(); break;
                 case Phase.Omen:
                     AnimateOmen();
-                    if (Time.unscaledTime >= transitionAt) StartBattle(new[] { run.CurrentWave.boss }, true);
+                    if (Time.unscaledTime >= transitionAt) StartBattle(new[] { approaching }, true);
                     break;
             }
         }
@@ -233,11 +240,7 @@ namespace Glasswake
             DrawStepDust();
             if (distance < encounterAt || !region.CanEncounter(position)) return;
 
-            var choices = run.CurrentWave.encounters;
-            int count = 1 + random.Next(Mathf.Clamp(run.CurrentWave.encounterSize, 1, run.Active.Count));
-            var foes = new FoeDefinition[count];
-            for (int i = 0; i < count; i++) foes[i] = choices[random.Next(choices.Length)];
-            StartBattle(foes, false);
+            StartBattle(run.RollEncounter(random, run.Pressure(remaining)), false);
         }
 
         private void ResetEncounter()
@@ -314,13 +317,15 @@ namespace Glasswake
                 fieldParty.Add(DrawFigure(member, 0, 0, FieldFigureWidth, FieldFigureHeight, viewport));
 
             ui.Frame(964, 95, 291, 604, Rule, Panel);
-            ui.Label("NEXT GATE", 985, 111, 248, 25, 15, Gold, bold: true);
-            clock = ui.Label("", 984, 136, 252, 64, 53, Cream, bold: true);
+            forecast = ui.Label("", 985, 111, 248, 25, 15, Gold, bold: true);
+            clock = ui.Label("", 984, 135, 252, 57, 50, Cream, bold: true);
+            ui.Label(midpointCleared ? "Gate boss at 00:00" : "Mini-boss at " + FormatClock(Mathf.CeilToInt(run.Catalog.waveSeconds / 2)),
+                985, 187, 245, 20, 13, Muted);
             UpdateClock();
             ui.Frame(986, 209, 246, 132, Rule, Ink);
             ui.Picture(run.CurrentWave.mapArt, 989, 212, 240, 126, preserveAspect: false);
             mapMarker = ui.Box(0, 0, 7, 7, Gold).rectTransform;
-            string partySize = (run.Active.Count - 1) + " SECONDARY";
+            string partySize = "PARTY " + run.Active.Count + "/" + Expedition.PartyLimit;
             ui.Label("LV " + run.Level + "     " + partySize + "     " + run.Gold + " G",
                 985, 346, 249, 34, 16, Mint, bold: true);
             ui.Label(run.Experience + " / " + run.NextLevel + " XP   /   Luck " + run.Luck, 985, 380, 242, 25, 15, Muted);
@@ -485,14 +490,20 @@ namespace Glasswake
             int seconds = Mathf.CeilToInt(remaining);
             if (seconds == displayedSeconds) return;
             displayedSeconds = seconds;
-            clock.text = (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
-            clock.color = seconds <= 15 ? Rose : Cream;
+            clock.text = FormatClock(seconds);
+            clock.color = remaining - (midpointCleared ? 0 : run.Catalog.waveSeconds / 2) <= 15 ? Rose : Cream;
+            forecast.text = (midpointCleared ? "GATE" : "MIDPOINT") + "  /  FOE LV " + (1 + run.Wave + run.Pressure(remaining));
         }
+
+        private static string FormatClock(int seconds) => (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
 
         private void StartBattle(FoeDefinition[] foes, bool isBoss)
         {
             boss = isBoss;
-            battle = new PartyBattle(run, random, foes, boss);
+            miniBoss = boss && foes[0] == run.CurrentWave.miniBoss;
+            if (boss) autoBattle = false;
+            int pressure = boss ? run.Pressure(miniBoss ? run.Catalog.waveSeconds / 2 : 0) : run.Pressure(remaining);
+            battle = new PartyBattle(run, random, foes, boss, pressure);
             selectedTarget = battle.Enemies.FirstOrDefault();
             nextAutoOrder = Time.unscaledTime + .3f;
             lastActor = lastTarget = null;
@@ -505,14 +516,16 @@ namespace Glasswake
 
         private void DrawBattle()
         {
-            Header(boss ? "BOSS ENCOUNTER" : "WILD ENCOUNTER", boss ? battle.Enemies[0].Definition.name : run.CurrentWave.region, "");
+            Header(boss ? (miniBoss ? "MIDPOINT MINI-BOSS" : "GATE BOSS") + "  /  LV " + battle.Enemies[0].Level
+                : "WILD ENCOUNTER  /  LV " + battle.Enemies[0].Level, boss ? battle.Enemies[0].Definition.name : run.CurrentWave.region, "");
             battleHelpButton = ui.Action("Battle help", 705, 35, 142, 38, ShowBattleHelp);
             var autoButton = ui.Action("", 856, 35, 114, 38, ToggleAuto);
+            autoButton.interactable = !boss;
             autoLabel = ui.Label("", 0, 0, 114, 38, 16, Cream, TextAnchor.MiddleCenter, true, autoButton.transform);
             roundLabel = ui.Label("", 851, 24, 220, 54, 20, Gold, TextAnchor.MiddleRight, true);
             if (!boss)
             {
-                ui.Label("NEXT GATE", 1090, 24, 155, 27, 14, Muted, TextAnchor.MiddleRight);
+                forecast = ui.Label("", 1079, 24, 166, 27, 14, Muted, TextAnchor.MiddleRight);
                 clock = ui.Label("", 1090, 49, 155, 29, 21, Cream, TextAnchor.MiddleRight, true);
                 UpdateClock();
             }
@@ -525,12 +538,13 @@ namespace Glasswake
             partyRows.Clear();
             partyStates.Clear();
 
+            bool grid = battle.Enemies.Length > 4;
             for (int i = 0; i < battle.Enemies.Length; i++)
             {
                 var enemy = battle.Enemies[i];
-                float size = boss ? 270 : 126;
-                float x = boss ? 228 : 135 + 142 * i;
-                float y = boss ? 180 : 233 + 39 * (i % 2);
+                float size = boss ? 270 : grid ? 110 : 126;
+                float x = boss ? 228 : grid ? 85 + 145 * (i % 4) + 29 * (i / 4) : 135 + 142 * i;
+                float y = boss ? 180 : grid ? 190 + 132 * (i / 4) : 233 + 39 * (i % 2);
                 var frame = ui.RectAt(enemy.Definition.name + " sprite", x, y, size, size);
                 DrawShadow(size, size, frame);
                 var sprite = ui.Picture(enemy.Definition.art, 0, 0, size, size, frame);
@@ -563,11 +577,15 @@ namespace Glasswake
             for (int i = 0; i < battle.Enemies.Length; i++)
             {
                 var enemy = battle.Enemies[i];
-                var button = ui.Action("", 34, 528 + i * 53, 333, 48, () => ChooseTarget(enemy));
-                ui.Label("", 10, 0, 313, 25, 17, Cream, parent: button.transform);
-                targetStates.Add(ui.Label("", 10, 22, 313, 18, 14, Muted, parent: button.transform));
-                ui.Box(10, 42, 313, 3, Ink, button.transform);
-                targetBreakBars.Add(ui.Box(10, 42, 313, 3, Gold, button.transform));
+                bool compact = battle.Enemies.Length > 3;
+                int width = grid ? 163 : 333, height = compact ? 37 : 48;
+                float x = 34 + (grid ? i / 4 * 169 : 0);
+                int y = 528 + i % 4 * (compact ? 40 : 53);
+                var button = ui.Action("", x, y, width, height, () => ChooseTarget(enemy));
+                ui.Label("", 9, 0, width - 18, compact ? 19 : 25, grid ? 12 : 17, Cream, parent: button.transform);
+                targetStates.Add(ui.Label("", 9, compact ? 17 : 22, width - 18, 16, grid ? 11 : 14, Muted, parent: button.transform));
+                ui.Box(9, height - 5, width - 18, 3, Ink, button.transform);
+                targetBreakBars.Add(ui.Box(9, height - 5, width - 18, 3, Gold, button.transform));
                 targets.Add(button);
             }
             combatLog = ui.Label("", 406, 525, 830, 40, 17, Cream);
@@ -627,6 +645,7 @@ namespace Glasswake
 
         private void ToggleAuto()
         {
+            if (boss) return;
             autoBattle = !autoBattle;
             nextAutoOrder = Time.unscaledTime + .18f;
             RefreshBattle();
@@ -646,7 +665,7 @@ namespace Glasswake
                 {
                     report = result;
                     actionStarted = Time.unscaledTime;
-                    responseAt = actionStarted + ActionSeconds;
+                    responseAt = actionStarted + ActionDuration;
                     impactPresented = false;
                 }
                 else if (battle.Won) { WinBattle(); return; }
@@ -758,7 +777,7 @@ namespace Glasswake
         private void RenderBattleAnimation()
         {
             DrawTargetMarker();
-            float progress = lastActor == null ? 1 : Mathf.Clamp01((Time.unscaledTime - actionStarted) / ActionSeconds);
+            float progress = lastActor == null ? 1 : Mathf.Clamp01((Time.unscaledTime - actionStarted) / ActionDuration);
             // Hold each pose until the next beat, with the sprite and effect landing together.
             int frame = progress < .14f ? 0 : progress < ContactBeat ? 1 : progress < RecoveryBeat ? 2 : 3;
             bool impact = progress >= ContactBeat && progress < 1 && lastTarget != null;
@@ -859,7 +878,7 @@ namespace Glasswake
             commandHint.text = member == null ? "Orders resolving" : member.Name + (run.IsSecondary(member) ? " (Secondary)" : " (Main)") +
                 "   /   " + battle.Focus(member) + " Focus";
             skillLabel.text = "2  Skills";
-            autoLabel.text = autoBattle ? "Auto On" : "Auto Off";
+            autoLabel.text = boss ? "Manual boss" : autoBattle ? "Auto On" : "Auto Off";
             autoLabel.color = autoBattle ? Mint : Cream;
             bool planning = member != null;
             battleHelpButton.interactable = !battle.Resolving;
@@ -875,7 +894,9 @@ namespace Glasswake
                 targets[i].interactable = planning && enemy.Health > 0;
                 var label = targets[i].GetComponentInChildren<Text>();
                 bool special = battle.SpecialThisRound(enemy);
-                label.text = (enemy == selectedTarget ? "▶  " : "    ") + enemy.Definition.name + "   " + enemy.Health + " HP" + (special && !battle.Broken(enemy) ? "  !" : "");
+                string name = enemy.Definition.name;
+                if (battle.Enemies.Length > 4 && name.Length > 16) name = name[..15] + "…";
+                label.text = (enemy == selectedTarget ? "▶ " : "") + name + "   " + enemy.Health + " HP" + (special && !battle.Broken(enemy) ? " !" : "");
                 label.color = enemy.Health <= 0 ? Muted : enemy == selectedTarget ? Gold : special ? Rose : Cream;
                 var marked = battle.MarkedTarget(enemy);
                 string warning = special && !battle.Broken(enemy) && !string.IsNullOrEmpty(enemy.Definition.specialStatus)
@@ -884,7 +905,9 @@ namespace Glasswake
                 targetStates[i].color = battle.Broken(enemy) ? Gold : special ? Rose : Muted;
                 var bar = targetBreakBars[i];
                 bar.enabled = enemy.Health > 0 && !battle.Broken(enemy);
-                if (bar.enabled) bar.rectTransform.sizeDelta = new Vector2(313 * battle.StabilityFraction(enemy), 3);
+                if (bar.enabled)
+                    bar.rectTransform.sizeDelta = new Vector2((((RectTransform)targets[i].transform).sizeDelta.x - 18) *
+                        battle.StabilityFraction(enemy), 3);
             }
             for (int i = 0; i < run.Active.Count; i++)
             {
@@ -900,8 +923,8 @@ namespace Glasswake
         private void WinBattle()
         {
             var foes = battle.Enemies.Select(x => x.Definition).ToArray();
-            int levels = run.Award(foes, boss);
-            report = "+" + foes.Sum(x => x.xp) + " XP  /  +" + foes.Sum(x => x.gold) + " gold";
+            int levels = run.Award(foes, boss, out int xp, out int gold);
+            report = "+" + xp + " XP  /  +" + gold + " gold";
             if (levels > 0) report += "  /  Reached level " + run.Level;
             offers = RewardDraft.Roll(run, random, run.Level);
             sounds.Reward();
@@ -910,7 +933,6 @@ namespace Glasswake
 
         private void DrawOmen()
         {
-            var approaching = run.CurrentWave.boss;
             ui.Picture(Arena, 0, 0, 1280, 720, preserveAspect: false);
             ui.Box(0, 0, 1280, 720, new Color(0, 0, 0, .48f));
             omenPortrait = ui.Picture(approaching.art, 428, 42, 424, 440).rectTransform;
@@ -920,7 +942,7 @@ namespace Glasswake
             ui.Box(0, 495, 1280, 225, Ink);
             ui.Box(250, 495, 780, 2, Gold);
             omenKey = ui.Picture("house_key", 477, 513, 38, 36);
-            ui.Label("THE KEY GROWS WARM", 527, 515, 360, 32, 16, Gold, bold: true);
+            ui.Label(midpointCleared ? "THE GATE OPENS" : "MIDPOINT AMBUSH", 527, 515, 360, 32, 16, Gold, bold: true);
             ui.Label(approaching.name, 180, 551, 920, 66, 48, Cream, TextAnchor.MiddleCenter, true);
             ui.Label(approaching.arrival, 180, 628, 920, 48, 21, Muted, TextAnchor.MiddleCenter);
             omenVeil = ui.Box(0, 0, 1280, 720, Color.black);
@@ -1023,7 +1045,7 @@ namespace Glasswake
             "Bulwark" => "Hits and Guards the user for the round.",
             "Pierce" => "Ignores armor and takes extra Break.",
             "Volley" => "Two hits chip away at the foe's Break gauge.",
-            "Cleave" => "A heavy hit that pressures the foe's Break gauge.",
+            "Cleave" => "A heavy hit that also damages up to two nearby foes.",
             _ => reward.detail
         };
 
@@ -1077,13 +1099,14 @@ namespace Glasswake
 
         private void FinishDraft()
         {
-            if (boss)
+            if (boss && !miniBoss)
             {
                 offers = RewardDraft.RollEquipment(run, random, run.Level);
                 Open(Phase.Camp);
             }
             else
             {
+                if (miniBoss) midpointCleared = true;
                 ResetEncounter();
                 Open(Phase.Field);
             }

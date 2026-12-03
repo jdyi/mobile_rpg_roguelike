@@ -43,15 +43,18 @@ namespace Glasswake
     public sealed class SkillDefinition
     {
         public string name, damage, effect, status;
-        public int cost, scaling, power, pressure, hits = 1, healing, strength, rounds;
-        public bool pierce, guard;
+        public int cost, scaling, power, pressure, hits = 1, healing, strength, rounds, splash, extraTargets;
+        public bool pierce, guard, spreadStatus;
         public DamageType Type => damage == "Magic" ? DamageType.Magic : DamageType.Melee;
-        public string ScalingText => Type + " " + scaling + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " Focus";
+        public string ScalingText => Type + " " + scaling + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " Focus" +
+            (extraTargets > 0 ? "  /  Splash +" + extraTargets : "");
 
         public void Validate(string id)
         {
             if (string.IsNullOrWhiteSpace(name) || damage is not ("Melee" or "Magic") || cost < 1 || cost > 3 ||
                 scaling <= 0 || hits <= 0 || hits > 3 || string.IsNullOrWhiteSpace(effect) ||
+                extraTargets < 0 || extraTargets >= Expedition.FormationLimit || splash < 0 || splash > 100 ||
+                (splash > 0) != (extraTargets > 0) || spreadStatus && (splash == 0 || string.IsNullOrEmpty(status)) ||
                 (!string.IsNullOrEmpty(status) && (!Enum.TryParse(status, out CombatStatus parsed) ||
                     !Enum.IsDefined(typeof(CombatStatus), parsed) || rounds <= 0 || strength <= 0)))
                 throw new InvalidOperationException("Invalid skill for " + id);
@@ -67,7 +70,7 @@ namespace Glasswake
             "Spore" => new() { name=name, damage="Magic", cost=1, scaling=105, status="Poison", strength=3, rounds=2, effect="omen" },
             "Frostbite" => new() { name=name, damage="Magic", cost=1, scaling=105, pressure=1, status="Chill", strength=4, rounds=2, effect="pierce" },
             "Rally" => new() { name=name, damage="Melee", cost=1, scaling=100, power=3, status="Haste", strength=4, rounds=2, effect="ward" },
-            _ => new() { name="Cleave", damage="Melee", cost=1, scaling=140, power=2, effect="cleave" }
+            _ => new() { name="Cleave", damage="Melee", cost=1, scaling=140, power=2, effect="cleave", splash=42, extraTargets=2 }
         };
     }
 

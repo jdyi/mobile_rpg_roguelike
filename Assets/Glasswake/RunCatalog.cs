@@ -42,7 +42,7 @@ namespace Glasswake
         public string region, mapArt, arenaArt;
         public int encounterSize, entryX, entryY;
         public FoeDefinition[] encounters;
-        public FoeDefinition boss;
+        public FoeDefinition boss, miniBoss;
     }
 
     [Serializable]
@@ -87,15 +87,16 @@ namespace Glasswake
                 rewards.Any(x => x.Equipment && x.tier == 1 && x.effects?.Length > 0))
                 throw new InvalidOperationException("Each build needs two compatible pieces of specialist equipment. Common gear grants stats only.");
             if (waves.Any(w => w == null || w.boss == null || w.boss.health <= 0 ||
+                w.miniBoss == null || w.miniBoss.health <= 0 || w.encounterSize < 1 ||
                 w.encounters == null || w.encounters.Length == 0 || w.encounters.Any(e => e == null || e.health <= 0)))
-                throw new InvalidOperationException("Every wave needs a boss and at least one regular encounter.");
+                throw new InvalidOperationException("Every wave needs a mini-boss, a gate boss, and regular encounters.");
             foreach (var entry in all)
             {
                 if (entry.Lesson) entry.teaches.Validate(entry.id);
                 foreach (var effect in entry.effects ?? Array.Empty<GearEffectDefinition>())
                     effect.Validate(entry.id);
             }
-            foreach (var foe in waves.SelectMany(w => w.encounters.Append(w.boss)))
+            foreach (var foe in waves.SelectMany(w => w.encounters.Append(w.miniBoss).Append(w.boss)))
                 if (!string.IsNullOrEmpty(foe.specialStatus) &&
                     (!Enum.TryParse(foe.specialStatus, out CombatStatus status) || !CombatState.IsHarmful(status) || foe.statusRounds <= 0))
                     throw new InvalidOperationException("Invalid special status for " + foe.name);
@@ -146,6 +147,7 @@ namespace Glasswake
     public sealed class Expedition
     {
         public const int PartyLimit = 4;
+        public const int FormationLimit = 8;
         public readonly RunCatalog Catalog;
         public readonly List<PartyMember> Members = new();
         public readonly List<PartyMember> Active = new();
@@ -157,6 +159,17 @@ namespace Glasswake
         public int Level { get; private set; } = 1;
         public int NextLevel => 12 + (Level - 1) * 7;
         public WaveDefinition CurrentWave => Catalog.waves[Wave];
+        public int Pressure(float remaining) => Mathf.Clamp(Mathf.FloorToInt((Catalog.waveSeconds - remaining) / 30), 0, 5);
+        public FoeDefinition[] RollEncounter(System.Random random, int pressure)
+        {
+            int sizeLimit = Math.Min(FormationLimit, Active.Count * 2);
+            int max = Math.Clamp(CurrentWave.encounterSize + Active.Count - 2 + Wave + pressure / 2, 1, sizeLimit);
+            int count = random.Next(Math.Max(1, max - 2), max + 1);
+            var pool = CurrentWave.encounters;
+            var foes = new FoeDefinition[count];
+            for (int i = 0; i < count; i++) foes[i] = pool[random.Next(pool.Length)];
+            return foes;
+        }
         public BuildStats RelicStats
         {
             get
@@ -268,13 +281,21 @@ namespace Glasswake
             foreach (var member in Members) member.Health = Mathf.Min(member.Health, member.MaxHealth(Level));
         }
 
-        public int Award(IEnumerable<FoeDefinition> foes, bool boss)
+        public int Award(IEnumerable<FoeDefinition> foes, bool boss) => Award(foes, boss, out _, out _);
+
+        public int Award(IEnumerable<FoeDefinition> foes, bool boss, out int gainedXp, out int gainedGold)
         {
+            gainedXp = gainedGold = 0;
+            int count = 0;
             foreach (var foe in foes)
             {
-                Experience += foe.xp;
-                Gold += foe.gold;
+                count++;
+                gainedXp += foe.xp;
+                gainedGold += foe.gold;
             }
+            if (count > 1 && !boss) gainedXp = gainedXp * (count + 3) / (2 * count + 2);
+            Experience += gainedXp;
+            Gold += gainedGold;
             int previousLevel = Level;
             while (Experience >= NextLevel)
             {

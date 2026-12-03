@@ -32,15 +32,25 @@ namespace Glasswake
         public int Health;
         internal readonly CombatState State;
 
-        public EnemySlot(FoeDefinition definition, int extraHealth)
+        public EnemySlot(FoeDefinition definition, int level, int formationSize, int extraHealth)
         {
             Definition = definition;
-            MaxHealth = definition.health + extraHealth;
+            Level = level;
+            int growth = level - 1;
+            float swarm = Math.Max(0, formationSize - 2);
+            MaxHealth = Mathf.RoundToInt((definition.health + growth * 4) / (1 + swarm * .105f)) + extraHealth;
+            Power = Math.Max(2, Mathf.RoundToInt((definition.power + growth) / (1 + swarm * .21f)));
+            Armor = definition.armor + growth / 3;
+            Speed = definition.speed + growth / 2;
             Health = MaxHealth;
-            State = new CombatState(definition.stability > 0 ? definition.stability : 5);
+            State = new CombatState(Math.Max(2, (definition.stability > 0 ? definition.stability : 5) + growth / 3 - (int)swarm / 2));
         }
 
+        public int Level { get; }
         public int MaxHealth { get; }
+        public int Power { get; }
+        public int Armor { get; }
+        public int Speed { get; }
     }
 
     public sealed class PartyBattle
@@ -82,12 +92,13 @@ namespace Glasswake
         public bool Lost => run.Active.All(x => x.Health <= 0);
         public PartyMember Selecting => !Resolving && selecting < run.Active.Count ? run.Active[selecting] : null;
 
-        public PartyBattle(Expedition run, System.Random random, FoeDefinition[] foes, bool boss)
+        public PartyBattle(Expedition run, System.Random random, FoeDefinition[] foes, bool boss, int pressure = 0)
         {
             this.run = run;
             this.random = random;
             this.boss = boss;
-            Enemies = foes.Select(x => new EnemySlot(x, boss ? (run.Active.Count - 1) * (22 + 7 * run.Wave) : 0)).ToArray();
+            int extraHealth = boss ? (run.Active.Count - 1) * (12 + 5 * run.Wave) : 0;
+            Enemies = foes.Select(x => new EnemySlot(x, 1 + run.Wave + pressure, foes.Length, extraHealth)).ToArray();
             foreach (var member in run.Active)
             {
                 focus[member] = 2;
@@ -183,7 +194,7 @@ namespace Glasswake
                 if (command.Order == Order.Guard) command.Initiative += 50;
             }
             var enemyTurns = Enemies.Where(x => x.Health > 0).Select(x =>
-                new Turn { Enemy = x, Initiative = Speed(x.Definition.speed, x.State) + random.Next(5) });
+                new Turn { Enemy = x, Initiative = Speed(x.Speed, x.State) + random.Next(5) });
             foreach (var turn in orders.Concat(enemyTurns).OrderByDescending(x => x.Initiative))
                 pending.Enqueue(turn);
         }
@@ -355,7 +366,7 @@ namespace Glasswake
             else
             {
                 int accuracy = stats.accuracy;
-                for (int hit = 0; hit < Mathf.Clamp(1 + accuracy / 32, 1, 3); hit++)
+                for (int hit = 0; hit < Mathf.Clamp(1 + accuracy / 45, 1, 2); hit++)
                 {
                     if (random.Next(100) >= Mathf.Clamp(80 + accuracy - foe.evasion, 55, 98)) continue;
                     hits++;
@@ -370,10 +381,9 @@ namespace Glasswake
             var gear = new GearResolution { Hits = hits };
             ApplyGear(member, GearTrigger.Strike, gear, enemy);
             ApplyGear(member, skill != null ? GearTrigger.Skill : GearTrigger.Attack, gear, enemy);
-            int damage = DamageRules.Scale(power, (skill?.scaling ?? 100) * hits,
+            int rawDamage = DamageRules.Scale(power, (skill?.scaling ?? 60) * hits,
                 bonus + (skill?.power ?? 0) + gear.Power, stats.damagePercent);
-            int defense = skill?.pierce == true ? 0 : type == DamageType.Magic ? foe.armor / 2 : foe.armor;
-            damage = DamageRules.Mitigate(damage, Math.Max(0, defense - gear.ArmorPierce)) + enemy.State.Strength(CombatStatus.Exposed);
+            int damage = MitigateStrike(enemy, rawDamage, type, skill?.pierce == true, gear.ArmorPierce);
             bool critical = random.Next(100) < Mathf.Clamp(stats.crit, 0, 50);
             if (critical)
             {
@@ -393,15 +403,16 @@ namespace Glasswake
             foreach (var status in gear.Inflict)
                 if (enemy.Health > 0 && enemy.State.Apply(status.Status, status.amount + gear.Mastery.GetValueOrDefault(status.Status), status.rounds, Round))
                     gear.Notes.Add(status.Status + " applied.");
-            if (enemy.Health > 0 && enemy.State.Stagger(hits + (skill != null ? 1 + skill.pressure : 0) + gear.Pressure))
+            if (enemy.Health > 0 && enemy.State.Stagger((skill != null ? hits + 1 + skill.pressure : 1) + gear.Pressure))
             {
                 gear.Notes.Add(foe.name + " breaks!");
                 ApplyGear(member, GearTrigger.Break, gear);
             }
             if (gear.Drain > 0 && enemy.Health > 0)
                 enemy.State.Apply(CombatStatus.Weaken, gear.Drain, 1, Round);
-            int lifeSteal = Mathf.FloorToInt(damage * Mathf.Clamp(stats.lifeSteal, 0, 45) / 100f);
-            gear.Recovery += Recover(member, Math.Min(damage, gear.Leech) + lifeSteal);
+            int splashDamage = skill != null && skill.extraTargets > 0 ? ResolveSplash(skill, enemy, rawDamage, gear) : 0;
+            int lifeSteal = Mathf.FloorToInt((damage + splashDamage) * Mathf.Clamp(stats.lifeSteal, 0, 45) / 100f);
+            gear.Recovery += Recover(member, Math.Min(damage + splashDamage, gear.Leech) + lifeSteal);
             if (gear.Recovery > 0)
             {
                 if (healed == null || healed == member)
@@ -419,6 +430,33 @@ namespace Glasswake
             return result + Notes(gear);
         }
 
+        private static int MitigateStrike(EnemySlot enemy, int raw, DamageType type, bool pierce, int extraPierce)
+        {
+            int armor = type == DamageType.Magic ? enemy.Armor / 2 : enemy.Armor;
+            return DamageRules.Mitigate(raw, pierce ? 0 : Math.Max(0, armor - extraPierce)) + enemy.State.Strength(CombatStatus.Exposed);
+        }
+
+        private int ResolveSplash(SkillDefinition skill, EnemySlot primary, int power, GearResolution gear)
+        {
+            int index = Array.IndexOf(Enemies, primary);
+            var nearby = Enemies.Where(x => x != primary && x.Health > 0)
+                .OrderBy(x => Math.Abs(Array.IndexOf(Enemies, x) - index)).Take(skill.extraTargets);
+            int damage = 0, count = 0;
+            foreach (var enemy in nearby)
+            {
+                int hit = Math.Min(enemy.Health, enemy.State.Absorb(MitigateStrike(enemy, power * skill.splash / 100,
+                    skill.Type, skill.pierce, gear.ArmorPierce)));
+                enemy.Health -= hit;
+                damage += hit;
+                count++;
+                if (enemy.Health > 0 && skill.spreadStatus && Enum.TryParse(skill.status, out CombatStatus status) &&
+                    CombatState.IsHarmful(status))
+                    enemy.State.Apply(status, Math.Max(1, (skill.strength + gear.Mastery.GetValueOrDefault(status)) / 2), skill.rounds, Round);
+            }
+            if (count > 0) gear.Notes.Add("Splash hits " + count + " for " + damage + " total.");
+            return damage;
+        }
+
         public (Order Order, EnemySlot Target, SkillDefinition Skill) AutoOrder(PartyMember member)
         {
             var target = Enemies.Where(enemy => enemy.Health > 0)
@@ -431,7 +469,8 @@ namespace Glasswake
             var skill = member.Skills.Where(option => option.cost <= Focus(member))
                 .OrderByDescending(option => DamageRules.Scale(option.Type == DamageType.Magic ? stats.magic : stats.melee,
                     option.scaling * option.hits, option.power, stats.damagePercent) + option.pressure * 2 +
-                    (needsHeal ? option.healing * 2 : 0) - option.cost * 2).FirstOrDefault();
+                    (needsHeal ? option.healing * 2 : 0) + (Enemies.Count(enemy => enemy.Health > 0) > 2 ? option.splash / 8 : 0) -
+                    option.cost * 2).FirstOrDefault();
             return skill == null ? (Order.Attack, target, null) : (Order.Skill, target, skill);
         }
 
@@ -449,7 +488,7 @@ namespace Glasswake
                 var counter = new GearResolution();
                 ApplyGear(member, GearTrigger.Dodge, counter);
                 int returned = counter.Riposte > 0
-                    ? Math.Min(enemy.Health, enemy.State.Absorb(DamageRules.Mitigate(counter.Riposte, definition.armor))) : 0;
+                    ? Math.Min(enemy.Health, enemy.State.Absorb(DamageRules.Mitigate(counter.Riposte, enemy.Armor))) : 0;
                 enemy.Health -= returned;
                 impact = new BattleImpact(MotionPose.Attack, "miss");
                 return member.Name + " dodges " + definition.attack + "." +
@@ -457,7 +496,8 @@ namespace Glasswake
             }
             bool magic = special && definition.specialDamage != "Melee";
             bool fury = Enraged(enemy);
-            int raw = Math.Max(1, definition.power + (special ? 8 : 0) + (fury ? 4 + run.Wave : 0) - enemy.State.Strength(CombatStatus.Weaken));
+            int specialPower = boss ? 8 : Math.Max(2, 5 - Enemies.Length / 2);
+            int raw = Math.Max(1, enemy.Power + (special ? specialPower : 0) + (fury ? 4 + run.Wave : 0) - enemy.State.Strength(CombatStatus.Weaken));
             int damage = DamageRules.Mitigate(raw, magic ? stats.armor / 2 : stats.armor) + state.Strength(CombatStatus.Exposed);
             if (state.Broken) damage += (damage + 2) / 3;
             bool blocked = guarded.Contains(member);
