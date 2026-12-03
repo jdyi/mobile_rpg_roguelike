@@ -179,13 +179,15 @@ def reduce_colors(raster, step=16):
             raster.data[at+channel]=min(255,round(value/step)*step)
     return raster
 
-def pixel_blocks(raster):
-    low=reduce_colors(resample(raster,(0,0,raster.w,raster.h),raster.w//2,raster.h//2,solid=True))
-    output=Raster(raster.w,raster.h)
-    for y in range(low.h):
-        for x in range(low.w):
-            output.box(x*2,y*2,2,2,low.sample(x,y)[:3].hex())
-    return output
+def outlined(sprite):
+    result=Raster(sprite.w+2,sprite.h+2)
+    for y in range(sprite.h):
+        for x in range(sprite.w):
+            if sprite.sample(x,y)[3]:
+                result.box(x+1,y,1,3,INK)
+                result.box(x,y+1,3,1,INK)
+    result.stamp(sprite,1,1)
+    return result
 
 def house_key():
     p=Raster(20,20)
@@ -207,7 +209,11 @@ GEAR_PALETTES = (
 
 def ambience(kind, frame):
     p=Raster(7,5)
-    if kind=="butterfly":
+    if kind=="ripple":
+        offset=frame%3
+        p.box(2-offset//2,2,3+offset,1,"98c3c3")
+        p.box(3+offset//2,3,2+offset//2,1,"6e98af")
+    elif kind=="butterfly":
         wing=(2 if frame else 3)
         p.line(3,1,3,4,"655059")
         p.box(3-wing,1,wing,2,"e7aeb2")
@@ -228,6 +234,73 @@ REGIONS = [
     ("frostmere", ("486777","66858b","8ca7a7","acc0bc","d4d7c7"),("35455e","486981","668da2","92b9bb"),"73828a","a9ab96","d4c9a8"),
     ("sunfall", ("583749","744356","93505c","a66064","cd7972"),("3a3049","4e3d64","775879","b37e9b"),"765850","b48365","dca785"),
 ]
+
+def masonry(p, x, y, w, h, colors):
+    dark,shade,face,light=colors
+    p.box(x,y,w,h,dark)
+    p.box(x+1,y+1,w-2,h-2,face)
+    p.box(x+w-6,y+2,5,h-3,shade)
+    for row in range(y+7,y+h-1,7):
+        p.box(x+1,row,w-2,1,shade)
+        for offset in range(4 if ((row-y)//7)%2 else 10,w-6,13):
+            p.box(x+offset,row-5,1,5,shade)
+            p.box(x+offset+2,row-5,min(5,w-6-offset),1,light)
+
+def stone_gate(p, x, y, w, h, stone):
+    arch=[(x,y+h),(x,y+11),(x+7,y+4),(x+w//2,y),
+          (x+w-7,y+4),(x+w,y+11),(x+w,y+h)]
+    p.shape(arch,stone[3])
+    p.poly([(x+4,y+h),(x+4,y+13),(x+9,y+7),(x+w//2,y+4),
+            (x+w-9,y+7),(x+w-4,y+13),(x+w-4,y+h)],stone[1])
+    p.poly([(x+8,y+h),(x+8,y+15),(x+12,y+10),(x+w//2,y+8),
+            (x+w-12,y+10),(x+w-8,y+15),(x+w-8,y+h)],INK)
+    for rib in range(x+12,x+w-10,6):
+        p.box(rib,y+16,1,h-17,stone[1])
+
+STONE=("272a3e","45445e","77798e","a5a5b3")
+
+def castle_sprite(region):
+    roof=region[2]
+    p=Raster(194,149)
+    masonry(p,35,46,122,97,STONE)
+    for x in range(36,154,12):
+        p.box(x,42,8,9,STONE[0]); p.box(x+1,43,6,5,STONE[3])
+    for x,y,w in ((10,52,41),(144,52,41),(62,22,68)):
+        masonry(p,x,y,w,144-y,STONE)
+        p.shape([(x-4,y+4),(x+5,y-8),(x+w//2,y-21),(x+w-2,y-5),(x+w+4,y+4)],roof[1])
+        p.line(x,y,x+w//2,y-19,roof[3]); p.box(x+2,y+2,w-3,2,roof[0])
+        p.box(x+w//2-2,y+16,5,13,INK)
+        p.box(x+w//2-1,y+17,2,8,"e89b69")
+    stone_gate(p,73,104,48,38,STONE)
+    for x in (57,127):
+        p.shape([(x,80),(x+9,80),(x+9,104),(x+4,110),(x,104)],roof[2])
+        p.line(x+4,83,x+4,99,"f8c97a")
+        p.line(x+2,91,x+6,91,"f8c97a")
+    p.box(66,142,62,3,STONE[1]); p.box(63,146,68,2,STONE[3])
+    return p
+
+def field_props(region):
+    grass,water,dirt,path,light=region[1:]
+    tree=Raster(25,26)
+    tree.shape([(10,15),(15,15),(15,24),(10,24)],dirt)
+    tree.shape([(2,15),(4,10),(7,9),(8,5),(14,3),(18,6),(20,9),(23,12),(23,18),
+                (19,21),(12,20),(5,21),(2,18)],grass[1])
+    tree.poly([(4,14),(8,8),(14,5),(18,8),(21,13),(19,17),(12,16),(6,17)],grass[2])
+    tree.box(8,9,4,2,grass[3]); tree.box(15,12,4,2,grass[3])
+    flower=Raster(8,8)
+    flower.box(3,3,1,4,grass[0]); flower.box(4,5,2,1,grass[1])
+    flower.box(2,2,3,2,light); flower.box(3,1,1,1,"fff0bd")
+    stone=Raster(12,12)
+    stone.shape([(1,9),(2,5),(5,3),(9,4),(11,8),(9,10),(3,10)],STONE[2])
+    stone.box(4,5,4,1,STONE[3]); stone.box(3,9,6,1,STONE[1])
+    cottage=Raster(36,34)
+    masonry(cottage,4,14,29,19,STONE)
+    cottage.shape([(1,16),(9,6),(27,6),(35,17)],dirt)
+    cottage.box(10,8,15,2,path); cottage.box(5,15,25,2,light); cottage.box(22,21,6,11,INK)
+    fountain=Raster(24,20)
+    fountain.shape([(1,13),(4,10),(19,10),(22,13),(21,17),(17,19),(5,19),(2,17)],STONE[2])
+    fountain.box(5,13,14,3,water[2]); fountain.box(10,4,3,10,STONE[3]); fountain.box(7,6,9,2,water[3])
+    return tree,flower,stone,cottage,fountain
 def walk_line(a,b):
     count=max(abs(a[0]-b[0]),abs(a[1]-b[1]))
     return [(round(a[0]+(b[0]-a[0])*i/count),round(a[1]+(b[1]-a[1])*i/count)) for i in range(count+1)] if count else [a]
@@ -297,62 +370,44 @@ def make_map(index, region):
     assert len(reachable)>7000 and (110,65) in reachable, f"{name} roads are disconnected"
 
     p=Raster(W*TILE,H*TILE)
-    textures=atlas("terrain")
-    ground_xy=[(0,0),(0,1),(1,1),(2,1)][index]
-    road_xy=[(1,0),(1,2),(0,2),(0,2)][index]
-    materials={
-        "g":resample(textures,cell(textures,*ground_xy,3,3),100,100,solid=True),
-        "p":resample(textures,cell(textures,*road_xy,3,3),96,96,solid=True),
-        "w":resample(textures,cell(textures,2,0,3,3),88,88,solid=True),
-        "b":resample(textures,cell(textures,2,2,3,3),84,84,solid=True),
-        "c":resample(textures,cell(textures,0,2,3,3),88,88,solid=True),
-    }
-    meadow=materials["g"]
-    grass_base=bytes.fromhex(grass[2])
-    for y in range(meadow.h):
-        for x in range(meadow.w):
-            pixel=meadow.sample(x,y)
-            meadow.pixel(x,y,tuple((3*c+base)//4 for c,base in zip(pixel[:3],grass_base))+(255,))
-    props=atlas("props")
-    tree_xy=[(2,0),(0,1),(1,1),(2,1)][index]
-    tree=cutout(props,cell(props,*tree_xy,3,3),27,26)
-    flower=cutout(props,cell(props,0,2,3,3),10,9)
-    stone=cutout(props,cell(props,1,2,3,3),13,19)
-    cottage=cutout(props,cell(props,1,0,3,3),36,34)
-    fountain=cutout(props,cell(props,2,2,3,3),25,23)
-    castle=cutout(props,cell(props,0,0,3,3),194,149)
+    p.box(0,0,p.w,p.h,grass[2])
+    for _ in range(565):
+        x,y=rng.randrange(p.w),rng.randrange(p.h)
+        w,h=rng.randrange(14,73),rng.randrange(8,41)
+        tone=rng.choice((grass[1],grass[2],grass[3]))
+        p.poly([(x,y+h//2),(x+w//5,y+2),(x+3*w//5,y),(x+w,y+h//3),
+                (x+4*w//5,y+h),(x+w//4,y+h)],tone)
+    tree,flower,stone,cottage,fountain=field_props(region)
+    castle=castle_sprite(region)
     for y,row in enumerate(terrain):
         for x,kind in enumerate(row):
-            surface=kind if kind in ("p","w","b") else "g"
-            if kind=="p" and 62<=x<=66 and 19<=y<=22:
-                surface="c"
-            material=materials[surface]
-            origin_x,origin_y=x*TILE,y*TILE
-            # Mirrored repetition removes a hard seam at the texture boundary.
-            for dy in range(TILE):
-                wy=origin_y+dy
-                cy=wy%(material.h*2)
-                sy=min(cy,2*material.h-1-cy)
-                for dx in range(TILE):
-                    wx=origin_x+dx
-                    cx=wx%(material.w*2)
-                    sx=min(cx,2*material.w-1-cx)
-                    pixel=material.sample(sx,sy)
-                    p.pixel(wx,wy,pixel)
-
-            # One-pixel bank and road edges keep the level readable without a tile grid.
+            px,py=x*TILE,y*TILE
+            variant=(43*x+67*y+19*x*y)%23
             if kind in "wpb":
-                line_color=water[3] if kind=="w" else dirt
+                p.box(px,py,TILE,TILE,water[1] if kind=="w" else path)
+                edge=water[2] if kind=="w" else dirt
                 neighbor="w" if kind=="w" else "pb"
-                if x>0 and row[x-1] not in neighbor:
-                    p.line(origin_x,origin_y+1,origin_x,origin_y+TILE-2,line_color)
-                if x+1<W and row[x+1] not in neighbor:
-                    p.line(origin_x+TILE-1,origin_y+1,origin_x+TILE-1,origin_y+TILE-2,line_color)
-                if y>0 and terrain[y-1][x] not in neighbor:
-                    p.line(origin_x+1,origin_y,origin_x+TILE-2,origin_y,line_color)
-                if y+1<H and terrain[y+1][x] not in neighbor:
-                    p.line(origin_x+1,origin_y+TILE-1,origin_x+TILE-2,origin_y+TILE-1,line_color)
-
+                if x>0 and row[x-1] not in neighbor: p.box(px,py,2,TILE,edge)
+                if x+1<W and row[x+1] not in neighbor: p.box(px+TILE-2,py,2,TILE,edge)
+                if y>0 and terrain[y-1][x] not in neighbor: p.box(px,py,TILE,2,edge)
+                if y+1<H and terrain[y+1][x] not in neighbor: p.box(px,py+TILE-2,TILE,2,edge)
+                if kind=="w":
+                    p.box(px+2,py+3+variant%5,3+variant%6,1,water[2])
+                    if variant<8: p.box(px+5,py+7+variant%3,3,1,water[3])
+                elif kind=="b":
+                    for offset in (2,7):
+                        p.box(px,py+offset,TILE,1,dirt)
+                        p.box(px+2,py+offset+1,8,1,light)
+                elif 62<=x<=66 and 19<=y<=22:
+                    p.box(px+1,py+1,TILE-2,TILE-2,STONE[1])
+                    p.box(px+2,py+2,TILE-4,TILE-4,STONE[2])
+                    p.box(px+3,py+2,5,1,STONE[3])
+                elif variant<12:
+                    p.box(px+3,py+4+variant%4,2+variant%5,1,light)
+            elif variant<9:
+                xx,yy=px+2+variant%6,py+2+variant%7
+                p.box(xx,yy,1,3,grass[0]); p.box(xx+1,yy+2,2,1,grass[1])
+                p.box(xx+2,yy+1,1,1,grass[4])
     scenery=[]
     for y,row in enumerate(terrain):
         for x,kind in enumerate(row):
@@ -371,27 +426,57 @@ def make_map(index, region):
         scenery.append((22*TILE,x*TILE+6,fountain,False))
     for py,px,asset,mirror in sorted(scenery,key=lambda placement:placement[0]):
         stamp_at_feet(p,asset,px,py,mirror)
-    p=pixel_blocks(p)
     p.save(name)
     (OUT/(name+"_terrain.txt")).write_text("\n".join("".join(row) for row in terrain), encoding="ascii")
     return p
 
 def arena(index):
-    sheet=atlas("arenas")
-    left,top,right,bottom=cell(sheet,index%2,index//2,2,2)
-    bounds=(left,top+70,right,bottom-105)
-    reduce_colors(resample(sheet,bounds,320,104,solid=True)).save("arena"+str(index))
+    _,grass,water,dirt,path,light=REGIONS[index]
+    p=Raster(320,104)
+    p.box(0,0,320,104,grass[0])
+    p.box(0,0,320,31,water[2])
+    p.box(0,21,320,17,water[3])
+    for x in range(8,320,58):
+        p.box(x,7+(x%3)*2,18,2,grass[4]); p.box(x+7,5+(x%3)*2,16,2,grass[4])
+    p.box(0,44,320,60,path)
+    for row in (55,68,83,102):
+        p.box(0,row,320,1,dirt)
+        for x in range((row%5)*5,320,27):
+            p.box(x,row,1,7,dirt); p.box(x+3,row+2,12,1,light)
+    for x,y in ((21,64),(58,91),(109,74),(244,71),(289,91)):
+        p.box(x,y,5,1,grass[0]); p.box(x+1,y-2,1,2,grass[2]); p.box(x+3,y-3,1,3,grass[3])
+    if index in (0,3):
+        wall=STONE if index==0 else ("392c44","5d405b","8e6779","c28c91")
+        masonry(p,0,15,320,31,wall)
+        for x in (19,84,223,287):
+            masonry(p,x,8,14,38,wall)
+            p.box(x-2,8,18,3,wall[3])
+        for x in (48,102,200,258):
+            p.shape([(x,33),(x,25),(x+4,21),(x+8,25),(x+8,33)],INK)
+            p.box(x+4,25,1,6,water[3])
+        stone_gate(p,136,20,48,24,wall)
+        for x in (121,192):
+            p.box(x,28,3,12,wall[1]); p.box(x-2,27,7,3,"bf714d")
+            p.box(x,24,3,5,"ffb45e"); p.box(x+1,26,1,3,"fff1ac")
+    else:
+        tree=field_props(REGIONS[index])[0]
+        for x in range(-3,331,20):
+            p.poly([(x-4,38),(x+15,9+(x%7)),(x+41,37)],grass[1])
+        for x in (13,40,67,95,116,202,231,263,288,316):
+            stamp_at_feet(p,tree,x,48+(x%10),x%2==0)
+        p.box(0,55,320,1,grass[1])
+    p.save("arena"+str(index))
 
 
 CAST = {
     # Headpiece, hair or metal, clothes, shade, highlight, signature weapon.
     "wayfarer": ("hair","202844","354e9c","26345d","70b6ed","sword"),
     "lancer":   ("tail","e3a553","bc4449","6c2846","ffd16d","lance"),
-    "healer":   ("veil","c4b9ed","7b5eb6","493870","f1dcff","moon"),
+    "healer":   ("veil","f5eade","ddd2ec","75699b","fff6ee","moon"),
     "archer":   ("hood","9daf58","60843b","374a36","c5d872","bow"),
     "warden":   ("helm","357a62","467451","234737","e5ae55","mace"),
     "duelist":  ("plume","c3447c","a73969","502843","f17f9a","sword"),
-    "seer":     ("veil","e2ad57","b57436","69402e","ffe39a","sun"),
+    "seer":     ("hat","e2ad57","7862a9","51416f","ffe39a","sun"),
     "hunt":     ("hood","eecdb0","467889","2e4761","9de0e5","bow"),
     "sentinel": ("horns","e1ac57","ad7b40","5a4038","fff1a2","axe"),
 }
@@ -501,7 +586,7 @@ def draw_actor(style, action, frame, gear=None):
     head,hair,cloth,shade,accent,tool=style
     if tool=="sword" and action not in ("attack", "skill", "guard"):
         tip=(max(2,palm[0]-6),min(31,palm[1]+6))
-    robe=head=="veil"
+    robe=head in ("veil","hat")
     boot_y=31
     if action=="fallen":
         # A flat silhouette with the fallen sword and face facing the camera.
@@ -516,30 +601,36 @@ def draw_actor(style, action, frame, gear=None):
     for sign in (-1,1):
         foot=x+sign*3+(step*sign if side else (1 if step*sign>0 else 0))
         lift=2 if step*sign<0 else 0
-        p.box(foot-2,boot_y-5-lift,5,7,INK)
-        p.box(foot-1,boot_y-5-lift,3,4,shade)
-        p.box(foot-2,boot_y-lift,4,1,BOOT)
+        p.shape([(foot-1,boot_y-6-lift),(foot+2,boot_y-6-lift),(foot+2,boot_y+1-lift),
+                 (foot-3,boot_y+1-lift),(foot-3,boot_y-1-lift),(foot-1,boot_y-2-lift)],BOOT)
+        p.box(foot,boot_y-5-lift,2,3,shade)
+        p.box(foot-2,boot_y-lift,3,1,accent if head in ("helm","horns") else "9b675b")
 
     # The cape reads behind the body when facing across the screen.
-    hem=31 if robe else 29
+    hem=31 if robe else 28
     flap=1 if step<0 else -1 if step>0 else 0
-    p.shape([(x-5,18+y),(x+4,17+y),(x+9+flap,hem-2),(x+7,hem),(x-5,hem)],shade)
-    p.line(x+3,20+y,x+7+flap,hem-2,cloth)
-    p.line(x+7,hem-1,x+3,hem-1,accent)
-    p.shape([(x-5,18+y),(x+4,18+y),(x+6,25+y),(x+4,28+y),(x-5,27+y),(x-6,22+y)],cloth)
-    p.box(x-4,23+y,9,2,shade)
+    p.shape([(x-4,18+y),(x+4,17+y),(x+8+flap,hem-3),(x+8,hem),(x+3,hem),(x-4,25+y)],shade)
+    p.line(x+3,20+y,x+6+flap,hem-2,cloth)
+    p.box(x+4,hem-1,3,1,accent)
+    p.shape([(x-4,18+y),(x+3,18+y),(x+5,21+y),(x+4,27+y),(x-4,27+y),(x-5,24+y)],cloth)
+    p.box(x-3,23+y,7,2,INK)
     p.box(x-1,23+y,2,2,accent)
     p.box(x-3,19+y,4,1,accent)
+    p.line(x-2,21+y,x+2,21+y,shade)
     if robe:
-        p.poly([(x-4,25+y),(x-1,24+y),(x+2,25+y),(x+4,hem),(x-6,hem)],cloth)
-        p.line(x-2,25+y,x-3,hem-1,accent)
+        p.shape([(x-3,24+y),(x+2,24+y),(x+4,hem-2),(x+3,hem),(x-5,hem)],cloth)
+        p.line(x,25+y,x-1,hem-1,shade)
+        p.box(x-4,hem-2,7,1,accent)
+        if head=="veil": p.box(x-3,hem-4,2,2,"a7505e")
 
     # Distinct headpieces and a deliberately large face keep the cast readable at field size.
     p.shape([(x-5,8+y),(x+3,8+y),(x+6,11+y),(x+6,16+y),(x+3,19+y),
              (x-4,19+y),(x-7,16+y),(x-7,11+y)],hair)
     if not back and head not in ("helm","horns"):
-        p.box(x-6,13+y,8 if side else 11,4,SKIN)
-        p.box(x-5,17+y,6 if side else 9,1,SKIN_SHADE)
+        cheek=x+1 if side else x+4
+        p.shape([(x-6,12+y),(cheek,12+y),(cheek,15+y),(cheek-2,18+y),
+                 (x-4,18+y),(x-6,16+y)],SKIN)
+        p.box(x-3,17+y,cheek-x+2,1,SKIN_SHADE)
         eyes=(x-5,) if side else (x-4,x+2)
         blink=action in ("idle","down","side") and frame==7
         for eye in eyes:
@@ -565,6 +656,12 @@ def draw_actor(style, action, frame, gear=None):
             p.shape([(x+4,9+y),(x+8,5+y),(x+8,9+y),(x+5,12+y)],accent)
         else:
             p.box(x-1,7+y,3,4,cloth)
+    elif head=="hat":
+        p.shape([(x-9,12+y),(x-6,11+y),(x-4,9+y),(x-3,5+y),(x,6+y),
+                 (x+2,9+y),(x+5,11+y),(x+8,11+y),(x+7,13+y),(x-8,14+y)],shade)
+        p.line(x-7,12+y,x+6,12+y,accent)
+        p.box(x-3,7+y,2,2,hair)
+        p.box(x+1,10+y,2,2,"f3ba69")
     else:
         p.line(x-6,11+y,x-2,8+y,accent)
         p.line(x-2,8+y,x+3,9+y,accent)
@@ -574,9 +671,17 @@ def draw_actor(style, action, frame, gear=None):
         if back:
             p.line(x,11+y,x+1,17+y,cloth)
 
-    p.box(palm[0]-1,palm[1]-2,4,4,INK)
-    p.box(palm[0],palm[1]-1,2,2,accent)
     weapon(p,tool,palm,tip,accent)
+    # Outline the sleeve, wrist and grip separately so the action reads in a 28-pixel frame.
+    wrist_x,wrist_y=palm
+    shoulder=x-3 if side else x-4
+    p.shape([(shoulder-1,19+y),(shoulder+2,19+y),(wrist_x+2,wrist_y-1),
+             (wrist_x,wrist_y+1),(wrist_x-2,wrist_y-1)],cloth)
+    p.box(wrist_x-1,wrist_y-1,3,3,INK)
+    p.box(wrist_x,wrist_y-1,2,2,SKIN if head not in ("helm","horns") else accent)
+    if not side and not back:
+        p.shape([(x+3,20+y),(x+5,19+y),(x+6,23+y),(x+5,26+y),(x+3,25+y)],cloth)
+        p.box(x+4,24+y,1,1,SKIN)
     return p
 
 def draw_creature(style, action, frame):
@@ -724,6 +829,12 @@ def draw_dust():
         if frame<2: trail.box(x+4,6-frame,3,1,"eee0c3")
     trail.save("walk_dust")
 
+def draw_target_arrow():
+    pointer=Raster(12,9)
+    pointer.shape([(1,1),(10,1),(10,3),(6,8),(5,8),(1,3)],"f7c667")
+    pointer.box(3,2,6,1,"fff1af")
+    pointer.save("target_arrow")
+
 ICON_PALETTES = {
     "ironleaf": ("69758a","b8cbe5","f3e9bc"), "oathwood": ("76534b","be8954","ffe8ae"),
     "sunseed": ("a2574e","efa64f","ffec92"), "amethyst": ("5d3a76","af78cc","f4caee"),
@@ -739,7 +850,17 @@ def draw_item_icon(item):
     shade,base,light=ICON_PALETTES[item["iconStyle"]]
     variant=sum(map(ord,item["id"]))%3
     kind=item["wornArt"]
-    if kind=="sword":
+    if kind=="lesson":
+        p.shape([(5,5),(10,4),(12,6),(15,4),(20,5),(20,18),(15,17),(12,19),(9,17),(5,18)],shade)
+        p.poly([(6,6),(10,5),(12,7),(12,17),(9,15),(6,16)],base)
+        p.poly([(13,7),(16,5),(19,6),(19,16),(16,15),(13,17)],light)
+        p.box(8,9,3,1,light); p.box(8,12,3,1,light); p.box(14,10,3,1,shade)
+    elif kind=="relic":
+        p.shape([(12,2),(18,5),(21,9),(19,17),(16,21),(8,21),(5,17),(3,9),(6,5)],shade)
+        p.shape([(12,5),(17,8),(19,11),(16,18),(8,18),(5,11),(8,8)],base)
+        p.shape([(12,6),(16+variant,11),(12,17),(8,11)],light)
+        p.box(11,10,2,4,shade)
+    elif kind=="sword":
         p.shape([(4,18),(8,14),(8,12),(16+variant,5),(21,3),(20,9),(12,17),(9,17),(6,21)],base)
         p.line(9,15,19,5,light); p.line(7,13,12,18,shade); p.box(4,18,3,2,light)
     elif kind=="shield":
@@ -779,8 +900,8 @@ def draw_party_and_enemies():
         elif name=="beetle":
             sprite=copperback()
         else:
-            sprite=reduce_colors(cutout(enemies,(columns[col],top,columns[col+1],bottom),
-                                       54 if index>=4 else 34,48 if index>=4 else 26),24)
+            sprite=outlined(reduce_colors(cutout(enemies,(columns[col],top,columns[col+1],bottom),
+                                                54 if index>=4 else 34,48 if index>=4 else 26),24))
         animated_foe(name,sprite)
     extra={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["boss"]]}
     for name in sorted(extra.difference(ENEMY_ORDER)):
@@ -797,6 +918,7 @@ def draw_party_and_enemies():
             draw_sheet(lambda action,frame: draw_actor(None,action,frame,gear=(name,tier))).save(f"gear_{name}_{tier}")
     house_key().save("house_key")
     draw_dust()
+    draw_target_arrow()
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
@@ -805,8 +927,8 @@ if __name__=="__main__":
     draw_party_and_enemies()
     if options.cast_only:
         raise SystemExit(0)
-    for kind in ("butterfly","leaf","snow","ember"):
-        for frame in range(2):
+    for kind in ("butterfly","leaf","snow","ember","ripple"):
+        for frame in range(4 if kind=="ripple" else 2):
             ambience(kind,frame).save(f"air_{kind}_{frame}")
     for i,region in enumerate(REGIONS):
         world=make_map(i,region)

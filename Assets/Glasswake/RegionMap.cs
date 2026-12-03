@@ -39,6 +39,7 @@ namespace Glasswake
 
         public bool CanEncounter(Vector2 point) => Tile(point.x, point.y) is 'g' or 'p';
         public bool IsMeadow(Vector2 point) => Tile(point.x, point.y) == 'g';
+        public bool IsWater(Vector2 point) => Tile(point.x, point.y) == 'w';
 
         private bool Fits(Vector2 point) =>
             Walkable(point.x - Radius, point.y - Radius) && Walkable(point.x + Radius, point.y - Radius) &&

@@ -11,16 +11,22 @@ namespace Glasswake
         public string id, name, category, family, art, detail, slot, skill;
         public string wornArt;
         public GearEffectDefinition[] effects;
+        public BuildStats stats, aura;
+        public SkillDefinition teaches;
         public int tier, health, power, armor, price, speed, accuracy;
         public bool fixedPose;
         public bool Recruit => category == "Recruit";
+        public bool Equipment => category == "Equipment";
+        public bool Lesson => category == "Skill";
+        public bool Relic => Equipment && slot == "Relic";
         public string WornArt => string.IsNullOrEmpty(wornArt) ? art : wornArt;
+        public BuildStats Modifiers => stats + new BuildStats { health = health, melee = power, armor = armor };
     }
 
     [Serializable]
     public sealed class FoeDefinition
     {
-        public string name, art, arrival, attack, special, specialEffect, specialStatus;
+        public string name, art, arrival, attack, special, specialEffect, specialStatus, specialDamage;
         public int health, power, armor, xp, gold, specialEvery, speed, evasion, stability, statusRounds;
     }
 
@@ -58,17 +64,21 @@ namespace Glasswake
                 throw new InvalidOperationException("Configure the starter, rewards, and timed waves in the catalog.");
             var all = rewards.Append(starter).ToArray();
             if (all.Any(x => x == null || string.IsNullOrWhiteSpace(x.id) || x.tier < 1 || x.tier > 5 ||
-                (x.category != "Recruit" && x.category != "Equipment") ||
-                (!x.Recruit && x.slot != "Blade" && x.slot != "Ward" && x.slot != "Sigil")) ||
+                (!x.Recruit && !x.Equipment && !x.Lesson) ||
+                (x.Equipment && x.slot is not ("Blade" or "Ward" or "Sigil" or "Relic")) ||
+                (x.Lesson && x.teaches == null)) ||
                 all.Select(x => x.id).Distinct().Count() != all.Length ||
-                rewards.Count(x => x.Recruit) < 4 || rewards.Count(x => !x.Recruit) < 4)
+                rewards.Count(x => x.Recruit && x.tier == 1) < 4 || rewards.Count(x => x.Equipment && x.tier == 1) < 4)
                 throw new InvalidOperationException("Provide at least four distinct entries per reward category and valid tiers and equipment slots.");
             if (waves.Any(w => w == null || w.boss == null || w.boss.health <= 0 ||
                 w.encounters == null || w.encounters.Length == 0 || w.encounters.Any(e => e == null || e.health <= 0)))
                 throw new InvalidOperationException("Every wave needs a boss and at least one regular encounter.");
             foreach (var entry in all)
+            {
+                if (entry.Lesson) entry.teaches.Validate(entry.id);
                 foreach (var effect in entry.effects ?? Array.Empty<GearEffectDefinition>())
                     effect.Validate(entry.id);
+            }
             foreach (var foe in waves.SelectMany(w => w.encounters.Append(w.boss)))
                 if (!string.IsNullOrEmpty(foe.specialStatus) &&
                     (!Enum.TryParse(foe.specialStatus, out CombatStatus status) || !CombatState.IsHarmful(status) || foe.statusRounds <= 0))
@@ -80,18 +90,37 @@ namespace Glasswake
     {
         public readonly RewardDefinition Character;
         public readonly Dictionary<string, RewardDefinition> Gear = new();
+        public readonly List<RewardDefinition> Lessons = new();
+        public readonly SkillDefinition BaseSkill;
+        private readonly Expedition expedition;
         public int Rank { get; internal set; } = 1;
         public int Health { get; internal set; }
-        public int MaxHealth(int level) => 36 + (level - 1) * 5 + Character.health + Gear.Values.Sum(x => x.health);
-        public int Attack(int level) => 8 + level + Character.power + Rank - 1 + Gear.Values.Sum(x => x.power);
-        public int Defense(int level) => (level - 1) / 3 + Character.armor + Gear.Values.Sum(x => x.armor);
-        public int Speed(int level) => (Character.speed > 0 ? Character.speed : 8) + (level - 1) / 2;
-        public int Accuracy(int level) => (Character.accuracy > 0 ? Character.accuracy : 14) + 2 * (level - 1);
+        public BuildStats Stats(int level)
+        {
+            var stats = Character.Modifiers + new BuildStats
+            {
+                health = 36 + (level - 1) * 5, melee = 8 + level + Rank - 1, magic = 6 + level + Rank - 1,
+                armor = (level - 1) / 3, speed = (Character.speed > 0 ? Character.speed : 8) + (level - 1) / 2,
+                accuracy = (Character.accuracy > 0 ? Character.accuracy : 14) + 2 * (level - 1), crit = 5
+            };
+            foreach (var item in Gear.Values) stats += item.Modifiers;
+            return expedition != null ? stats + expedition.RelicStats : stats;
+        }
+        public int MaxHealth(int level) => Mathf.Max(1, Stats(level).health);
+        public int Attack(int level) => Stats(level).melee;
+        public int Power(int level, DamageType type) => type == DamageType.Magic ? Stats(level).magic : Attack(level);
+        public int Defense(int level) => Stats(level).armor;
+        public int Speed(int level) => Stats(level).speed;
+        public int Accuracy(int level) => Stats(level).accuracy;
+        public IEnumerable<SkillDefinition> Skills => Lessons.Select(lesson => lesson.teaches).Prepend(BaseSkill);
+        public DamageType AttackType => Gear.TryGetValue("Blade", out var blade) && blade.WornArt == "wand" ? DamageType.Magic : DamageType.Melee;
         public string Name => Character.name.Split(',')[0];
 
-        public PartyMember(RewardDefinition character, int level)
+        public PartyMember(RewardDefinition character, int level, Expedition expedition = null)
         {
             Character = character;
+            this.expedition = expedition;
+            BaseSkill = SkillDefinition.Base(character.skill);
             Health = MaxHealth(level);
         }
     }
@@ -103,16 +132,28 @@ namespace Glasswake
         public readonly List<PartyMember> Members = new();
         public readonly List<PartyMember> Active = new();
         public readonly HashSet<RewardDefinition> OwnedEquipment = new();
+        public readonly HashSet<RewardDefinition> Learned = new();
         public PartyMember Ren => Active[0];
         public int Wave, Gold, Experience;
         public int Level { get; private set; } = 1;
         public int NextLevel => 12 + (Level - 1) * 7;
         public WaveDefinition CurrentWave => Catalog.waves[Wave];
+        public BuildStats RelicStats
+        {
+            get
+            {
+                BuildStats stats = default;
+                foreach (var member in Active)
+                    if (member.Gear.TryGetValue("Relic", out var relic)) stats += relic.aura;
+                return stats;
+            }
+        }
+        public int Luck => Mathf.RoundToInt((float)Active.Average(member => member.Stats(Level).luck));
 
         public Expedition(RunCatalog catalog)
         {
             Catalog = catalog;
-            Active.Add(new PartyMember(catalog.starter, Level));
+            Active.Add(new PartyMember(catalog.starter, Level, this));
             Members.Add(Ren);
         }
 
@@ -120,6 +161,13 @@ namespace Glasswake
 
         public string Apply(RewardDefinition reward, PartyMember recipient = null)
         {
+            var wearer = recipient != null && Members.Contains(recipient) ? recipient : Ren;
+            if (reward.Lesson)
+            {
+                if (!Learned.Add(reward)) return reward.name + " is already known.";
+                wearer.Lessons.Add(reward);
+                return wearer.Name + " learned " + reward.teaches.name + ".";
+            }
             if (reward.Recruit)
             {
                 var member = Find(reward);
@@ -128,11 +176,12 @@ namespace Glasswake
                     member.Rank++;
                     return member.Name + " reached rank " + member.Rank + ".";
                 }
-                member = new PartyMember(reward, Level);
+                member = new PartyMember(reward, Level, this);
                 Members.Add(member);
                 if (Active.Count < PartyLimit)
                 {
                     Active.Add(member);
+                    member.Health = member.MaxHealth(Level);
                     return member.Name + " joined the party.";
                 }
                 return member.Name + " joined the reserves.";
@@ -144,7 +193,6 @@ namespace Glasswake
                 Gold += salvage;
                 return "Duplicate sold for " + salvage + " gold.";
             }
-            var wearer = recipient ?? Ren;
             int previousMaximum = wearer.MaxHealth(Level);
             Equip(reward, wearer);
             if (wearer.Health > 0)
@@ -168,6 +216,7 @@ namespace Glasswake
                 if (previous >= 0) Active[previous] = Active[position];
                 Active[position] = member;
             }
+            ClampHealth();
             return true;
         }
 
@@ -178,10 +227,14 @@ namespace Glasswake
             {
                 if (member.Gear.TryGetValue(reward.slot, out var current) && current == reward)
                     member.Gear.Remove(reward.slot);
-                member.Health = Mathf.Min(member.Health, member.MaxHealth(Level));
             }
             wearer.Gear[reward.slot] = reward;
-            wearer.Health = Mathf.Min(wearer.Health, wearer.MaxHealth(Level));
+            ClampHealth();
+        }
+
+        private void ClampHealth()
+        {
+            foreach (var member in Members) member.Health = Mathf.Min(member.Health, member.MaxHealth(Level));
         }
 
         public int Award(IEnumerable<FoeDefinition> foes, bool boss)
@@ -210,11 +263,12 @@ namespace Glasswake
     {
         public static RewardDefinition[] RollEquipment(Expedition run, System.Random random, int stage)
         {
-            var stock = run.Catalog.rewards.Where(x => !x.Recruit && !run.OwnedEquipment.Contains(x)).ToList();
+            int cap = TierCap(stage, run.Wave);
+            var stock = run.Catalog.rewards.Where(x => x.Equipment && x.tier <= cap && !run.OwnedEquipment.Contains(x)).ToList();
             var offers = new List<RewardDefinition>(4);
             while (offers.Count < 4 && stock.Count > 0)
             {
-                int tier = RollTier(stage, random.NextDouble());
+                int tier = RollTier(stage, random.NextDouble(), run.Luck, run.Wave);
                 var eligible = stock.Where(x => x.tier <= tier).ToArray();
                 int availableTier = eligible.Length > 0 ? eligible.Max(x => x.tier) : stock.Min(x => x.tier);
                 var pool = stock.Where(x => x.tier == availableTier).ToArray();
@@ -228,15 +282,21 @@ namespace Glasswake
         public static RewardDefinition[] Roll(Expedition run, System.Random random, int stage)
         {
             var offers = new List<RewardDefinition>(4);
+            var available = run.Catalog.rewards.Where(entry => entry.tier <= TierCap(stage, run.Wave) &&
+                (!entry.Lesson || !run.Learned.Contains(entry))).ToArray();
+            int luck = run.Luck;
             for (int i = 0; i < 4; i++)
             {
                 bool recruit = IsRecruit(stage, i, random.NextDouble());
-                int tier = RollTier(stage, random.NextDouble());
-                var candidates = run.Catalog.rewards.Where(x => x.Recruit == recruit && !offers.Contains(x)).ToList();
+                int tier = RollTier(stage, random.NextDouble(), luck, run.Wave);
+                var remaining = available.Where(entry => !offers.Contains(entry)).ToArray();
+                bool lesson = !recruit && (i == 2 && stage <= 2 || random.NextDouble() < .27);
+                var candidates = remaining.Where(entry => recruit ? entry.Recruit : lesson ? entry.Lesson && entry.tier <= tier : entry.Equipment).ToList();
+                if (candidates.Count == 0) candidates = remaining.Where(entry => entry.Equipment).ToList();
                 var pool = candidates.Where(x => x.tier <= tier).ToList();
                 int availableTier = pool.Count > 0 ? pool.Max(x => x.tier) : candidates.Min(x => x.tier);
                 pool = candidates.Where(x => x.tier == availableTier).ToList();
-                if (!recruit)
+                if (pool[0].Equipment)
                 {
                     var unowned = pool.Where(x => !run.OwnedEquipment.Contains(x)).ToList();
                     if (unowned.Count > 0) pool = unowned;
@@ -269,12 +329,17 @@ namespace Glasswake
 
         public static double ClassCutoff(int stage) => .35 + Math.Max(0, 6 - stage) * .03;
 
-        public static int RollTier(int stage, double roll)
+        private static int TierCap(int stage, int wave) =>
+            wave == 0 || stage < 5 ? 2 : wave >= 2 && stage >= 11 ? 5 : stage >= 7 ? 4 : 3;
+
+        public static int RollTier(int stage, double roll, int luck = 0, int wave = 0)
         {
-            if (roll < Math.Clamp((stage - 5) * .009, 0, .065)) return 5;
-            if (roll < Math.Min(.24, .035 + (stage - 1) * .017)) return 4;
-            if (roll < Math.Min(.46, .10 + (stage - 1) * .032)) return 3;
-            if (roll < Math.Min(.75, .28 + (stage - 1) * .05)) return 2;
+            int cap = TierCap(stage, wave);
+            double multiplier = Math.Clamp(1 + luck / 100d, .35, 2.2);
+            if (cap >= 5 && roll < Math.Min(.11, (.012 + (stage - 11) * .005) * multiplier)) return 5;
+            if (cap >= 4 && roll < Math.Min(.25, (.044 + (stage - 7) * .013) * multiplier)) return 4;
+            if (cap >= 3 && roll < Math.Min(.47, (.10 + (stage - 5) * .019) * multiplier)) return 3;
+            if (roll < Math.Min(.71, (.105 + Math.Max(0, stage - 1) * .026) * multiplier)) return 2;
             return 1;
         }
     }

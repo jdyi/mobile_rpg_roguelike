@@ -1,0 +1,82 @@
+using System;
+using UnityEngine;
+
+namespace Glasswake
+{
+    public enum DamageType { Melee, Magic }
+
+    [Serializable]
+    public struct BuildStats
+    {
+        public int health, melee, magic, damagePercent, armor, speed, accuracy, luck, crit, dodge, regen, lifeSteal;
+
+        public static BuildStats operator +(BuildStats a, BuildStats b) => new()
+        {
+            health = a.health + b.health, melee = a.melee + b.melee, magic = a.magic + b.magic,
+            damagePercent = a.damagePercent + b.damagePercent, armor = a.armor + b.armor, speed = a.speed + b.speed,
+            accuracy = a.accuracy + b.accuracy, luck = a.luck + b.luck, crit = a.crit + b.crit,
+            dodge = a.dodge + b.dodge, regen = a.regen + b.regen, lifeSteal = a.lifeSteal + b.lifeSteal
+        };
+
+        public static BuildStats operator -(BuildStats a, BuildStats b) => a + new BuildStats
+        {
+            health = -b.health, melee = -b.melee, magic = -b.magic, damagePercent = -b.damagePercent,
+            armor = -b.armor, speed = -b.speed, accuracy = -b.accuracy, luck = -b.luck, crit = -b.crit,
+            dodge = -b.dodge, regen = -b.regen, lifeSteal = -b.lifeSteal
+        };
+
+        public string Changes()
+        {
+            var text = new System.Collections.Generic.List<string>(6);
+            void Append(string name, int value, bool percent = false)
+            {
+                if (value != 0) text.Add(name + " " + value.ToString("+0;-0") + (percent ? "%" : ""));
+            }
+            Append("HP", health); Append("Melee", melee); Append("Magic", magic); Append("Damage", damagePercent, true);
+            Append("Armor", armor); Append("Speed", speed); Append("Accuracy", accuracy); Append("Luck", luck);
+            Append("Crit", crit, true); Append("Dodge", dodge, true); Append("Regen", regen); Append("Leech", lifeSteal, true);
+            return text.Count == 0 ? "No stat change" : string.Join("  ·  ", text);
+        }
+    }
+
+    [Serializable]
+    public sealed class SkillDefinition
+    {
+        public string name, damage, effect, status;
+        public int cost, scaling, power, pressure, hits = 1, healing, strength, rounds;
+        public bool pierce, guard;
+        public DamageType Type => damage == "Magic" ? DamageType.Magic : DamageType.Melee;
+        public string ScalingText => Type + " " + scaling + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " Focus";
+
+        public void Validate(string id)
+        {
+            if (string.IsNullOrWhiteSpace(name) || damage is not ("Melee" or "Magic") || cost < 1 || cost > 3 ||
+                scaling <= 0 || hits <= 0 || hits > 3 || string.IsNullOrWhiteSpace(effect) ||
+                (!string.IsNullOrEmpty(status) && (!Enum.TryParse(status, out CombatStatus parsed) ||
+                    !Enum.IsDefined(typeof(CombatStatus), parsed) || rounds <= 0 || strength <= 0)))
+                throw new InvalidOperationException("Invalid skill for " + id);
+        }
+
+        public static SkillDefinition Base(string name) => name switch
+        {
+            "Mend" => new() { name=name, damage="Magic", cost=1, scaling=60, healing=9, effect="heal" },
+            "Bulwark" => new() { name=name, damage="Melee", cost=1, scaling=100, power=2, effect="ward", guard=true },
+            "Pierce" => new() { name=name, damage="Melee", cost=1, scaling=100, power=4, pressure=1, effect="pierce", pierce=true },
+            "Volley" => new() { name=name, damage="Melee", cost=1, scaling=60, hits=2, effect="volley" },
+            "Sap" => new() { name=name, damage="Magic", cost=1, scaling=110, pressure=1, status="Weaken", strength=3, rounds=2, effect="omen" },
+            "Spore" => new() { name=name, damage="Magic", cost=1, scaling=105, status="Poison", strength=3, rounds=2, effect="omen" },
+            "Frostbite" => new() { name=name, damage="Magic", cost=1, scaling=105, pressure=1, status="Chill", strength=4, rounds=2, effect="pierce" },
+            "Rally" => new() { name=name, damage="Melee", cost=1, scaling=100, power=3, status="Haste", strength=4, rounds=2, effect="ward" },
+            _ => new() { name="Cleave", damage="Melee", cost=1, scaling=140, power=2, effect="cleave" }
+        };
+    }
+
+    public static class DamageRules
+    {
+        public static int Scale(int power, int scaling, int bonus, int damagePercent) =>
+            Mathf.Max(1, Mathf.RoundToInt((power * scaling / 100f + bonus) * Mathf.Max(.15f, 1 + damagePercent / 100f)));
+
+        public static int Mitigate(int damage, int armor) => Mathf.Max(1, Mathf.RoundToInt(damage *
+            (armor >= 0 ? 15f / (15 + armor) : 1 + Mathf.Min(15, -armor) / 15f)));
+    }
+}

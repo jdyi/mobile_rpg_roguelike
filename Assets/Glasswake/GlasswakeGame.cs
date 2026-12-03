@@ -53,9 +53,13 @@ namespace Glasswake
         private Image omenVeil, omenKey, impactSprite;
         private Text impactAmount, recoverAmount;
         private Button attackButton, skillButton, guardButton, backButton, battleHelpButton;
+        private Text autoLabel;
+        private Image targetMarker;
+        private bool autoBattle;
+        private float nextAutoOrder;
         private GameObject rulesOverlay;
         private string report, fieldNotice;
-        private Order? choosingTarget;
+        private EnemySlot selectedTarget;
         private object lastActor, lastTarget;
         private const float ActionSeconds = .50f;
         private const float ContactBeat = .35f;
@@ -113,6 +117,7 @@ namespace Glasswake
         private void BeginRun()
         {
             run = new Expedition(catalog);
+            autoBattle = false;
             random = new System.Random();
             gearRecipient = run.Ren;
             StartWave();
@@ -318,7 +323,7 @@ namespace Glasswake
             string partySize = run.Active.Count == 1 ? "1 TRAVELLER" : run.Active.Count + " TRAVELLERS";
             ui.Label("LV " + run.Level + "     " + partySize + "     " + run.Gold + " G",
                 985, 346, 249, 34, 16, Mint, bold: true);
-            ui.Label(run.Experience + " / " + run.NextLevel + " XP", 985, 380, 242, 25, 15, Muted);
+            ui.Label(run.Experience + " / " + run.NextLevel + " XP   /   Luck " + run.Luck, 985, 380, 242, 25, 15, Muted);
             ui.Action("Party and gear", 985, 412, 249, 49, () => { packPage = 0; Open(Phase.Pack); });
             var control = ui.Box(1039, 487, 142, 141, Tile);
             control.raycastTarget = true;
@@ -459,6 +464,7 @@ namespace Glasswake
                 {
                     "Blade" => new Vector2(.16f, .43f),
                     "Ward" => new Vector2(.62f, .49f),
+                    "Relic" => new Vector2(.58f, .62f),
                     _ => new Vector2(.37f, .13f)
                 };
                 layer.rectTransform.anchoredPosition = new Vector2(size.x * anchor.x, -size.y * anchor.y);
@@ -487,7 +493,8 @@ namespace Glasswake
         {
             boss = isBoss;
             battle = new PartyBattle(run, random, foes, boss);
-            choosingTarget = null;
+            selectedTarget = battle.Enemies.FirstOrDefault();
+            nextAutoOrder = Time.unscaledTime + .3f;
             lastActor = lastTarget = null;
             actionStarted = 0;
             impactPresented = true;
@@ -500,6 +507,8 @@ namespace Glasswake
         {
             Header(boss ? "BOSS ENCOUNTER" : "WILD ENCOUNTER", boss ? battle.Enemies[0].Definition.name : run.CurrentWave.region, "");
             battleHelpButton = ui.Action("Battle help", 705, 35, 142, 38, ShowBattleHelp);
+            var autoButton = ui.Action("", 856, 35, 114, 38, ToggleAuto);
+            autoLabel = ui.Label("", 0, 0, 114, 38, 16, Cream, TextAnchor.MiddleCenter, true, autoButton.transform);
             roundLabel = ui.Label("", 851, 24, 220, 54, 20, Gold, TextAnchor.MiddleRight, true);
             if (!boss)
             {
@@ -525,6 +534,13 @@ namespace Glasswake
                 var frame = ui.RectAt(enemy.Definition.name + " sprite", x, y, size, size);
                 DrawShadow(size, size, frame);
                 var sprite = ui.Picture(enemy.Definition.art, 0, 0, size, size, frame);
+                sprite.name = enemy.Definition.name + " target";
+                sprite.raycastTarget = true;
+                var hitArea = sprite.gameObject.AddComponent<Button>();
+                hitArea.targetGraphic = sprite;
+                hitArea.transition = Selectable.Transition.None;
+                hitArea.navigation = new Navigation { mode = Navigation.Mode.None };
+                hitArea.onClick.AddListener(() => ChooseTarget(enemy));
                 figures.Add(enemy, new Figure { Frame = frame, Sprite = sprite, Home = frame.anchoredPosition, Tempo = i * .37f });
             }
 
@@ -537,6 +553,7 @@ namespace Glasswake
             }
 
             impactSprite = ui.Picture("fx_slash", 0, 0, 150, 124);
+            targetMarker = ui.Picture("target_arrow", 0, 0, 24, 18);
             impactAmount = DrawFloatingNumber();
             recoverAmount = DrawFloatingNumber();
             impactSprite.enabled = false;
@@ -561,7 +578,7 @@ namespace Glasswake
             }
             commandHint = ui.Label("", 818, 552, 421, 38, 17, Mint, TextAnchor.MiddleCenter, true);
             attackButton = ui.Action("1  Attack", 819, 595, 128, 44, () => QueueOrder(Order.Attack), true);
-            skillButton = ui.Action("", 955, 595, 135, 44, () => QueueOrder(Order.Skill));
+            skillButton = ui.Action("", 955, 595, 135, 44, () => ShowSkillList(battle.Selecting, true));
             skillLabel = ui.Label("", 0, 0, 135, 44, 18, Cream, TextAnchor.MiddleCenter, true, skillButton.transform);
             guardButton = ui.Action("3  Guard", 1098, 595, 137, 44, () => QueueOrder(Order.Guard));
             backButton = ui.Action("Back  /  Esc", 1056, 651, 179, 36, UndoOrder);
@@ -570,38 +587,48 @@ namespace Glasswake
 
         private void QueueOrder(Order order)
         {
-            if (battle.Selecting == null || (order == Order.Skill && battle.Focus(battle.Selecting) == 0)) return;
-            if (order == Order.Guard)
-            {
-                Submit(order, null);
-                return;
-            }
-            var alive = battle.Enemies.Where(x => x.Health > 0).ToArray();
-            if (alive.Length == 1) Submit(order, alive[0]);
-            else
-            {
-                choosingTarget = order;
-                RefreshBattle();
-            }
+            if (battle.Selecting == null) return;
+            if (order == Order.Skill) { ShowSkillList(battle.Selecting, true); return; }
+            EnsureTarget();
+            Submit(order, order == Order.Guard ? null : selectedTarget);
         }
 
         private void ChooseTarget(EnemySlot target)
         {
-            if (choosingTarget.HasValue) Submit(choosingTarget.Value, target);
+            if (battle.Resolving || target.Health <= 0) return;
+            selectedTarget = target;
+            RefreshBattle();
         }
 
-        private void Submit(Order order, EnemySlot target)
+        private void EnsureTarget()
         {
-            if (!battle.Submit(order, target)) return;
-            choosingTarget = null;
+            if (selectedTarget == null || selectedTarget.Health <= 0)
+                selectedTarget = battle.Enemies.FirstOrDefault(enemy => enemy.Health > 0);
+        }
+
+        private void CycleTarget()
+        {
+            var living = battle.Enemies.Where(enemy => enemy.Health > 0).ToArray();
+            if (living.Length > 0) ChooseTarget(living[(Array.IndexOf(living, selectedTarget) + 1) % living.Length]);
+        }
+
+        private void Submit(Order order, EnemySlot target, SkillDefinition skill = null)
+        {
+            if (!battle.Submit(order, target, skill)) return;
             responseAt = Time.unscaledTime + .16f;
             RefreshBattle();
         }
 
         private void UndoOrder()
         {
-            if (choosingTarget.HasValue) choosingTarget = null;
-            else battle.Undo();
+            battle.Undo();
+            RefreshBattle();
+        }
+
+        private void ToggleAuto()
+        {
+            autoBattle = !autoBattle;
+            nextAutoOrder = Time.unscaledTime + .18f;
             RefreshBattle();
         }
 
@@ -631,16 +658,20 @@ namespace Glasswake
                 }
             }
 
-            var keys = Keyboard.current;
-            if (battle.Resolving || keys == null) return;
-            if (keys.escapeKey.wasPressedThisFrame) UndoOrder();
-            if (choosingTarget.HasValue)
+            if (battle.Resolving) return;
+            if (autoBattle && battle.Selecting != null && Time.unscaledTime >= nextAutoOrder)
             {
-                if (keys.digit1Key.wasPressedThisFrame) ChooseTarget(battle.Enemies[0]);
-                if (battle.Enemies.Length > 1 && keys.digit2Key.wasPressedThisFrame) ChooseTarget(battle.Enemies[1]);
-                if (battle.Enemies.Length > 2 && keys.digit3Key.wasPressedThisFrame) ChooseTarget(battle.Enemies[2]);
+                var plan = battle.AutoOrder(battle.Selecting);
+                if (plan.Target != null) selectedTarget = plan.Target;
+                Submit(plan.Order, plan.Target, plan.Skill);
+                nextAutoOrder = Time.unscaledTime + .13f;
                 return;
             }
+
+            var keys = Keyboard.current;
+            if (keys == null) return;
+            if (keys.escapeKey.wasPressedThisFrame) UndoOrder();
+            if (keys.tabKey.wasPressedThisFrame) CycleTarget();
             if (keys.digit1Key.wasPressedThisFrame) QueueOrder(Order.Attack);
             else if (keys.digit2Key.wasPressedThisFrame) QueueOrder(Order.Skill);
             else if (keys.digit3Key.wasPressedThisFrame) QueueOrder(Order.Guard);
@@ -666,6 +697,47 @@ namespace Glasswake
             ui.Action("Back to battle", 795, 547, 198, 45, CloseBattleHelp, true, parent);
         }
 
+        private void ShowSkillList(PartyMember member, bool choose, int page = 0)
+        {
+            if (member == null) return;
+            CloseBattleHelp();
+            var scrim = ui.Box(0, 0, 1280, 720, new Color(.07f, .06f, .10f, .88f));
+            scrim.raycastTarget = true;
+            rulesOverlay = scrim.gameObject;
+            var parent = scrim.transform;
+            ui.Frame(233, 63, 814, 596, Gold, Panel, parent);
+            ui.Label(member.Name + "'s skills", 261, 81, 565, 51, 34, Cream, bold: true, parent: parent);
+            string info = choose ? battle.Focus(member) + " Focus  /  Target: " + selectedTarget?.Definition.name
+                : "Base skill and learned techniques";
+            ui.Label(info, 263, 133, 744, 36, 17, Mint, parent: parent);
+            var skills = member.Skills.ToArray();
+            const int perPage = 5;
+            for (int row = 0; row < perPage && page * perPage + row < skills.Length; row++)
+            {
+                var skill = skills[page * perPage + row];
+                var lesson = member.Lessons.FirstOrDefault(entry => entry.teaches == skill);
+                int y = 180 + row * 76;
+                ui.Frame(262, y, 752, 67, lesson != null && lesson.tier > 1 ? TierColor(lesson.tier) : Rule, Ink, parent);
+                ui.Label(skill.name, 277, y + 4, 253, 29, 20, Cream, bold: true, parent: parent);
+                ui.Label(skill.ScalingText, 530, y + 4, 345, 29, 16, Mint, parent: parent);
+                ui.Label(lesson?.detail ?? RecruitDetail(member.Character), 277, y + 34, 600, 26, 14, Muted, parent: parent);
+                if (choose)
+                {
+                    var use = ui.Action("Use", 884, y + 13, 110, 40, () =>
+                    {
+                        EnsureTarget();
+                        CloseBattleHelp();
+                        Submit(Order.Skill, selectedTarget, skill);
+                    }, true, parent);
+                    use.interactable = battle.Focus(member) >= skill.cost;
+                }
+            }
+            if (page > 0) ui.Action("Previous", 262, 592, 134, 44, () => ShowSkillList(member, choose, page - 1), parent: parent);
+            if ((page + 1) * perPage < skills.Length)
+                ui.Action("Next", 409, 592, 134, 44, () => ShowSkillList(member, choose, page + 1), parent: parent);
+            ui.Action("Close", 855, 592, 147, 44, CloseBattleHelp, true, parent);
+        }
+
         private void CloseBattleHelp()
         {
             if (rulesOverlay == null) return;
@@ -685,6 +757,7 @@ namespace Glasswake
 
         private void RenderBattleAnimation()
         {
+            DrawTargetMarker();
             float progress = lastActor == null ? 1 : Mathf.Clamp01((Time.unscaledTime - actionStarted) / ActionSeconds);
             // Hold each pose until the next beat, with the sprite and effect landing together.
             int frame = progress < .14f ? 0 : progress < ContactBeat ? 1 : progress < RecoveryBeat ? 2 : 3;
@@ -761,6 +834,14 @@ namespace Glasswake
             }
         }
 
+        private void DrawTargetMarker()
+        {
+            targetMarker.enabled = selectedTarget != null && selectedTarget.Health > 0 && !battle.Resolving;
+            if (!targetMarker.enabled) return;
+            var enemy = figures[selectedTarget].Frame;
+            targetMarker.rectTransform.anchoredPosition = enemy.anchoredPosition + new Vector2(enemy.sizeDelta.x / 2 - 12, -enemy.sizeDelta.y * .07f);
+        }
+
         private static void PositionNumber(Text text, Vector2 center, int frame, string value, Color color)
         {
             text.text = value;
@@ -773,29 +854,32 @@ namespace Glasswake
             roundLabel.text = "ROUND " + battle.Round;
             combatLog.text = report;
             var member = battle.Selecting;
-            commandHint.text = battle.Resolving ? "Orders resolving" : choosingTarget.HasValue ? "Choose an enemy" :
-                member.Name + "'s order   /   " + battle.Focus(member) + " focus";
-            skillLabel.text = member == null ? "2  Skill" : "2  " + member.Character.skill;
-            bool planning = member != null && !choosingTarget.HasValue;
+            EnsureTarget();
+            DrawTargetMarker();
+            commandHint.text = member == null ? "Orders resolving" : member.Name + "   /   " + battle.Focus(member) + " Focus";
+            skillLabel.text = "2  Skills";
+            autoLabel.text = autoBattle ? "Auto On" : "Auto Off";
+            autoLabel.color = autoBattle ? Mint : Cream;
+            bool planning = member != null;
             battleHelpButton.interactable = !battle.Resolving;
             attackButton.interactable = guardButton.interactable = planning;
-            skillButton.interactable = planning && battle.Focus(member) > 0;
-            backButton.interactable = choosingTarget.HasValue || (planning && run.Active.Any(x => battle.Planned(x).HasValue));
+            skillButton.interactable = planning;
+            backButton.interactable = planning && run.Active.Any(x => battle.Planned(x).HasValue);
 
             for (int i = 0; i < battle.Enemies.Length; i++)
             {
                 var enemy = battle.Enemies[i];
                 figures[enemy].Frame.gameObject.SetActive(enemy.Health > 0 ||
                     (lastTarget == enemy && Time.unscaledTime < responseAt));
-                targets[i].interactable = choosingTarget.HasValue && enemy.Health > 0;
+                targets[i].interactable = planning && enemy.Health > 0;
                 var label = targets[i].GetComponentInChildren<Text>();
                 bool special = battle.SpecialThisRound(enemy);
-                label.text = (i + 1) + "  " + enemy.Definition.name + "   " + enemy.Health + " HP" + (special && !battle.Broken(enemy) ? "  !" : "");
-                label.color = enemy.Health <= 0 ? Muted : special ? Rose : Cream;
+                label.text = (enemy == selectedTarget ? "▶  " : "    ") + enemy.Definition.name + "   " + enemy.Health + " HP" + (special && !battle.Broken(enemy) ? "  !" : "");
+                label.color = enemy.Health <= 0 ? Muted : enemy == selectedTarget ? Gold : special ? Rose : Cream;
                 var marked = battle.MarkedTarget(enemy);
                 string warning = special && !battle.Broken(enemy) && !string.IsNullOrEmpty(enemy.Definition.specialStatus)
                     ? enemy.Definition.specialStatus + (marked != null ? " → " + marked.Name : "") + "  /  " : "";
-                targetStates[i].text = enemy.Health > 0 ? warning + battle.StateText(enemy) : "Defeated";
+                targetStates[i].text = enemy.Health > 0 ? warning + (battle.Enraged(enemy) ? "Enraged  /  " : "") + battle.StateText(enemy) : "Defeated";
                 targetStates[i].color = battle.Broken(enemy) ? Gold : special ? Rose : Muted;
                 var bar = targetBreakBars[i];
                 bar.enabled = enemy.Health > 0 && !battle.Broken(enemy);
@@ -878,7 +962,7 @@ namespace Glasswake
         private void DrawOfferRecipient()
         {
             if (!offers.Any(reward => !reward.Recruit)) return;
-            var button = ui.Action("Gear for " + gearRecipient.Name, 943, 111, 301, 40, () =>
+            var button = ui.Action("Reward for " + gearRecipient.Name, 943, 111, 301, 40, () =>
             {
                 gearRecipient = run.Active[(run.Active.IndexOf(gearRecipient) + 1) % run.Active.Count];
                 Open(phase);
@@ -897,41 +981,35 @@ namespace Glasswake
             {
                 var reward = offers[i];
                 bool bought = shop && run.OwnedEquipment.Contains(reward);
-                bool duplicate = !reward.Recruit && run.OwnedEquipment.Contains(reward);
+                bool duplicate = reward.Equipment && run.OwnedEquipment.Contains(reward);
                 bool canChoose = !shop || (!bought && run.Gold >= reward.price);
                 float x = 32 + 307 * i;
                 Color rarity = TierColor(reward.tier);
                 ui.Frame(x, y, 290, 405, reward.tier == 1 ? Rule : rarity, Panel);
                 if (reward.tier > 1) ui.Box(x + 3, y + 3, 284, 4, rarity);
-                string tag = TierName(reward.tier) + "  /  " + (reward.Recruit ? "Recruit" : reward.slot);
+                string tag = TierName(reward.tier) + "  /  " + (reward.Recruit ? "Recruit" : reward.Lesson ? "Skill" : reward.slot);
                 ui.Label(tag, x + 14, y + 11, 262, 28, 16, reward.tier == 1 ? Muted : rarity, bold: true);
                 ui.Box(x + 14, y + 47, 262, 113, Ink);
                 ui.Picture(reward.art, x + 96, y + 48, 98, 110);
                 ui.Label(reward.name, x + 14, y + 166, 262, 53, 22, Cream, bold: true);
                 var member = reward.Recruit ? run.Find(reward) : null;
                 gearRecipient.Gear.TryGetValue(reward.slot ?? "", out var equipped);
-                string comparison = reward.Recruit ? reward.skill + "  /  SPD " + reward.speed
+                string comparison = reward.Recruit ? reward.skill + "  /  SPD " + reward.speed : reward.Lesson ? reward.teaches.ScalingText
                     : duplicate ? "Salvage for " + Mathf.Max(1, reward.price / 2) + " gold"
                     : equipped == null ? "Open slot" : "Replaces " + equipped.name;
                 ui.Label(comparison, x + 14, y + 219, 262, 28, 14, Muted);
-                string stats = member != null ? "Rank " + member.Rank + " → " + (member.Rank + 1) + "  /  ATK +1"
-                    : duplicate ? "Already in the pack" : OfferStats(reward, reward.Recruit ? null : equipped);
-                ui.Label(stats, x + 14, y + 246, 262, 25, 16, Mint);
+                string stats = member != null ? "Rank " + member.Rank + " → " + (member.Rank + 1) + "  /  Melee & Magic +1"
+                    : duplicate ? "Already in the pack" : reward.Lesson ? "Teaches " + gearRecipient.Name
+                    : reward.Relic ? "Party: " + (reward.aura - (equipped?.aura ?? default)).Changes()
+                    : (reward.Modifiers - (equipped?.Modifiers ?? default)).Changes();
+                ui.Label(stats, x + 14, y + 244, 262, 35, 14, Mint);
                 string detail = reward.Recruit ? RecruitDetail(reward) : reward.detail;
-                ui.Label(detail, x + 14, y + 273, 262, 71, 16, Cream, TextAnchor.UpperLeft);
+                ui.Label(detail, x + 14, y + 282, 262, 63, 16, Cream, TextAnchor.UpperLeft);
                 var button = ui.Action(shop ? (bought ? "Owned" : "Buy  /  " + reward.price + " gold")
-                    : (reward.Recruit ? (run.Find(reward) != null ? "Raise rank" : "Recruit") : (run.OwnedEquipment.Contains(reward) ? "Salvage" : "Take gear")),
+                    : (reward.Recruit ? (member != null ? "Raise rank" : "Recruit") : reward.Lesson ? "Learn" : duplicate ? "Salvage" : "Take gear"),
                     x + 13, y + 349, 264, 43, () => ChooseReward(reward, shop), !shop);
                 button.interactable = canChoose;
             }
-        }
-
-        private static string OfferStats(RewardDefinition offered, RewardDefinition equipped)
-        {
-            string Delta(int value) => value.ToString("+0;-0;0");
-            return "HP " + Delta(offered.health - (equipped?.health ?? 0)) +
-                "    ATK " + Delta(offered.power - (equipped?.power ?? 0)) +
-                "    ARM " + Delta(offered.armor - (equipped?.armor ?? 0));
         }
 
         private static string RecruitDetail(RewardDefinition reward) => reward.skill switch
@@ -948,7 +1026,7 @@ namespace Glasswake
         {
             if (shop)
             {
-                if (phase != Phase.Camp || run.Gold < reward.price || run.OwnedEquipment.Contains(reward)) return;
+                if (phase != Phase.Camp || !reward.Equipment || run.Gold < reward.price || run.OwnedEquipment.Contains(reward)) return;
                 run.Gold -= reward.price;
                 fieldNotice = run.Apply(reward, gearRecipient);
                 Open(Phase.Camp);
@@ -975,7 +1053,9 @@ namespace Glasswake
             Header("EXPEDITION", "Party and gear", "LV " + run.Level + "  /  " + run.Gold + " gold");
             int maxSlot = Mathf.Min(Expedition.PartyLimit - 1, run.Active.Count - 1);
             formationSlot = Mathf.Clamp(formationSlot, 1, Mathf.Max(1, maxSlot));
-            ui.Label("Ren leads the party. Assign reserves to a companion slot.", 34, 101, 707, 39, 19, Muted);
+            ui.Label("Active party Luck " + run.Luck, 34, 101, 384, 39, 19, Muted);
+            ui.Action("Skills", 459, 105, 135, 42, () => ShowSkillList(gearRecipient, false));
+            ui.Action("Stats", 607, 105, 135, 42, ShowStats);
             var swap = ui.Action("Swap slot " + (formationSlot + 1), 758, 105, 164, 42, () =>
             {
                 formationSlot = formationSlot >= maxSlot ? 1 : formationSlot + 1;
@@ -1016,7 +1096,8 @@ namespace Glasswake
                     ui.Picture(reward.art, x + 12, y + 5, 61, 62);
                     var wearer = run.Members.Find(x => x.Gear.TryGetValue(reward.slot, out var gear) && gear == reward);
                     info = reward.slot + "  /  " + TierName(reward.tier) + (wearer == null ? "" : "  /  " + wearer.Name);
-                    ui.Label(reward.detail, x + 82, y + 60, 485, 31, 14, Cream, TextAnchor.UpperLeft);
+                    ui.Label(reward.Relic ? "Party: " + reward.aura.Changes() : reward.detail,
+                        x + 82, y + 60, 485, 31, 14, Cream, TextAnchor.UpperLeft);
                     action = wearer == gearRecipient ? "Equipped" : "Equip";
                     available = wearer != gearRecipient;
                 }
@@ -1040,6 +1121,30 @@ namespace Glasswake
             var next = ui.Action("Next", 276, 616, 140, 55, () => { packPage++; Open(Phase.Pack); });
             next.interactable = packPage + 1 < pages;
             ui.Action("Return to field", 944, 616, 290, 55, () => Open(Phase.Field), true);
+        }
+
+        private void ShowStats()
+        {
+            CloseBattleHelp();
+            var scrim = ui.Box(0, 0, 1280, 720, new Color(.07f, .06f, .10f, .88f));
+            scrim.raycastTarget = true;
+            rulesOverlay = scrim.gameObject;
+            var parent = scrim.transform;
+            var member = gearRecipient;
+            var stats = member.Stats(run.Level);
+            ui.Frame(268, 106, 744, 510, Gold, Panel, parent);
+            ui.Label(member.Name + "'s stats", 298, 125, 670, 56, 35, Cream, bold: true, parent: parent);
+            string[] names = { "HP", "Melee Damage", "Magic Damage", "Damage %", "Armor", "Speed", "Accuracy", "Luck", "Crit Chance", "Dodge", "HP Regen", "Life Steal" };
+            string[] values = { member.Health + "/" + member.MaxHealth(run.Level), stats.melee.ToString(), stats.magic.ToString(), stats.damagePercent + "%", stats.armor.ToString(),
+                stats.speed.ToString(), stats.accuracy.ToString(), stats.luck.ToString(), Mathf.Clamp(stats.crit, 0, 50) + "%", Mathf.Clamp(stats.dodge, 0, 40) + "%", Math.Max(0, stats.regen).ToString(), Mathf.Clamp(stats.lifeSteal, 0, 45) + "%" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                int x = 298 + i / 6 * 351, y = 200 + i % 6 * 42;
+                ui.Label(names[i], x, y, 175, 35, 18, Cream, parent: parent);
+                ui.Label(values[i], x + 184, y, 129, 35, 18, Mint, parent: parent);
+            }
+            ui.Label("Basic attack: " + member.AttackType + "  /  Party Luck: " + run.Luck, 298, 475, 670, 37, 18, Mint, parent: parent);
+            ui.Action("Close", 830, 548, 148, 44, CloseBattleHelp, true, parent);
         }
 
         private void DrawEnding()

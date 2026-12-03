@@ -16,7 +16,10 @@
     "slot": "",
     "skill": "Cleave",
     "speed": 10,
-    "accuracy": 20
+    "accuracy": 20,
+    "stats": {
+      "luck": 4
+    }
   },
   "rewards": [
     {
@@ -35,7 +38,10 @@
       "slot": "",
       "skill": "Pierce",
       "speed": 8,
-      "accuracy": 18
+      "accuracy": 18,
+      "stats": {
+        "crit": 7
+      }
     },
     {
       "id": "healer",
@@ -53,7 +59,11 @@
       "slot": "",
       "skill": "Mend",
       "speed": 9,
-      "accuracy": 19
+      "accuracy": 19,
+      "stats": {
+        "magic": 5,
+        "regen": 1
+      }
     },
     {
       "id": "archer",
@@ -71,7 +81,11 @@
       "slot": "",
       "skill": "Volley",
       "speed": 15,
-      "accuracy": 25
+      "accuracy": 25,
+      "stats": {
+        "crit": 8,
+        "dodge": 4
+      }
     },
     {
       "id": "warden",
@@ -89,7 +103,10 @@
       "slot": "",
       "skill": "Bulwark",
       "speed": 6,
-      "accuracy": 16
+      "accuracy": 16,
+      "stats": {
+        "armor": 1
+      }
     },
     {
       "id": "duelist",
@@ -107,7 +124,11 @@
       "slot": "",
       "skill": "Volley",
       "speed": 16,
-      "accuracy": 26
+      "accuracy": 26,
+      "stats": {
+        "crit": 10,
+        "dodge": 8
+      }
     },
     {
       "id": "seer",
@@ -125,7 +146,11 @@
       "slot": "",
       "skill": "Mend",
       "speed": 11,
-      "accuracy": 21
+      "accuracy": 21,
+      "stats": {
+        "magic": 6,
+        "luck": 8
+      }
     },
     {
       "id": "hunt",
@@ -143,7 +168,10 @@
       "slot": "",
       "skill": "Pierce",
       "speed": 13,
-      "accuracy": 23
+      "accuracy": 23,
+      "stats": {
+        "dodge": 6
+      }
     },
     {
       "id": "sentinel",
@@ -161,7 +189,11 @@
       "slot": "",
       "skill": "Bulwark",
       "speed": 8,
-      "accuracy": 18
+      "accuracy": 18,
+      "stats": {
+        "armor": 2,
+        "speed": -2
+      }
     },
     {
       "id": "pip",
@@ -179,7 +211,10 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Mend patches up the weakest ally and bumps the foe."
+      "detail": "Mend patches up the weakest ally and bumps the foe.",
+      "stats": {
+        "magic": 3
+      }
     },
     {
       "id": "shooth",
@@ -197,7 +232,11 @@
       "speed": 5,
       "accuracy": 15,
       "price": 0,
-      "detail": "Sap weakens the foe for 2 rounds and chips extra Break."
+      "detail": "Sap weakens the foe for 2 rounds and chips extra Break.",
+      "stats": {
+        "magic": 2,
+        "regen": 1
+      }
     },
     {
       "id": "wispwing",
@@ -215,7 +254,11 @@
       "speed": 11,
       "accuracy": 15,
       "price": 0,
-      "detail": "Rally strikes and gives Wispwing Haste for 2 rounds."
+      "detail": "Rally strikes and gives Wispwing Haste for 2 rounds.",
+      "stats": {
+        "luck": 9,
+        "dodge": 6
+      }
     },
     {
       "id": "rumble",
@@ -233,7 +276,10 @@
       "speed": 4,
       "accuracy": 15,
       "price": 0,
-      "detail": "Bulwark hits and Guards Rumble for the round."
+      "detail": "Bulwark hits and Guards Rumble for the round.",
+      "stats": {
+        "armor": 1
+      }
     },
     {
       "id": "button",
@@ -251,7 +297,10 @@
       "speed": 8,
       "accuracy": 15,
       "price": 0,
-      "detail": "Spore poisons the foe for 3 damage per round."
+      "detail": "Spore poisons the foe for 3 damage per round.",
+      "stats": {
+        "magic": 2
+      }
     },
     {
       "id": "tinder",
@@ -269,7 +318,10 @@
       "speed": 9,
       "accuracy": 15,
       "price": 0,
-      "detail": "Cleave delivers a heavy blow and extra Break."
+      "detail": "Cleave delivers a heavy blow and extra Break.",
+      "stats": {
+        "crit": 4
+      }
     },
     {
       "id": "rill",
@@ -287,7 +339,10 @@
       "speed": 9,
       "accuracy": 15,
       "price": 0,
-      "detail": "Frostbite slows the foe for 2 rounds and chips extra Break."
+      "detail": "Frostbite slows the foe for 2 rounds and chips extra Break.",
+      "stats": {
+        "magic": 4
+      }
     },
     {
       "id": "flint",
@@ -305,7 +360,10 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Pierce ignores armor and takes extra Break."
+      "detail": "Pierce ignores armor and takes extra Break.",
+      "stats": {
+        "crit": 5
+      }
     },
     {
       "id": "sunbird",
@@ -323,7 +381,12 @@
       "speed": 12,
       "accuracy": 15,
       "price": 0,
-      "detail": "Rally gives Daybreak Haste after a powerful hit."
+      "detail": "Rally gives Daybreak Haste after a powerful hit.",
+      "stats": {
+        "magic": 5,
+        "luck": 12,
+        "dodge": 7
+      }
     },
     {
       "id": "sword1",
@@ -392,7 +455,10 @@
           "amount": 1
         }
       ],
-      "iconStyle": "sunseed"
+      "iconStyle": "sunseed",
+      "stats": {
+        "luck": 7
+      }
     },
     {
       "id": "wand1",
@@ -404,7 +470,7 @@
       "wornArt": "wand",
       "tier": 1,
       "health": 1,
-      "power": 1,
+      "power": 0,
       "armor": 0,
       "price": 10,
       "detail": "Skills deal 2 extra damage.",
@@ -415,7 +481,10 @@
           "amount": 2
         }
       ],
-      "iconStyle": "amethyst"
+      "iconStyle": "amethyst",
+      "stats": {
+        "magic": 3
+      }
     },
     {
       "id": "willow",
@@ -594,7 +663,7 @@
       "wornArt": "wand",
       "tier": 2,
       "health": 0,
-      "power": 2,
+      "power": 0,
       "armor": 0,
       "price": 17,
       "detail": "Skills Chill the foe, reducing speed by 5 for 2 rounds.",
@@ -607,7 +676,10 @@
           "rounds": 2
         }
       ],
-      "iconStyle": "rime"
+      "iconStyle": "rime",
+      "stats": {
+        "magic": 4
+      }
     },
     {
       "id": "thorn",
@@ -655,7 +727,10 @@
           "amount": 3
         }
       ],
-      "iconStyle": "bloodglass"
+      "iconStyle": "bloodglass",
+      "stats": {
+        "lifeSteal": 7
+      }
     },
     {
       "id": "brace",
@@ -678,7 +753,11 @@
           "amount": 9
         }
       ],
-      "iconStyle": "oathwood"
+      "iconStyle": "oathwood",
+      "stats": {
+        "armor": 1,
+        "speed": -1
+      }
     },
     {
       "id": "clearmind",
@@ -706,7 +785,10 @@
           "amount": 2
         }
       ],
-      "iconStyle": "amethyst"
+      "iconStyle": "amethyst",
+      "stats": {
+        "dodge": 4
+      }
     },
     {
       "id": "sword3",
@@ -806,7 +888,7 @@
       "wornArt": "wand",
       "tier": 3,
       "health": 1,
-      "power": 3,
+      "power": 0,
       "armor": 0,
       "price": 25,
       "detail": "Skills inflict Exposed, adding 5 damage to later hits for 2 rounds.",
@@ -819,7 +901,10 @@
           "rounds": 2
         }
       ],
-      "iconStyle": "mirror"
+      "iconStyle": "mirror",
+      "stats": {
+        "magic": 5
+      }
     },
     {
       "id": "vulture",
@@ -842,7 +927,10 @@
           "amount": 7
         }
       ],
-      "iconStyle": "bloodglass"
+      "iconStyle": "bloodglass",
+      "stats": {
+        "crit": 10
+      }
     },
     {
       "id": "mercy",
@@ -870,7 +958,10 @@
           "amount": 2
         }
       ],
-      "iconStyle": "bell"
+      "iconStyle": "bell",
+      "stats": {
+        "regen": 1
+      }
     },
     {
       "id": "lodestone",
@@ -905,7 +996,7 @@
       "wornArt": "wand",
       "tier": 3,
       "health": 0,
-      "power": 3,
+      "power": 0,
       "armor": 0,
       "price": 25,
       "detail": "Hits sap 4 enemy power for 1 round.",
@@ -916,7 +1007,10 @@
           "amount": 4
         }
       ],
-      "iconStyle": "amethyst"
+      "iconStyle": "amethyst",
+      "stats": {
+        "magic": 5
+      }
     },
     {
       "id": "sword4",
@@ -944,7 +1038,10 @@
           "amount": 2
         }
       ],
-      "iconStyle": "faultline"
+      "iconStyle": "faultline",
+      "stats": {
+        "damagePercent": 8
+      }
     },
     {
       "id": "shield4",
@@ -1019,7 +1116,7 @@
       "wornArt": "wand",
       "tier": 4,
       "health": 0,
-      "power": 4,
+      "power": 0,
       "armor": 0,
       "price": 34,
       "detail": "Skills Chill by 5 and Weaken by 4 for 2 rounds, and take 2 extra Break.",
@@ -1044,7 +1141,10 @@
           "amount": 2
         }
       ],
-      "iconStyle": "rime"
+      "iconStyle": "rime",
+      "stats": {
+        "magic": 6
+      }
     },
     {
       "id": "fireheart",
@@ -1104,7 +1204,10 @@
           "rounds": 2
         }
       ],
-      "iconStyle": "rime"
+      "iconStyle": "rime",
+      "stats": {
+        "dodge": 5
+      }
     },
     {
       "id": "sunspike",
@@ -1137,7 +1240,10 @@
           "amount": 1
         }
       ],
-      "iconStyle": "solstice"
+      "iconStyle": "solstice",
+      "stats": {
+        "crit": 12
+      }
     },
     {
       "id": "cinderheart",
@@ -1149,7 +1255,7 @@
       "wornArt": "wand",
       "tier": 5,
       "health": 4,
-      "power": 6,
+      "power": 0,
       "armor": 0,
       "price": 49,
       "detail": "Skills Burn for 8 per round for 3 rounds and restore up to 5 HP.",
@@ -1167,7 +1273,10 @@
           "amount": 5
         }
       ],
-      "iconStyle": "solstice"
+      "iconStyle": "solstice",
+      "stats": {
+        "magic": 8
+      }
     },
     {
       "id": "ivory",
@@ -1241,6 +1350,462 @@
         }
       ],
       "iconStyle": "hourglass"
+    },
+    {
+      "id": "low_cut",
+      "name": "Low Cut",
+      "category": "Skill",
+      "art": "item_low_cut",
+      "iconStyle": "ironleaf",
+      "wornArt": "lesson",
+      "tier": 1,
+      "detail": "A low strike that takes 2 extra Break.",
+      "teaches": {
+        "name": "Low Cut",
+        "damage": "Melee",
+        "scaling": 105,
+        "cost": 1,
+        "hits": 1,
+        "effect": "slash",
+        "pressure": 2
+      }
+    },
+    {
+      "id": "spark",
+      "name": "Hearth Spark",
+      "category": "Skill",
+      "art": "item_spark",
+      "iconStyle": "cinder",
+      "wornArt": "lesson",
+      "tier": 1,
+      "detail": "Applies Burn for 2 damage a round for 2 rounds.",
+      "teaches": {
+        "name": "Hearth Spark",
+        "damage": "Magic",
+        "scaling": 105,
+        "cost": 1,
+        "hits": 1,
+        "effect": "omen",
+        "status": "Burn",
+        "strength": 2,
+        "rounds": 2
+      }
+    },
+    {
+      "id": "soothe",
+      "name": "Soothing Light",
+      "category": "Skill",
+      "art": "item_soothe",
+      "iconStyle": "sunseed",
+      "wornArt": "lesson",
+      "tier": 1,
+      "detail": "Restores 7 HP plus half the user's Magic to the weakest ally.",
+      "teaches": {
+        "name": "Soothing Light",
+        "damage": "Magic",
+        "scaling": 45,
+        "cost": 1,
+        "hits": 1,
+        "effect": "heal",
+        "healing": 7
+      }
+    },
+    {
+      "id": "grit",
+      "name": "Hold Fast",
+      "category": "Skill",
+      "art": "item_grit",
+      "iconStyle": "oathwood",
+      "wornArt": "lesson",
+      "tier": 1,
+      "detail": "Strikes and Guards the user for the round.",
+      "teaches": {
+        "name": "Hold Fast",
+        "damage": "Melee",
+        "scaling": 80,
+        "cost": 1,
+        "hits": 1,
+        "effect": "ward",
+        "guard": true
+      }
+    },
+    {
+      "id": "riptide",
+      "name": "Riptide",
+      "category": "Skill",
+      "art": "item_riptide",
+      "iconStyle": "rime",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Chills the enemy by 4 Speed for 2 rounds.",
+      "teaches": {
+        "name": "Riptide",
+        "damage": "Magic",
+        "scaling": 140,
+        "cost": 1,
+        "hits": 1,
+        "effect": "pierce",
+        "status": "Chill",
+        "strength": 4,
+        "rounds": 2
+      }
+    },
+    {
+      "id": "twin",
+      "name": "Twin Thrust",
+      "category": "Skill",
+      "art": "item_twin",
+      "iconStyle": "ironleaf",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Two thrusts take 1 extra Break and ignore armor.",
+      "teaches": {
+        "name": "Twin Thrust",
+        "damage": "Melee",
+        "scaling": 70,
+        "cost": 2,
+        "hits": 2,
+        "effect": "volley",
+        "pressure": 1,
+        "pierce": true
+      }
+    },
+    {
+      "id": "briarhand",
+      "name": "Briar Grasp",
+      "category": "Skill",
+      "art": "item_briarhand",
+      "iconStyle": "briar",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Poisons the enemy for 4 damage per round for 3 rounds.",
+      "teaches": {
+        "name": "Briar Grasp",
+        "damage": "Magic",
+        "scaling": 100,
+        "cost": 1,
+        "hits": 1,
+        "effect": "omen",
+        "status": "Poison",
+        "strength": 4,
+        "rounds": 3
+      }
+    },
+    {
+      "id": "mirror_mark",
+      "name": "Mirror Mark",
+      "category": "Skill",
+      "art": "item_mirror_mark",
+      "iconStyle": "mirror",
+      "wornArt": "lesson",
+      "tier": 3,
+      "detail": "Exposes the foe, adding 7 damage to later hits for 2 rounds.",
+      "teaches": {
+        "name": "Mirror Mark",
+        "damage": "Magic",
+        "scaling": 145,
+        "cost": 2,
+        "hits": 1,
+        "effect": "omen",
+        "status": "Exposed",
+        "strength": 7,
+        "rounds": 2
+      }
+    },
+    {
+      "id": "rout",
+      "name": "Rallying Blow",
+      "category": "Skill",
+      "art": "item_rout",
+      "iconStyle": "hourglass",
+      "wornArt": "lesson",
+      "tier": 3,
+      "detail": "Hits and gives the user Haste 6 for 2 rounds.",
+      "teaches": {
+        "name": "Rallying Blow",
+        "damage": "Melee",
+        "scaling": 145,
+        "cost": 2,
+        "hits": 1,
+        "effect": "ward",
+        "status": "Haste",
+        "strength": 6,
+        "rounds": 2
+      }
+    },
+    {
+      "id": "sunfall_arc",
+      "name": "Sunfall Arc",
+      "category": "Skill",
+      "art": "item_sunfall_arc",
+      "iconStyle": "solstice",
+      "wornArt": "lesson",
+      "tier": 4,
+      "detail": "A heavy strike that takes 3 extra Break.",
+      "teaches": {
+        "name": "Sunfall Arc",
+        "damage": "Melee",
+        "scaling": 210,
+        "cost": 2,
+        "hits": 1,
+        "effect": "cleave",
+        "pressure": 3
+      }
+    },
+    {
+      "id": "wardlight",
+      "name": "Wardlight",
+      "category": "Skill",
+      "art": "item_wardlight",
+      "iconStyle": "mirror",
+      "wornArt": "lesson",
+      "tier": 4,
+      "detail": "Heals the weakest ally and gives the user Resolve against the next ailment.",
+      "teaches": {
+        "name": "Wardlight",
+        "damage": "Magic",
+        "scaling": 125,
+        "cost": 2,
+        "hits": 1,
+        "effect": "heal",
+        "healing": 15,
+        "status": "Resolve",
+        "strength": 1,
+        "rounds": 2
+      }
+    },
+    {
+      "id": "star_collapse",
+      "name": "Star Collapse",
+      "category": "Skill",
+      "art": "item_star_collapse",
+      "iconStyle": "amethyst",
+      "wornArt": "lesson",
+      "tier": 5,
+      "detail": "A crushing spell that takes 4 extra Break and Weaken 7 for 2 rounds.",
+      "teaches": {
+        "name": "Star Collapse",
+        "damage": "Magic",
+        "scaling": 235,
+        "cost": 3,
+        "hits": 1,
+        "effect": "omen",
+        "pressure": 4,
+        "status": "Weaken",
+        "strength": 7,
+        "rounds": 2
+      }
+    },
+    {
+      "id": "briar_accord",
+      "name": "Briar Accord",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_briar_accord",
+      "wornArt": "relic",
+      "iconStyle": "briar",
+      "tier": 1,
+      "price": 13,
+      "detail": "Trade Magic for Melee across the active party.",
+      "aura": {
+        "melee": 2,
+        "magic": -2
+      }
+    },
+    {
+      "id": "star_pact",
+      "name": "Star Pact",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_star_pact",
+      "wornArt": "relic",
+      "iconStyle": "amethyst",
+      "tier": 1,
+      "price": 13,
+      "detail": "Trade Melee for Magic across the active party.",
+      "aura": {
+        "magic": 2,
+        "melee": -2
+      }
+    },
+    {
+      "id": "glass_coin",
+      "name": "Glass Coin",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_glass_coin",
+      "wornArt": "relic",
+      "iconStyle": "mirror",
+      "tier": 1,
+      "price": 13,
+      "detail": "Better reward odds at the cost of maximum HP.",
+      "aura": {
+        "luck": 16,
+        "health": -5
+      }
+    },
+    {
+      "id": "wind_ring",
+      "name": "Wind Ring",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_wind_ring",
+      "wornArt": "relic",
+      "iconStyle": "rime",
+      "tier": 2,
+      "price": 20,
+      "detail": "Quicker turns and more dodges. The party wears lighter armor.",
+      "aura": {
+        "speed": 3,
+        "dodge": 6,
+        "armor": -2
+      }
+    },
+    {
+      "id": "hearth_promise",
+      "name": "Hearth Promise",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_hearth_promise",
+      "wornArt": "relic",
+      "iconStyle": "bell",
+      "tier": 2,
+      "price": 20,
+      "detail": "The party recovers every round but deals less damage.",
+      "aura": {
+        "regen": 2,
+        "damagePercent": -9
+      }
+    },
+    {
+      "id": "iron_standard",
+      "name": "Iron Standard",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_iron_standard",
+      "wornArt": "relic",
+      "iconStyle": "oathwood",
+      "tier": 2,
+      "price": 20,
+      "detail": "The party gains Armor and loses initiative.",
+      "aura": {
+        "armor": 3,
+        "speed": -3
+      }
+    },
+    {
+      "id": "hawk_eye",
+      "name": "Hawk's Oath",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_hawk_eye",
+      "wornArt": "relic",
+      "iconStyle": "sunseed",
+      "tier": 3,
+      "price": 28,
+      "detail": "More critical hits for the party at the cost of maximum HP.",
+      "aura": {
+        "crit": 12,
+        "health": -8
+      }
+    },
+    {
+      "id": "blood_vow",
+      "name": "Blood Vow",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_blood_vow",
+      "wornArt": "relic",
+      "iconStyle": "bloodglass",
+      "tier": 3,
+      "price": 28,
+      "detail": "The party steals life on hits at the cost of armor and speed.",
+      "aura": {
+        "lifeSteal": 15,
+        "armor": -2,
+        "speed": -1
+      }
+    },
+    {
+      "id": "moon_license",
+      "name": "Moon License",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_moon_license",
+      "wornArt": "relic",
+      "iconStyle": "mirror",
+      "tier": 3,
+      "price": 28,
+      "detail": "More Magic at the expense of accuracy and critical chance.",
+      "aura": {
+        "magic": 5,
+        "accuracy": -7,
+        "crit": -6
+      }
+    },
+    {
+      "id": "cinder_standard",
+      "name": "Cinder Standard",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_cinder_standard",
+      "wornArt": "relic",
+      "iconStyle": "cinder",
+      "tier": 4,
+      "price": 37,
+      "detail": "All attacks hit harder, but the party loses armor and regeneration.",
+      "aura": {
+        "damagePercent": 20,
+        "armor": -3,
+        "regen": -2
+      }
+    },
+    {
+      "id": "stone_feast",
+      "name": "Stone Feast",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_stone_feast",
+      "wornArt": "relic",
+      "iconStyle": "faultline",
+      "tier": 4,
+      "price": 37,
+      "detail": "A larger health pool at the expense of damage and dodges.",
+      "aura": {
+        "health": 18,
+        "damagePercent": -13,
+        "dodge": -6
+      }
+    },
+    {
+      "id": "gold_covenant",
+      "name": "Gilded Covenant",
+      "category": "Equipment",
+      "family": "relic",
+      "slot": "Relic",
+      "art": "item_gold_covenant",
+      "wornArt": "relic",
+      "iconStyle": "solstice",
+      "tier": 5,
+      "price": 52,
+      "detail": "The party finds better rewards and hits harder, but loses armor and speed.",
+      "aura": {
+        "luck": 42,
+        "damagePercent": 7,
+        "armor": -5,
+        "speed": -3
+      }
     }
   ],
   "waves": [
@@ -1283,8 +1848,8 @@
       "boss": {
         "name": "The Hollowhart",
         "art": "stag",
-        "health": 65,
-        "power": 8,
+        "health": 75,
+        "power": 9,
         "armor": 2,
         "xp": 20,
         "gold": 24,
@@ -1297,7 +1862,8 @@
         "evasion": 13,
         "stability": 6,
         "specialStatus": "Weaken",
-        "statusRounds": 2
+        "statusRounds": 2,
+        "specialDamage": "Magic"
       },
       "mapArt": "overworld",
       "arenaArt": "arena0",
@@ -1344,8 +1910,8 @@
       "boss": {
         "name": "The Red Gatekeeper",
         "art": "knight",
-        "health": 96,
-        "power": 13,
+        "health": 110,
+        "power": 15,
         "armor": 3,
         "xp": 28,
         "gold": 33,
@@ -1356,9 +1922,10 @@
         "specialEffect": "Ward",
         "speed": 12,
         "evasion": 15,
-        "stability": 8,
+        "stability": 9,
         "specialStatus": "Exposed",
-        "statusRounds": 2
+        "statusRounds": 2,
+        "specialDamage": "Melee"
       },
       "mapArt": "copperwood",
       "arenaArt": "arena1",
@@ -1405,8 +1972,8 @@
       "boss": {
         "name": "The Glass Wyvern",
         "art": "wyvern",
-        "health": 125,
-        "power": 17,
+        "health": 143,
+        "power": 20,
         "armor": 4,
         "xp": 37,
         "gold": 44,
@@ -1417,9 +1984,10 @@
         "specialEffect": "Drain",
         "speed": 14,
         "evasion": 17,
-        "stability": 9,
+        "stability": 10,
         "specialStatus": "Chill",
-        "statusRounds": 2
+        "statusRounds": 2,
+        "specialDamage": "Magic"
       },
       "mapArt": "frostmere",
       "arenaArt": "arena2",
@@ -1466,8 +2034,8 @@
       "boss": {
         "name": "The Midnight Sun",
         "art": "phoenix",
-        "health": 157,
-        "power": 21,
+        "health": 181,
+        "power": 24,
         "armor": 5,
         "xp": 50,
         "gold": 57,
@@ -1478,9 +2046,10 @@
         "specialEffect": "Renew",
         "speed": 16,
         "evasion": 19,
-        "stability": 10,
+        "stability": 12,
         "specialStatus": "Burn",
-        "statusRounds": 2
+        "statusRounds": 2,
+        "specialDamage": "Magic"
       },
       "mapArt": "sunfall",
       "arenaArt": "arena3",

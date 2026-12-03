@@ -17,17 +17,23 @@ The [content catalog](Assets/Resources/Glasswake/Catalog.json) defines character
 
 - Add a character to `rewards` with a unique ID, category `Recruit`, family, tier, stat bonuses, speed, accuracy, and a supported skill. `starter` defines Ren separately. Add a style to `CAST` or `CREATURES` in the art generator to give a recruit directional and battle poses.
 - Add gear with category `Equipment` and slot `Blade`, `Ward`, or `Sigil`. Define its price, tier, stats, icon, and `wornArt`. Items with `iconStyle` get individual icons. The worn atlas `gear_<wornArt>_<tier>.png` follows the same pose grid as the character.
+- Add a `Relic` slot item with an `aura` containing both benefits and penalties. Only active holders contribute their aura, and each unique equipped relic contributes once.
+- Add a `Skill` reward with a `teaches` definition specifying `damage` (`Melee` or `Magic`), `cost` in Focus, `scaling` in percent, and the animation effect. `power`, `hits`, healing, Break pressure, and a status are optional. A lesson belongs permanently to the member selected on the reward screen.
 - Gear effects specify `trigger`, `kind`, and `amount`. Status effects also specify `status` and `rounds`. See the catalog for examples of warding on Guard, healing when hit, extra Break on skills, and Focus on Break.
 - Add normal enemies to a wave's `encounters`. `encounterSize` caps how many can appear together. Each wave has one boss, a map, a battle backdrop, and an entry tile. Bosses can trigger a special such as `Ward`, `Drain`, or `Renew` on a configured round interval.
 - Maps use 12×12-pixel tiles. The map PNG dimensions must match its `_terrain.txt` grid. `g`, `p`, and `b` represent grass, road, and a walkable bridge. Other tiles block movement. The four included maps are each 128×96 tiles, with animated accents for each region.
 
-The draft shows recruits and gear in one four-card row. Levels 1–2 guarantee two recruit picks and levels 3–5 guarantee one. Early drafts favor Common choices, and the rarity roll admits more Epic and Legendary offers at higher levels. Draft and camp cards show the selected wearer's stat changes and which item they replace. The Waystone camp stocks gear only.
+The draft shows recruits, gear, and skill lessons in one four-card row. Levels 1–2 guarantee two recruit picks, and levels 3–5 guarantee one. The first region and levels below 5 cap at Rare, Epic unlocks at level 7 in the second region or later, and Legendary unlocks at level 11 in the third region or later. Average active-party Luck adjusts the chance of rarities already unlocked. Draft and camp cards show the selected member's changes, including party-wide relic modifiers. The Waystone camp stocks gear.
 
 Break gauges show remaining stability. A broken fighter takes increased damage and loses their next turn. Guard restores stability and blocks special ailments. The enemy list shows the target and ailment for upcoming boss specials. Open **Battle help** for the full status reference.
 
+Click or tap an enemy sprite or entry to set the target, or press Tab. Attack uses the marked target. **Skills** opens the active member's techniques, and **Auto** plans turns while preserving the usual combat resolution. Bosses gain Ward and power at half HP and use their specials more often.
+
+Damage uses the matching Melee or Magic stat multiplied by the attack or skill's scaling, adds flat damage bonuses, and then applies Damage %. Magic uses half the target's Armor unless the skill ignores it. Crit Chance applies to attacks and skills. Dodge applies to normal enemy attacks, HP Regen heals at round start, and Life Steal uses damage actually dealt. Speed determines initiative and Accuracy affects basic attacks. Open **Party and gear → Stats** to see the resulting numbers.
+
 ## Pixel art
 
-[Art/Source](Art/Source) keeps the original party illustrations. The game uses redrawn low-resolution party and creature sprites, and the [World atlases](Art/Source/World) supply terrain, castle, props, arenas, and some monster source art. [ImageGen prompts](Art/Source/World/Prompts.md)
+[Art/Source](Art/Source) keeps the original party illustrations. The generator draws the low-resolution party and creature sprites, castles, field props, terrain, and arenas. The [World atlases](Art/Source/World) retain source art for items and some enemies. [ImageGen prompts](Art/Source/World/Prompts.md)
 
 Party animation sheets use eight columns of 28×35 frames. Rows are down, up, side, attack, skill, guard, hit, fallen, and battle idle. Right-facing movement mirrors the side strip. Enemies have their own idle, windup, strike, and recoil poses. Effects and numbers land on the strike beat.
 
