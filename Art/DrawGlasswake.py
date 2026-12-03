@@ -410,8 +410,8 @@ def make_map(index, region, wave=None):
     west,east,low=[(31,106,64),(24,112,59),(37,105,69),(28,101,57)][index]
     roads=[
         [(64,19),(64,25),(61,35),(63,48),(63,low),(67,78),(64,90)],
-        [(11,28),(west,25),(48,27),(64,25),(77,27),(96,26),(116,30)],
-        [(13,65),(west-5,low-2),(42,low),(63,low),(77,low-4),(97,low-2),(115,68)],
+        [(11,28),(west,25),(48,27),(64,25),(74,27),(99,27),(116,30)],
+        [(13,65),(west-5,low-2),(42,low),(63,low),(74,low-3),(100,low-3),(115,68)],
         [(west-3,12),(west,25),(west+3,43),(west-5,low-2),(29,87)],
         [(111,12),(east,22),(east+3,38),(east+2,51),(115,68),(105,87)],
     ]
@@ -423,6 +423,16 @@ def make_map(index, region, wave=None):
         for dx,dy in ((0,0),(0,1),(0,-1),(1,0),(-1,0)):
             xx,yy=x+dx,y+dy
             terrain[yy][xx]="b" if terrain[yy][xx] in "wb" else "p"
+
+    # Give river crossings a continuous three-tile deck even beside a curved bank.
+    for crossing in (27,low-3):
+        water_columns=[x for y in range(crossing-1,crossing+2) for x in range(75,100)
+                       if terrain[y][x] in "wb"]
+        if water_columns:
+            left,right=min(water_columns),max(water_columns)
+            for y in range(crossing-1,crossing+2):
+                for x in range(left,right+1):
+                    terrain[y][x]="b"
 
     groves=[(15,14,9),(43,11,8),(22,43,11),(48,78,9),(72,43,8),(101,47,8),(116,16,6),(104,80,10),(22,81,8),(72,11,6)]
     for y in range(4,H-4):
@@ -488,9 +498,17 @@ def make_map(index, region, wave=None):
                     if variant%3!=0: p.box(px+3,py+3+variant%5,3+variant%5,1,water[2])
                     if variant<4: p.box(px+5,py+8,4,1,water[3])
                 elif kind=="b":
+                    above_bridge=y>0 and terrain[y-1][x]=="b"
+                    below_bridge=y+1<H and terrain[y+1][x]=="b"
                     for offset in (2,6,10):
                         p.box(px,py+offset,TILE,1,dirt)
                         p.box(px+(x+offset)%3,py+offset+1,9,1,light)
+                    if not above_bridge:
+                        p.box(px,py,TILE,2,dirt)
+                        p.box(px+1,py+1,TILE-2,1,light)
+                    if not below_bridge:
+                        p.box(px,py+TILE-2,TILE,2,dirt)
+                        p.box(px+1,py+TILE-2,TILE-2,1,light)
                 elif 62<=x<=66 and 19<=y<=22:
                     p.box(px+1,py+1,TILE-2,TILE-2,STONE[1])
                     p.box(px+2,py+2,TILE-4,TILE-4,STONE[2])
@@ -671,14 +689,14 @@ def gold_coin():
 
 CAST = {
     # Headpiece, hair or metal, clothes, shade, highlight, signature weapon.
-    "lancer":   ("tail","ba8351","a44658","5c344e","f6cb8c","lance"),
-    "healer":   ("veil","f5eece","d9d5e8","6e688b","fff8e8","moon"),
-    "archer":   ("hood","789864","538a60","2b513f","c3d788","bow"),
-    "warden":   ("helm","417d6b","487a61","294e45","e2b66f","mace"),
-    "duelist":  ("plume","ac527b","94486b","4c3456","ec9c9a","sword"),
-    "seer":     ("hat","dfab69","7067a4","413657","f6d99c","sun"),
-    "hunt":     ("hood","e4c29b","487c89","2d536a","9bd3d0","bow"),
-    "sentinel": ("horns","d1a16b","a87f4b","514051","fae5b6","axe"),
+    "lancer":   ("tail","a57955","b65362","552e4a","edb97c","lance"),
+    "healer":   ("veil","e8d8c0","eee2cf","6d6582","f6cbb1","moon"),
+    "archer":   ("hood","527656","4f8967","2a514c","b4c780","bow"),
+    "warden":   ("helm","3d7664","48775e","2a4846","deb377","mace"),
+    "duelist":  ("plume","9e4b72","a65071","4b334f","df9393","sword"),
+    "seer":     ("hat","665980","7566a1","3c314e","e9b979","sun"),
+    "hunt":     ("hood","b7ccc7","598f96","2d536a","9bd3d0","bow"),
+    "sentinel": ("horns","a17c63","a57f54","514051","f4d5a1","axe"),
 }
 CREATURES = {
     "pip": ("slime",BRAMBLE_GREEN,"28675e","b9d28a"),
@@ -689,7 +707,7 @@ CREATURES = {
     "tinder": ("lynx","df8854","883e4a","ffc769"),
     "rill": ("fox","699ab2","3a6589","c8f1da"),
     "flint": ("ram","c5bda7","77718b","fff2bf"),
-    "sunbird": ("moth","f09c48","a54a46","fff6af"),
+    "sunbird": ("bird","dd8b52","954957","fff1aa"),
 }
 ITEM_ORDER=("sword","shield","circlet","wand")
 MOTIONS=("down","up","side","attack","skill","guard","hit","fallen","idle")
@@ -735,6 +753,47 @@ def weapon(p, kind, hand, tip, accent):
         p.line(tx+1,ty,x+1,y-2,"f7f5ed")
         if kind=="sword":
             p.box(x-2,y-1,5,1,accent)
+
+def cast_head(p,x,y,kind,hair,cloth,shade,accent,side,back,blink,flap):
+    # One clear face plane and a full silhouette at the same logical scale as Ren.
+    left=x-8 if side else x-7
+    p.shape([(left,11+y),(left,9+y),(x-5,9+y),(x-5,6+y),(x+3,6+y),
+             (x+3,7+y),(x+6,7+y),(x+6,10+y),(x+8,10+y),
+             (x+8,16+y),(x+6,16+y),(x+6,19+y),(x-5,19+y),
+             (x-5,17+y),(left,17+y)],hair)
+    p.box(x-5,8+y,7,2,cloth)
+    if kind in ("tail","plume"):
+        curl=x+6+flap
+        p.shape([(x+4,8+y),(curl+3,8+y),(curl+4,13+y),(curl+2,13+y),
+                 (curl+2,18+y),(curl-1,18+y),(x+5,14+y)],shade)
+        p.box(curl,10+y,2,4,hair)
+    if not back and kind not in ("helm","horns"):
+        cheek=x+2 if side else x+4
+        p.poly([(x-6,12+y),(cheek,12+y),(cheek,16+y),(cheek-2,18+y),
+                (x-4,18+y),(x-4,17+y),(x-6,17+y)],SKIN)
+        eyes=(x-5,x-1) if side else (x-4,x+2)
+        for eye in eyes:
+            p.box(eye,14+y,1,1 if blink else 2,INK)
+        p.box(x-3 if side else x-1,16+y,2,1,SKIN_SHADE)
+        p.box(cheek-1,17+y,1,1,SKIN_SHADE)
+    if kind=="veil":
+        p.box(x-6,9+y,10,2,cloth); p.box(x+4,12+y,2,7,cloth)
+        p.box(x-5,10+y,6,1,"fff7e8")
+    elif kind=="hood":
+        p.box(x-6,9+y,9,2,accent); p.box(x+5,12+y,1,5,shade)
+    elif kind=="hat":
+        p.shape([(x-9,12+y),(x-6,11+y),(x-5,10+y),(x-4,7+y),(x-4,5+y),
+                 (x,6+y),(x+3,9+y),(x+5,11+y),(x+9,11+y),(x+9,13+y),(x-9,13+y)],shade)
+        p.box(x-6,11+y,12,1,accent); p.box(x-2,7+y,3,3,hair)
+    elif kind in ("helm","horns"):
+        p.box(x-6,10+y,11,2,accent)
+        p.box(x-6,13+y,11,4,shade)
+        if not back:
+            p.box(x-5,14+y,8,2,INK)
+            p.box(x-4,14+y,2,1,accent); p.box(x+1,14+y,2,1,accent)
+        if kind=="horns":
+            p.shape([(x-6,11+y),(x-9,10+y),(x-10,6+y),(x-7,7+y),(x-5,10+y)],accent)
+            p.shape([(x+5,10+y),(x+7,6+y),(x+10,5+y),(x+9,9+y),(x+7,11+y)],accent)
 
 def draw_actor(style, action, frame, gear=None, signature=True):
     p=Raster(ACTOR_WIDTH,ACTOR_HEIGHT)
@@ -786,7 +845,6 @@ def draw_actor(style, action, frame, gear=None, signature=True):
     if tool=="sword" and action not in ("attack", "skill", "guard"):
         tip=(max(2,palm[0]-6),min(31,palm[1]+6))
     robe=head in ("veil","hat")
-    boot_y=31
     if action=="fallen":
         # A flat silhouette with the fallen sword and face facing the camera.
         p.shape([(4,27),(10,26),(17,27),(23,28),(25,30),(24,32),(5,32)],shade)
@@ -798,82 +856,36 @@ def draw_actor(style, action, frame, gear=None, signature=True):
         return p
 
     for sign in (-1,1):
-        foot=x+sign*3+(step*sign if side else (1 if step*sign>0 else 0))
+        foot=x+sign*(max(2,3+step) if side else 3)
         lift=2 if step*sign<0 else 0
-        p.shape([(foot-1,boot_y-6-lift),(foot+2,boot_y-6-lift),(foot+2,boot_y+1-lift),
-                 (foot-3,boot_y+1-lift),(foot-3,boot_y-1-lift),(foot-1,boot_y-2-lift)],BOOT)
-        p.box(foot,boot_y-5-lift,2,3,shade)
-        p.box(foot-2,boot_y-lift,3,1,accent if head in ("helm","horns") else "9b675b")
+        p.box(foot-2,25-lift,5,6,INK)
+        p.box(foot-1,26-lift,3,4,shade)
+        p.box(foot-3,29-lift,6,4,INK)
+        p.box(foot-2,30-lift,4,2,BOOT)
+        p.box(foot-2,30-lift,2,1,"925e4b")
 
     # The cape reads behind the body when facing across the screen.
     hem=31 if robe else 28
     flap=1 if step<0 else -1 if step>0 else 0
     p.shape([(x-4,18+y),(x+4,17+y),(x+8+flap,hem-3),(x+8,hem),(x+3,hem),(x-4,25+y)],shade)
-    p.line(x+3,20+y,x+6+flap,hem-2,cloth)
-    p.box(x+4,hem-1,3,1,accent)
+    p.poly([(x+3,20+y),(x+5,21+y),(x+7+flap,hem-2),(x+5+flap,hem-2)],cloth)
     p.shape([(x-4,18+y),(x+3,18+y),(x+5,21+y),(x+4,27+y),(x-4,27+y),(x-5,24+y)],cloth)
-    p.box(x-3,23+y,7,2,INK)
-    p.box(x-1,23+y,2,2,accent)
-    p.box(x-3,19+y,4,1,accent)
-    p.line(x-2,21+y,x+2,21+y,shade)
+    p.box(x-3,22+y,7,2,shade)
+    p.box(x-2,23+y,3,2,accent)
+    p.box(x-4,20+y,6,1,accent)
+    p.box(x-3,26+y,6,1,shade)
     if not back:
         far=x+3 if side else x+5
         p.shape([(far-1,20+y),(far+1,20+y),(far+2,24+y),(far+1,27+y),(far-1,26+y)],shade)
         p.box(far+1,22+y,1,3,cloth)
-        p.box(far,25+y,1,1,accent if head in ("helm","horns") else SKIN)
+        p.box(far,25+y,2,2,accent if head in ("helm","horns") else SKIN)
     if robe:
         p.shape([(x-3,24+y),(x+2,24+y),(x+4,hem-2),(x+3,hem),(x-5,hem)],cloth)
         p.line(x,25+y,x-1,hem-1,shade)
         p.box(x-4,hem-2,7,1,accent)
         if head=="veil": p.box(x-3,hem-4,2,2,"a7505e")
 
-    # Distinct headpieces and a deliberately large face keep the cast readable at field size.
-    p.shape([(x-5,7+y),(x+3,7+y),(x+6,10+y),(x+6,17+y),(x+3,19+y),
-             (x-4,19+y),(x-7,17+y),(x-7,10+y)],hair)
-    if not back and head not in ("helm","horns"):
-        cheek=x+2 if side else x+4
-        p.shape([(x-6,12+y),(cheek,12+y),(cheek,16+y),(cheek-2,18+y),
-                 (x-4,18+y),(x-6,16+y)],SKIN)
-        p.box(x-3,17+y,cheek-x+2,1,SKIN_SHADE)
-        eyes=(x-5,x-2) if side else (x-4,x+2)
-        blink=action in ("idle","down","side") and frame==7
-        for eye in eyes:
-            p.box(eye,14+y,1,1 if blink else 2,INK)
-        p.box(x-4 if side else x-1,16+y,1,1,SKIN_SHADE)
-    if head=="hair":
-        p.shape([(x-7,11+y),(x-8,9+y),(x-4,9+y),(x-2,6+y),(x+2,7+y),
-                 (x+4,6+y),(x+6,11+y),(x+4,13+y),(x-1,11+y)],hair)
-        p.box(x-4,9+y,6,1,cloth)
-    elif head in ("tail","plume"):
-        curl=x+5+flap
-        p.shape([(x+2,9+y),(x+6,7+y),(curl+4,9+y),(curl+3,13+y),(curl+5,18+y),
-                 (curl+2,18+y),(x+5,13+y)],hair)
-        p.line(x+4,9+y,curl+2,10+y,accent)
-    elif head in ("helm","horns"):
-        p.box(x-5,12+y,10,4,shade)
-        p.box(x-5,12+y,9,1,accent)
-        if not back:
-            p.box(x-5,14+y,6 if side else 10,1,INK)
-            p.box(x-4,14+y,2,1,accent)
-        if head=="horns":
-            p.shape([(x-5,10+y),(x-9,6+y),(x-9,10+y),(x-5,12+y)],accent)
-            p.shape([(x+4,9+y),(x+8,5+y),(x+8,9+y),(x+5,12+y)],accent)
-        else:
-            p.box(x-1,7+y,3,4,cloth)
-    elif head=="hat":
-        p.shape([(x-9,12+y),(x-6,11+y),(x-4,9+y),(x-3,5+y),(x,6+y),
-                 (x+2,9+y),(x+5,11+y),(x+8,11+y),(x+7,13+y),(x-8,14+y)],shade)
-        p.line(x-7,12+y,x+6,12+y,accent)
-        p.box(x-3,7+y,2,2,hair)
-        p.box(x+1,10+y,2,2,"f3ba69")
-    else:
-        p.line(x-6,11+y,x-2,8+y,accent)
-        p.line(x-2,8+y,x+3,9+y,accent)
-        p.line(x+3,9+y,x+5,13+y,accent)
-        if head=="veil":
-            p.line(x+5,13+y,x+6,20+y,hair)
-        if back:
-            p.line(x,11+y,x+1,17+y,cloth)
+    cast_head(p,x,y,head,hair,cloth,shade,accent,side,back,frame==7,flap)
 
     if signature:
         weapon(p,tool,palm,tip,accent)
@@ -902,7 +914,7 @@ def draw_creature(style, action, frame):
         p.shape([(x-9,31),(x-9,27),(x-7,24),(x-6,crest+4),(x-4,crest+2),
                  (x+4,crest+2),(x+6,crest+4),(x+7,24),(x+9,27),(x+9,31),
                  (x+7,33),(x-7,33)],base)
-        p.box(x-6,31,13,1,shade)
+        p.poly([(x-8,30),(x-4,31),(x+6,31),(x+8,30),(x+7,32),(x-7,32)],shade)
         for sign in (-1,1):
             leaf=x+sign*3
             p.poly([(leaf,crest+3),(leaf+sign,crest),(leaf+sign*3,crest),
@@ -910,9 +922,22 @@ def draw_creature(style, action, frame):
             p.box(leaf+sign-1,crest,3,1,light)
         if not back:
             face=x-1 if side else x
-            p.box(face-4,28,2,2,INK); p.box(face+3,28,2,2,INK)
-            p.box(face-1,31,2,1,INK)
+            p.box(face-4,27,2,3,INK); p.box(face+3,27,2,3,INK)
+            p.box(face,30,2,1,INK)
             p.box(face-6,30,1,1,BRAMBLE_PINK); p.box(face+6,30,1,1,BRAMBLE_PINK)
+        return p
+    if kind=="bird" and action!="fallen":
+        lift=1 if frame in (2,3,6,7) else 0
+        p.shape([(x-9,crest+11),(x-8,crest+6),(x-4,crest+6),(x-3,crest+11),
+                 (x+6,crest+6),(x+10,crest+5),(x+8,crest+11),(x+3,crest+14),
+                 (x-6,crest+14)],shade)
+        p.shape([(x-5,crest+5-lift),(x-3,crest+1-lift),(x+1,crest-1-lift),
+                 (x+4,crest+2-lift),(x+5,crest+7),(x+3,crest+12),(x-3,crest+12),(x-6,crest+9)],base)
+        p.box(x+1,crest+3-lift,2,2,light)
+        p.box(x-3,crest+13,2,2,shade); p.box(x+2,crest+13,2,2,shade)
+        if not back:
+            p.box(x-4,crest+5-lift,1,2,INK); p.box(x,crest+5-lift,1,2,INK)
+            p.box(x-5,crest+8,4,1,light)
         return p
     for sign in (-1,1):
         offset=sign*(3 + abs(step)//2)
@@ -924,25 +949,38 @@ def draw_creature(style, action, frame):
         wing=4 + abs(step)//2 if action in MOTIONS[:3] else 4 + frame%3
         p.shape([(x-3,crest+2),(x-wing-4,crest-3),(x-wing-6,crest+3),(x-wing-2,crest+9),(x,crest+8)],base)
         p.shape([(x+2,crest+2),(x+wing+3,crest-3),(x+wing+5,crest+3),(x+wing+1,crest+9),(x,crest+8)],base)
-        p.box(x-wing-2,crest+1,3,1,light); p.box(x+wing,crest+1,3,1,light)
+        p.box(x-wing-2,crest+1,3,2,light); p.box(x+wing,crest+1,3,2,light)
+        p.box(x-wing-2,crest+5,3,2,shade); p.box(x+wing,crest+5,3,2,shade)
         edge=5
+    if kind=="stone" and action!="fallen":
+        p.shape([(x-6,crest+2),(x-2,crest),(x+4,crest+1),(x+7,crest+5),
+                 (x+8,crest+10),(x+5,32),(x-6,32),(x-8,29),(x-8,crest+7)],base)
+        p.poly([(x,crest+10),(x+7,crest+8),(x+7,31),(x+4,32),(x,32)],shade)
+        p.box(x-5,crest+4,5,2,light)
+        if not back:
+            p.box(x-4,crest+7,2,2,INK); p.box(x+2,crest+7,2,2,INK)
+            p.box(x-1,crest+11,2,1,INK)
+        return p
     p.shape([(x-edge,crest+5),(x-edge+2,crest+1),(x-3,crest),(x+4,crest),
              (x+edge,crest+4),(x+edge,30),(x+edge-2,32),(x-edge+2,32),(x-edge,30)],base)
     p.box(x-edge+2,29,edge*2-3,2,shade)
     p.line(x-edge+2,crest+3,x-1,crest+1,light)
     if kind=="stump" and action!="fallen":
-        p.line(x+4,crest+2,x+8,crest-5,INK)
-        p.box(x+7,crest-5,4,2,light)
-        p.line(x-5,crest+6,x-4,28,shade); p.line(x+4,crest+4,x+3,28,shade)
+        p.shape([(x+3,crest+3),(x+6,crest-1),(x+7,crest-5),(x+9,crest-5),
+                 (x+9,crest-1),(x+6,crest+4)],shade)
+        p.box(x+8,crest-5,4,2,light)
+        p.shape([(x-6,crest+7),(x-9,crest+6),(x-10,crest+8),(x-8,crest+12),(x-6,crest+11)],base)
+        p.shape([(x+6,crest+7),(x+8,crest+6),(x+10,crest+7),(x+9,crest+10),(x+6,crest+12)],base)
+        p.box(x+4,crest+10,2,4,shade)
     elif kind=="shroom" and action!="fallen":
         p.shape([(x-9,crest+2),(x-7,crest-3),(x-2,crest-6),(x+4,crest-6),
                  (x+8,crest-2),(x+9,crest+2)],base)
-        p.box(x-5,crest-3,3,2,light); p.box(x+2,crest-4,2,2,light)
-        p.box(x-5,crest+4,10,6,light)
+        p.box(x-5,crest-3,4,2,light); p.box(x+2,crest-4,3,2,light)
+        p.box(x-5,crest+3,10,7,light)
     if not back:
         left=x-4 if side else x-3
         for eye in ((left,left+4) if side else (left,left+6)):
-            p.box(eye,crest+6,1 if side else 2,1 if frame==7 else 2,INK)
+            p.box(eye,crest+6,2,1 if frame==7 else 2,INK)
         p.box(x-1 if side else x,crest+9,2,1,shade)
     return p
 
@@ -969,7 +1007,8 @@ def draw_quadruped(p, kind, base, shade, light, x, crest, step, action):
             p.box(x+sign*4,30-lift,1,2,shade)
     p.shape([(x-7,crest+7),(x-2,crest+6),(x+6,crest+7),(x+8,crest+10),
              (x+5,crest+13),(x-5,crest+13),(x-8,crest+11)],base)
-    p.box(x-4,crest+11,9,1,shade)
+    p.poly([(x-5,crest+10),(x+5,crest+10),(x+7,crest+11),
+            (x+5,crest+12),(x-5,crest+12)],shade)
     head=x-5 if side else x
     ear=3 if kind=="lynx" else 1
     p.shape([(head-5,crest+1),(head-4,crest-ear),(head-1,crest+2),(head+2,crest+2),
@@ -984,7 +1023,7 @@ def draw_quadruped(p, kind, base, shade, light, x, crest, step, action):
     elif kind=="lynx":
         p.box(head-4,crest-3,1,2,shade); p.box(head+4,crest-3,1,2,shade)
     if action!="up":
-        p.box(head-3,crest+5,1,2,INK); p.box(head+1,crest+5,1,2,INK)
+        p.box(head-3,crest+5,2,2,INK); p.box(head+1,crest+5,2,2,INK)
         p.box(head-2,crest+8,4,1,light); p.box(head-1,crest+8,1,1,INK)
     return p
 
@@ -1036,11 +1075,11 @@ def animated_foe(name, sprite, airborne=False):
     # Keep every pose anchored to the same ground line. Stretch by whole source pixels.
     frame_w,frame_h=sprite.w+8,sprite.h+9
     sheet=Raster(frame_w*5,frame_h)
-    for index,(width,height) in enumerate(((sprite.w,sprite.h),(sprite.w-1,sprite.h+1),
-                                          (sprite.w+4,sprite.h-4),(sprite.w-2,sprite.h+3),
-                                          (sprite.w+3,sprite.h-3))):
+    for index,(width,height) in enumerate(((sprite.w,sprite.h),(sprite.w,sprite.h),
+                                          (sprite.w+2,sprite.h-2),(sprite.w-1,sprite.h+2),
+                                          (sprite.w+2,sprite.h-2))):
         pose=scale_sprite(sprite,width,height)
-        lift=3 if airborne and index==1 else 0
+        lift=(4 if airborne else 1) if index==1 else 0
         sheet.stamp(pose,index*frame_w+(frame_w-width)//2,frame_h-height-2-lift)
     sheet.save("foe_"+name)
     art=Raster(frame_w,frame_h)
@@ -1138,12 +1177,13 @@ def duskwing(shadow, body, light, eye):
     wing=[(15,10),(10,6),(5,7),(1,3),(2,10),(5,14),(8,12),(10,15),(13,13)]
     for sign in (-1,1):
         p.shape([(15+sign*(x-15),y) for x,y in wing],shadow)
-        p.line(15-sign*3,10,15-sign*10,8,light)
-        p.line(15-sign*5,10,15-sign*7,13,body)
+        p.poly([(15-sign*2,10),(15-sign*7,8),(15-sign*11,7),(15-sign*9,11),
+                (15-sign*6,10),(15-sign*4,13)],body)
+        p.box(15-sign*7-1,9,2,1,light)
     p.shape([(10,8),(10,4),(13,6),(17,6),(20,4),(20,9),(21,12),(18,16),
              (12,16),(9,12)],body)
-    p.box(12,10,2,2,eye); p.box(17,10,2,2,eye)
-    p.box(14,14,3,1,shadow); p.box(13,7,5,1,light)
+    p.box(12,10,2,3,eye); p.box(17,10,2,3,eye)
+    p.box(14,14,3,1,INK); p.box(13,7,5,2,light)
     return p
 
 def wisp(shadow, body, light, eye):
@@ -1152,8 +1192,9 @@ def wisp(shadow, body, light, eye):
              (13,26),(10,23),(6,24),(6,20),(2,21),(3,16),(5,12),(8,10),(9,6)],body)
     p.poly([(7,17),(12,19),(17,18),(20,15),(23,17),(21,20),(19,24),(15,22),
             (13,24),(11,22),(7,22)],shadow)
-    p.box(10,9,6,2,light); p.box(8,11,2,2,light)
-    p.box(9,13,2,3,eye); p.box(16,13,2,3,eye); p.box(12,18,2,1,eye)
+    p.box(10,8,6,2,light); p.box(8,10,4,2,light)
+    p.box(9,13,2,3,eye); p.box(16,13,2,3,eye); p.box(13,18,2,1,eye)
+    p.box(6,17,2,1,light); p.box(20,17,2,1,light)
     return p
 
 def hollowhart(shadow, body, light, antler):
@@ -1164,14 +1205,16 @@ def hollowhart(shadow, body, light, antler):
     p.shape([(4,23),(7,19),(18,18),(23,20),(26,16),(31,17),(32,26),(28,30),(17,31),
              (9,29),(4,27)],body)
     p.poly([(7,25),(12,27),(23,26),(28,23),(28,28),(21,30),(13,29),(7,27)],shadow)
-    p.line(8,21,21,21,light)
+    p.box(8,20,12,2,light)
+    p.box(11,22,5,1,light)
     for x in (25,32):
         p.line(x,16,x-3,8,INK); p.line(x,15,x-3,7,antler)
         p.line(x-3,9,x-7,7,antler); p.line(x-3,8,x-3,3,antler)
         p.line(x-1,11,x+3,5,antler); p.line(x+2,7,x+5,7,antler)
     p.shape([(23,14),(27,12),(30,14),(34,14),(37,18),(36,21),(32,23),(26,22),
              (23,19)],body)
-    p.box(29,15,5,1,light); p.box(31,17,2,2,antler); p.box(35,19,1,1,shadow)
+    p.box(30,15,5,2,light); p.box(30,17,2,2,INK); p.box(35,17,1,2,INK)
+    p.box(34,20,2,1,shadow)
     return p
 
 def gatekeeper():
@@ -1183,7 +1226,8 @@ def gatekeeper():
     p.box(15,17,10,3,"c8bbc0"); p.box(14,23,11,2,"595871"); p.box(18,26,4,2,"dce1d5")
     p.shape([(14,13),(14,7),(18,4),(23,4),(27,7),(27,13),(24,16),(17,16)],"77778f")
     p.box(16,9,10,3,INK); p.box(19,10,2,1,"ffc99e"); p.box(23,10,2,1,"ffc99e")
-    p.line(19,5,23,5,"dce1d5"); p.box(18,1,4,3,"ac4963")
+    p.box(18,5,7,2,"c8bbc0"); p.box(17,1,7,3,"ac4963")
+    p.box(11,36,7,2,"292639"); p.box(21,36,7,2,"292639")
     p.shape([(24,21),(29,18),(35,19),(35,28),(31,33),(25,28)],"a95562")
     p.line(30,21,30,28,"ffca90"); p.line(28,24,32,24,"ffca90")
     p.line(3,32,11,21,INK); p.line(4,32,11,22,"f5eece")
@@ -1194,10 +1238,10 @@ def wyvern(shadow, body, light, wing):
     p=Raster(44,37)
     p.shape([(23,17),(27,10),(32,6),(38,3),(36,8),(42,11),(38,13),(39,17),(33,15),
              (33,21),(28,20),(25,25)],wing)
-    p.line(26,18,37,7,shadow); p.line(31,14,38,12,shadow); p.line(31,15,33,19,shadow)
+    p.poly([(26,17),(34,8),(37,7),(34,12),(38,12),(34,15),(33,19),(31,16)],shadow)
     p.shape([(22,19),(18,11),(13,8),(7,6),(1,7),(6,11),(4,15),(9,14),(11,19),(14,16),
              (16,22),(20,24)],wing)
-    p.line(18,20,7,9,shadow); p.line(11,12,6,14,shadow)
+    p.poly([(18,19),(11,10),(7,9),(9,13),(6,14),(11,14),(13,16),(14,14)],shadow)
     p.shape([(13,22),(19,19),(25,22),(31,25),(37,22),(41,19),(42,23),(38,27),(30,29),
              (22,30),(14,27),(10,28),(10,25)],body)
     p.poly([(15,25),(22,26),(30,26),(38,24),(33,28),(23,29),(16,27)],shadow)
@@ -1206,7 +1250,8 @@ def wyvern(shadow, body, light, wing):
         p.box(x-2,32,3,1,light)
     p.shape([(19,19),(22,15),(26,13),(31,12),(31,16),(36,17),(38,20),(35,23),(28,23),
              (23,24)],body)
-    p.box(28,16,2,2,light); p.box(34,21,3,1,shadow); p.box(25,19,3,1,wing)
+    p.box(28,16,2,2,INK); p.box(29,16,1,1,light)
+    p.box(33,17,1,1,INK); p.box(34,21,3,1,shadow); p.box(25,19,3,1,wing)
     return p
 
 def phoenix():
@@ -1215,14 +1260,14 @@ def phoenix():
         wing=[(22,18),(16,11),(11,9),(7,4),(1,2),(3,9),(1,8),(4,14),(6,15),(3,15),
               (7,20),(12,20),(15,25),(19,23)]
         p.shape([(22+sign*(x-22),y) for x,y in wing],"a94f63")
-        rays=[((4,6),(18,20)),((5,12),(14,19)),((9,17),(16,21))]
-        for (x,y),(u,v) in rays:
-            p.line(22+sign*(x-22),y,22+sign*(u-22),v,"e68060")
+        rays=[(4,6),(7,10),(13,13),(20,20),(17,22),(12,19),(9,18),(8,14)]
+        p.poly([(22+sign*(x-22),y) for x,y in rays],"e68060")
     p.shape([(16,22),(24,21),(29,26),(29,29),(26,28),(27,35),(23,33),(21,36),(17,32),
              (14,33),(15,27)],"bb5d66")
     p.shape([(18,20),(19,13),(22,11),(23,7),(28,10),(30,14),(34,16),(30,19),(27,19),
              (25,25),(21,29),(17,27)],"ed9c62")
     p.box(25,13,2,2,INK); p.box(29,16,3,1,"f9db95")
+    p.box(21,20,3,4,"fff1ba")
     p.line(22,18,19,24,"fff1ba"); p.line(21,26,21,32,"e68060")
     return p
 

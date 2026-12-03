@@ -177,6 +177,8 @@ namespace Glasswake
         public readonly List<PartyMember> Members = new();
         public readonly List<PartyMember> Active = new();
         public readonly HashSet<RewardDefinition> OwnedEquipment = new();
+        private readonly List<FoeDefinition> encounterBag = new();
+        private int encounterWave = -1;
         public PartyMember Ren => Active[0];
         public BuildGuide TrackedBuild { get; set; }
         public int Wave, Gold, Experience;
@@ -196,14 +198,18 @@ namespace Glasswake
             int sizeLimit = Math.Min(FormationLimit, Active.Count * 2);
             int max = Math.Clamp(CurrentWave.encounterSize + Active.Count - 2 + Wave + pressure / 2, 1, sizeLimit);
             int count = random.Next(Math.Max(1, max - 2), max + 1);
-            var pool = CurrentWave.encounters.ToList();
+            if (encounterWave != Wave)
+            {
+                encounterBag.Clear();
+                encounterWave = Wave;
+            }
             var foes = new FoeDefinition[count];
             for (int i = 0; i < count; i++)
             {
-                if (pool.Count == 0) pool.AddRange(CurrentWave.encounters);
-                int choice = random.Next(pool.Count);
-                foes[i] = pool[choice];
-                pool.RemoveAt(choice);
+                if (encounterBag.Count == 0) encounterBag.AddRange(CurrentWave.encounters);
+                int choice = random.Next(encounterBag.Count);
+                foes[i] = encounterBag[choice];
+                encounterBag.RemoveAt(choice);
             }
             return foes;
         }

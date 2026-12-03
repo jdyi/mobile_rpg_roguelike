@@ -394,6 +394,7 @@ namespace Glasswake
             ((Image)mini.targetGraphic).color = new Color(Ink.r, Ink.g, Ink.b, .72f);
             var map = ui.Picture(run.CurrentWave.mapArt, 3, 3, MiniMapWidth, MiniMapHeight, mini.transform, false);
             map.color = new Color(1, 1, 1, .84f);
+            DrawSpecialMapMarkers(mini.transform, 3, 3, MiniMapWidth, MiniMapHeight, 4);
             mapMarker = ui.Box(0, 0, 7, 7, Gold, mini.transform).rectTransform;
             ui.Action("Party and gear", MiniMapX, 213, MiniMapWidth, 49, () => { packPage = 0; Open(Phase.Pack); });
             DrawDirectionPad();
@@ -497,10 +498,24 @@ namespace Glasswake
             ui.Label(run.CurrentWave.region, left, 19, width, 43, 29, Cream, bold: true, parent: parent);
             ui.Frame(left - 4, top - 4, width + 8, height + 8, Gold, Ink, parent);
             ui.Picture(run.CurrentWave.mapArt, left, top, width, height, parent, false);
+            DrawSpecialMapMarkers(parent, left, top, width, height, 9);
             var point = new Vector2(left + width * position.x / region.Width, top + height * position.y / region.Height);
             ui.Box(point.x - 6, point.y - 6, 12, 12, Ink, parent);
             ui.Box(point.x - 4, point.y - 4, 8, 8, Gold, parent);
             ui.Action("Close map", 818, 656, 206, 44, CloseBattleHelp, true, parent);
+        }
+
+        private void DrawSpecialMapMarkers(Transform parent, float x, float y, float width, float height, float size)
+        {
+            foreach (var special in run.CurrentWave.specials)
+            {
+                if (clearedSpecials.Contains(special)) continue;
+                var point = special.Position;
+                float left = x + width * point.x / region.Width - size / 2;
+                float top = y + height * point.y / region.Height - size / 2;
+                ui.Box(left - 1, top - 1, size + 2, size + 2, Ink, parent);
+                ui.Box(left, top, size, size, Rose, parent);
+            }
         }
 
         private void DrawNotice(float x, float y, float width)

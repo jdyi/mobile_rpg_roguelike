@@ -4,12 +4,12 @@ A fantasy party roguelike for Unity 6. Open [Glasswake.unity](Assets/Scenes/Glas
 
 ## Play
 
-- Move with WASD, the arrow keys, or the touch pad. Random encounters occur as you walk. The minimap shows your position across the entire region.
-- Ren leads the expedition. Recruits follow his trail and join the next fight. Up to four members travel together. Assign reserves to companion slots or move equipment between characters in **Party and gear**.
+- Move with WASD, the arrow keys, or the touch pad. Wild encounters occur as you walk. Tap the minimap to see the entire region. Enter a cottage at its door to open its one-time chest.
+- Ren leads the expedition. Up to three secondary characters follow him. Recruiting at capacity lets you replace a secondary character. Move equipment between characters in **Party and gear**.
 - Choose **Attack**, a character skill, or **Guard** for every living party member. Press **1**, **2**, or **3**, or use the on-screen buttons. For a fight with multiple enemies, pick a target by number or from the enemy panel. **Esc** steps back during planning.
-- Actions resolve one at a time in speed order, with a small initiative roll each round. Accuracy affects the chance to land attacks and unlocks extra hits. Guard resolves first, cuts incoming damage, and restores focus. A **!** flags a boss's special round.
-- Each of the four waves has three minutes of active exploration and combat. The clock pauses for rewards, party management, and camp. At zero, the boss cutscene takes over, including during a wild encounter.
-- Each win awards XP, gold, and one pick from four cards. Existing recruits gain a rank when picked again. Spend gold at camp after each boss.
+- The portrait strip shows initiative order. Guard resolves early, cuts damage, and restores Focus. A **!** flags an upcoming enemy special.
+- The run has three waves with three minutes of exploration each. The timer pauses during fights, and a wild victory costs 10 seconds. The gate boss appears at zero. Walk into a marked special enemy to trigger an optional fight for extra XP, gold, and better loot.
+- Keep your XP and gold whether you choose a reward or skip the draft. Choose who receives a piece of gear or learns a lesson. Fallen party members return at 1 HP after a win. Refresh the reward cards or camp stock for an increasing gold cost.
 
 ## Add content
 
@@ -20,12 +20,12 @@ The [content catalog](Assets/Resources/Glasswake/Catalog.json) defines character
 - Add a `Relic` slot item with an `aura` containing both benefits and penalties. Only active holders contribute their aura, and each unique equipped relic contributes once.
 - Add a `Skill` reward with a `teaches` definition specifying `damage` (`Melee` or `Magic`), `cost` in Focus, `scaling` in percent, and the animation effect. `power`, `hits`, healing, Break pressure, and a status are optional. A lesson belongs permanently to the member selected on the reward screen.
 - Gear effects specify `trigger`, `kind`, and `amount`. Status effects also specify `status` and `rounds`. See the catalog for examples of warding on Guard, healing when hit, extra Break on skills, and Focus on Break.
-- Add normal enemies to a wave's `encounters`. `encounterSize` caps how many can appear together. Each wave has one boss, a map, a battle backdrop, and an entry tile. Bosses can trigger a special such as `Ward`, `Drain`, or `Renew` on a configured round interval.
-- Maps use 12×12-pixel tiles. The map PNG dimensions must match its `_terrain.txt` grid. `g`, `p`, and `b` represent grass, road, and a walkable bridge. Other tiles block movement. The four included maps are each 128×96 tiles, with animated accents for each region.
+- Add normal enemies to a wave's `encounters`. Each wave also defines a gate boss, stationary `specials`, and `houses` with tile coordinates. The generator places cottages and checks that doors and special enemies are reachable. `terrainArenas` maps encounter terrain to battle backdrops.
+- Maps use a 128×96 grid of 12×12-pixel tiles. The map PNG dimensions must match the `_terrain.txt` grid. `g`, `p`, and `b` represent walkable grass, road, and bridge tiles.
 
 The draft shows recruits, gear, and skill lessons in one four-card row. Levels 1–2 guarantee two recruit picks, and levels 3–5 guarantee one. The first region and levels below 5 cap at Rare, Epic unlocks at level 7 in the second region or later, and Legendary unlocks at level 11 in the third region or later. Average active-party Luck adjusts the chance of rarities already unlocked. Draft and camp cards show the selected member's changes, including party-wide relic modifiers. The Waystone camp stocks gear.
 
-Break gauges show remaining stability. A broken fighter takes increased damage and loses their next turn. Guard restores stability and blocks special ailments. The enemy list shows the target and ailment for upcoming boss specials. Open **Battle help** for the full status reference.
+Enemy Break gauges show remaining stability. A broken enemy takes increased damage and loses its next action. Guard blocks special ailments, and the enemy panel shows upcoming specials and their targets. Open **Battle help** for the full status reference.
 
 Click or tap an enemy sprite or entry to set the target, or press Tab. Attack uses the marked target. **Skills** opens the active member's techniques, and **Auto** plans turns while preserving the usual combat resolution. Bosses gain Ward and power at half HP and use their specials more often.
 
