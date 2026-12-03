@@ -1907,7 +1907,7 @@
       "entryY": 20,
       "miniBoss": {
         "name": "The Briarback",
-        "art": "beetle",
+        "art": "briarback",
         "arrival": "A copper shell climbs out from beneath the old road.",
         "attack": "Briar Jab",
         "special": "Shell Rush",
@@ -1989,7 +1989,7 @@
       "entryY": 20,
       "miniBoss": {
         "name": "The Ragged Matron",
-        "art": "bat",
+        "art": "ragged_matron",
         "arrival": "Every lantern goes quiet as a shadow opens its wings.",
         "attack": "Raking Talons",
         "special": "Dusk Cry",
@@ -2013,7 +2013,7 @@
       "encounters": [
         {
           "name": "Glacier Duskwing",
-          "art": "bat",
+          "art": "glacier_bat",
           "health": 47,
           "power": 13,
           "armor": 2,
@@ -2029,7 +2029,7 @@
         },
         {
           "name": "Rimeback",
-          "art": "beetle",
+          "art": "rimeback",
           "health": 54,
           "power": 12,
           "armor": 3,
@@ -2071,7 +2071,7 @@
       "entryY": 20,
       "miniBoss": {
         "name": "The Pale Hart",
-        "art": "stag",
+        "art": "pale_hart",
         "arrival": "Ice snaps under antlers rimed with frost.",
         "attack": "Rime Tines",
         "special": "Frozen Crossing",
@@ -2095,7 +2095,7 @@
       "encounters": [
         {
           "name": "Crown Wisp",
-          "art": "ghost",
+          "art": "crown_wisp",
           "health": 63,
           "power": 17,
           "armor": 2,
@@ -2111,7 +2111,7 @@
         },
         {
           "name": "Sunthorn Slime",
-          "art": "slime",
+          "art": "sunthorn_slime",
           "health": 67,
           "power": 15,
           "armor": 4,
@@ -2153,7 +2153,7 @@
       "entryY": 20,
       "miniBoss": {
         "name": "The Cinder Drake",
-        "art": "wyvern",
+        "art": "cinder_drake",
         "arrival": "A shower of ash follows a pair of burning wings.",
         "attack": "Ember Claws",
         "special": "Ashfall",

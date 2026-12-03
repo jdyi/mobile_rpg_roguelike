@@ -160,6 +160,14 @@ def resample(sheet, bounds, width, height, solid=False):
                 result.pixel(x,y,(red//alpha,green//alpha,blue//alpha,255))
     return result
 
+def scale_sprite(sprite, width, height):
+    """Move whole source colors and alpha through a pose without creating mixed pixels."""
+    result=Raster(width,height)
+    for y in range(height):
+        for x in range(width):
+            result.pixel(x,y,sprite.sample(x*sprite.w//width,y*sprite.h//height))
+    return result
+
 def cutout(sheet, bounds, width, height):
     left,top,right,bottom=bounds
     xs=[]; ys=[]
@@ -477,14 +485,14 @@ def arena(index):
 CAST = {
     # Headpiece, hair or metal, clothes, shade, highlight, signature weapon.
     "wayfarer": ("hair","202844","354e9c","26345d","70b6ed","sword"),
-    "lancer":   ("tail","e3a553","bc4449","6c2846","ffd16d","lance"),
-    "healer":   ("veil","f5eade","ddd2ec","75699b","fff6ee","moon"),
-    "archer":   ("hood","9daf58","60843b","374a36","c5d872","bow"),
-    "warden":   ("helm","357a62","467451","234737","e5ae55","mace"),
-    "duelist":  ("plume","c3447c","a73969","502843","f17f9a","sword"),
-    "seer":     ("hat","e2ad57","7862a9","51416f","ffe39a","sun"),
-    "hunt":     ("hood","eecdb0","467889","2e4761","9de0e5","bow"),
-    "sentinel": ("horns","e1ac57","ad7b40","5a4038","fff1a2","axe"),
+    "lancer":   ("tail","ba8351","a44658","5c344e","f6cb8c","lance"),
+    "healer":   ("veil","f5eece","d9d5e8","6e688b","fff8e8","moon"),
+    "archer":   ("hood","789864","538a60","2b513f","c3d788","bow"),
+    "warden":   ("helm","417d6b","487a61","294e45","e2b66f","mace"),
+    "duelist":  ("plume","ac527b","94486b","4c3456","ec9c9a","sword"),
+    "seer":     ("hat","dfab69","7067a4","413657","f6d99c","sun"),
+    "hunt":     ("hood","e4c29b","487c89","2d536a","9bd3d0","bow"),
+    "sentinel": ("horns","d1a16b","a87f4b","514051","fae5b6","axe"),
 }
 CREATURES = {
     "pip": ("slime","58bd83","28675e","b9ee97"),
@@ -497,7 +505,6 @@ CREATURES = {
     "flint": ("beast","c5bda7","77718b","fff2bf"),
     "sunbird": ("moth","f09c48","a54a46","fff6af"),
 }
-ENEMY_ORDER=("slime","beetle","bat","ghost","stag","knight","wyvern","phoenix")
 ITEM_ORDER=("sword","shield","circlet","wand")
 MOTIONS=("down","up","side","attack","skill","guard","hit","fallen","idle")
 FRAME_COUNT=8
@@ -721,6 +728,11 @@ def draw_actor(style, action, frame, gear=None, signature=True):
     p.box(x-1,23+y,2,2,accent)
     p.box(x-3,19+y,4,1,accent)
     p.line(x-2,21+y,x+2,21+y,shade)
+    if not back:
+        far=x+3 if side else x+5
+        p.shape([(far-1,20+y),(far+1,20+y),(far+2,24+y),(far+1,27+y),(far-1,26+y)],shade)
+        p.box(far+1,22+y,1,3,cloth)
+        p.box(far,25+y,1,1,accent if head in ("helm","horns") else SKIN)
     if robe:
         p.shape([(x-3,24+y),(x+2,24+y),(x+4,hem-2),(x+3,hem),(x-5,hem)],cloth)
         p.line(x,25+y,x-1,hem-1,shade)
@@ -735,11 +747,11 @@ def draw_actor(style, action, frame, gear=None, signature=True):
         p.shape([(x-6,12+y),(cheek,12+y),(cheek,15+y),(cheek-2,18+y),
                  (x-4,18+y),(x-6,16+y)],SKIN)
         p.box(x-3,17+y,cheek-x+2,1,SKIN_SHADE)
-        eyes=(x-5,) if side else (x-4,x+2)
+        eyes=(x-5,x-2) if side else (x-4,x+2)
         blink=action in ("idle","down","side") and frame==7
         for eye in eyes:
             p.box(eye,14+y,1,1 if blink else 2,INK)
-        p.box(x-2 if side else x-1,16+y,1,1,SKIN_SHADE)
+        p.box(x-4 if side else x-1,16+y,1,1,SKIN_SHADE)
     if head=="hair":
         p.shape([(x-7,11+y),(x-8,9+y),(x-4,9+y),(x-2,6+y),(x+2,7+y),
                  (x+4,6+y),(x+6,11+y),(x+4,13+y),(x-1,11+y)],hair)
@@ -784,9 +796,6 @@ def draw_actor(style, action, frame, gear=None, signature=True):
              (wrist_x,wrist_y+1),(wrist_x-2,wrist_y-1)],cloth)
     p.box(wrist_x-1,wrist_y-1,3,3,INK)
     p.box(wrist_x,wrist_y-1,2,2,SKIN if head not in ("helm","horns") else accent)
-    if not side and not back:
-        p.shape([(x+3,20+y),(x+5,19+y),(x+6,23+y),(x+5,26+y),(x+3,25+y)],cloth)
-        p.box(x+4,24+y,1,1,SKIN)
     return p
 
 def draw_creature(style, action, frame):
@@ -831,7 +840,9 @@ def draw_creature(style, action, frame):
         for eye in ((left,left+4) if side else (left,left+6)):
             p.box(eye,crest+6,1 if side else 2,1 if frame==7 else 2,INK)
         p.box(x-1 if side else x,crest+9,2,1,shade)
-        if kind=="slime": p.box(x-edge+2,crest+8,2,1,"efb59f")
+        if kind=="slime":
+            p.box(x-edge+2,crest+8,1,1,"f3a597")
+            p.box(x+edge-3,crest+8,1,1,"f3a597")
     return p
 
 def draw_sheet(draw):
@@ -841,15 +852,15 @@ def draw_sheet(draw):
             sheet.stamp(draw(action,frame),frame*ACTOR_WIDTH,row*ACTOR_HEIGHT)
     return sheet
 
-def animated_foe(name, sprite):
+def animated_foe(name, sprite, airborne=False):
     # Keep every pose anchored to the same ground line. Stretch by whole source pixels.
     frame_w,frame_h=sprite.w+8,sprite.h+9
     sheet=Raster(frame_w*5,frame_h)
     for index,(width,height) in enumerate(((sprite.w,sprite.h),(sprite.w-1,sprite.h+1),
                                           (sprite.w+4,sprite.h-4),(sprite.w-2,sprite.h+3),
                                           (sprite.w+3,sprite.h-3))):
-        pose=resample(sprite,(0,0,sprite.w,sprite.h),width,height)
-        lift=3 if name in ("bat","ghost","wyvern","phoenix") and index==1 else 0
+        pose=scale_sprite(sprite,width,height)
+        lift=3 if airborne and index==1 else 0
         sheet.stamp(pose,index*frame_w+(frame_w-width)//2,frame_h-height-2-lift)
     sheet.save("foe_"+name)
     art=Raster(frame_w,frame_h)
@@ -879,6 +890,107 @@ def copperback():
     p.line(8,12,5,7,"ad5640"); p.line(5,7,1,7,INK)
     p.line(11,11,12,6,"ad5640"); p.line(12,6,15,4,INK)
     return p
+
+def duskwing(shadow, body, light, eye):
+    p=Raster(30,20)
+    wing=[(15,10),(10,6),(5,7),(1,3),(2,10),(5,14),(8,12),(10,15),(13,13)]
+    for sign in (-1,1):
+        p.shape([(15+sign*(x-15),y) for x,y in wing],shadow)
+        p.line(15-sign*3,10,15-sign*10,8,light)
+        p.line(15-sign*5,10,15-sign*7,13,body)
+    p.shape([(10,8),(10,4),(13,6),(17,6),(20,4),(20,9),(21,12),(18,16),
+             (12,16),(9,12)],body)
+    p.box(12,10,2,2,eye); p.box(17,10,2,2,eye)
+    p.box(14,14,3,1,shadow); p.box(13,7,5,1,light)
+    return p
+
+def wisp(shadow, body, light, eye):
+    p=Raster(27,28)
+    p.shape([(13,2),(17,5),(18,9),(22,12),(25,17),(23,22),(20,20),(19,25),(15,23),
+             (13,26),(10,23),(6,24),(6,20),(2,21),(3,16),(5,12),(8,10),(9,6)],body)
+    p.poly([(7,17),(12,19),(17,18),(20,15),(23,17),(21,20),(19,24),(15,22),
+            (13,24),(11,22),(7,22)],shadow)
+    p.box(10,9,6,2,light); p.box(8,11,2,2,light)
+    p.box(9,13,2,3,eye); p.box(16,13,2,3,eye); p.box(12,18,2,1,eye)
+    return p
+
+def hollowhart(shadow, body, light, antler):
+    p=Raster(39,39)
+    for x,y in ((7,24),(13,25),(22,24),(28,23)):
+        p.shape([(x,y),(x+4,y),(x+4,31),(x+3,36),(x,36),(x-1,34),(x,30)],shadow)
+        p.box(x,34,3,1,light)
+    p.shape([(4,23),(7,19),(18,18),(23,20),(26,16),(31,17),(32,26),(28,30),(17,31),
+             (9,29),(4,27)],body)
+    p.poly([(7,25),(12,27),(23,26),(28,23),(28,28),(21,30),(13,29),(7,27)],shadow)
+    p.line(8,21,21,21,light)
+    for x in (25,32):
+        p.line(x,16,x-3,8,INK); p.line(x,15,x-3,7,antler)
+        p.line(x-3,9,x-7,7,antler); p.line(x-3,8,x-3,3,antler)
+        p.line(x-1,11,x+3,5,antler); p.line(x+2,7,x+5,7,antler)
+    p.shape([(23,14),(27,12),(30,14),(34,14),(37,18),(36,21),(32,23),(26,22),
+             (23,19)],body)
+    p.box(29,15,5,1,light); p.box(31,17,2,2,antler); p.box(35,19,1,1,shadow)
+    return p
+
+def gatekeeper():
+    p=Raster(38,40)
+    p.shape([(7,19),(14,16),(24,17),(30,27),(32,36),(8,36),(5,32)],"742f4c")
+    p.shape([(13,26),(19,26),(19,38),(11,38),(11,34)],"4c4055")
+    p.shape([(20,26),(26,26),(28,37),(20,38)],"4c4055")
+    p.shape([(11,16),(16,13),(24,14),(28,17),(26,27),(21,31),(15,29),(12,25)],"8d8fa5")
+    p.box(15,17,10,3,"c8bbc0"); p.box(14,23,11,2,"595871"); p.box(18,26,4,2,"dce1d5")
+    p.shape([(14,13),(14,7),(18,4),(23,4),(27,7),(27,13),(24,16),(17,16)],"77778f")
+    p.box(16,9,10,3,INK); p.box(19,10,2,1,"ffc99e"); p.box(23,10,2,1,"ffc99e")
+    p.line(19,5,23,5,"dce1d5"); p.box(18,1,4,3,"ac4963")
+    p.shape([(24,21),(29,18),(35,19),(35,28),(31,33),(25,28)],"a95562")
+    p.line(30,21,30,28,"ffca90"); p.line(28,24,32,24,"ffca90")
+    p.line(3,32,11,21,INK); p.line(4,32,11,22,"f5eece")
+    p.line(8,22,13,25,"f6c58a"); p.box(10,22,3,3,"aaa1aa")
+    return p
+
+def wyvern(shadow, body, light, wing):
+    p=Raster(44,37)
+    p.shape([(23,17),(27,10),(32,6),(38,3),(36,8),(42,11),(38,13),(39,17),(33,15),
+             (33,21),(28,20),(25,25)],wing)
+    p.line(26,18,37,7,shadow); p.line(31,14,38,12,shadow); p.line(31,15,33,19,shadow)
+    p.shape([(22,19),(18,11),(13,8),(7,6),(1,7),(6,11),(4,15),(9,14),(11,19),(14,16),
+             (16,22),(20,24)],wing)
+    p.line(18,20,7,9,shadow); p.line(11,12,6,14,shadow)
+    p.shape([(13,22),(19,19),(25,22),(31,25),(37,22),(41,19),(42,23),(38,27),(30,29),
+             (22,30),(14,27),(10,28),(10,25)],body)
+    p.poly([(15,25),(22,26),(30,26),(38,24),(33,28),(23,29),(16,27)],shadow)
+    for x,y in ((15,25),(24,27)):
+        p.shape([(x,y),(x+5,y),(x+3,32),(x+1,33),(x-2,33),(x-2,31),(x,30)],shadow)
+        p.box(x-2,32,3,1,light)
+    p.shape([(19,19),(22,15),(26,13),(31,12),(31,16),(36,17),(38,20),(35,23),(28,23),
+             (23,24)],body)
+    p.box(28,16,2,2,light); p.box(34,21,3,1,shadow); p.box(25,19,3,1,wing)
+    return p
+
+def phoenix():
+    p=Raster(44,37)
+    for sign in (-1,1):
+        wing=[(22,18),(16,11),(11,9),(7,4),(1,2),(3,9),(1,8),(4,14),(6,15),(3,15),
+              (7,20),(12,20),(15,25),(19,23)]
+        p.shape([(22+sign*(x-22),y) for x,y in wing],"a94f63")
+        rays=[((4,6),(18,20)),((5,12),(14,19)),((9,17),(16,21))]
+        for (x,y),(u,v) in rays:
+            p.line(22+sign*(x-22),y,22+sign*(u-22),v,"e68060")
+    p.shape([(16,22),(24,21),(29,26),(29,29),(26,28),(27,35),(23,33),(21,36),(17,32),
+             (14,33),(15,27)],"bb5d66")
+    p.shape([(18,20),(19,13),(22,11),(23,7),(28,10),(30,14),(34,16),(30,19),(27,19),
+             (25,25),(21,29),(17,27)],"ed9c62")
+    p.box(25,13,2,2,INK); p.box(29,16,3,1,"f9db95")
+    p.line(22,18,19,24,"fff1ba"); p.line(21,26,21,32,"e68060")
+    return p
+
+def recolor(sprite, mapping):
+    swapped={color(old):color(new) for old,new in mapping.items()}
+    for offset in range(0,len(sprite.data),4):
+        original=bytes(sprite.data[offset:offset+4])
+        if original in swapped:
+            sprite.data[offset:offset+4]=swapped[original]
+    return sprite
 
 def combat_effect(kind):
     p=Raster(44,36)
@@ -918,7 +1030,7 @@ def effect_sheet(kind):
     impact=combat_effect(kind)
     sheet=Raster(impact.w*4,impact.h)
     for frame,(wide,tall) in enumerate(((22,18),(44,36),(39,32),(26,22))):
-        pose=resample(impact,(0,0,impact.w,impact.h),wide,tall)
+        pose=scale_sprite(impact,wide,tall)
         sheet.stamp(pose,frame*impact.w+(impact.w-wide)//2,(impact.h-tall)//2)
     sheet.save("burst_"+kind)
     impact.save("fx_"+kind)
@@ -958,6 +1070,15 @@ def draw_item_icon(item):
         p.poly([(6,6),(10,5),(12,7),(12,17),(9,15),(6,16)],base)
         p.poly([(13,7),(16,5),(19,6),(19,16),(16,15),(13,17)],light)
         p.box(8,9,3,1,light); p.box(8,12,3,1,light); p.box(14,10,3,1,shade)
+    elif kind=="relic" and any(word in item["id"] for word in ("flag","oath","vow")):
+        p.line(6,3,6,21,INK); p.box(7,4,1,17,light)
+        p.shape([(8,5),(19,5),(17,9),(19,13),(8,13)],base)
+        p.box(10,6,6,1,light); p.box(12,8,2,3,shade)
+        p.box(5,2,4,2,light)
+    elif kind=="relic" and "coin" in item["id"]:
+        p.shape([(8,4),(16,4),(20,8),(20,16),(16,20),(8,20),(4,16),(4,8)],base)
+        p.shape([(9,7),(15,7),(17,9),(17,15),(15,17),(9,17),(7,15),(7,9)],light)
+        p.box(11,9,2,6,shade); p.box(9,11,6,2,shade)
     elif kind=="relic":
         p.shape([(12,2),(18,5),(21,9),(19,17),(16,21),(8,21),(5,17),(3,9),(6,5)],shade)
         p.shape([(12,5),(17,8),(19,11),(16,18),(8,18),(5,11),(8,8)],base)
@@ -966,6 +1087,7 @@ def draw_item_icon(item):
     elif kind=="sword":
         p.shape([(4,18),(8,14),(8,12),(16+variant,5),(21,3),(20,9),(12,17),(9,17),(6,21)],base)
         p.line(9,15,19,5,light); p.line(7,13,12,18,shade); p.box(4,18,3,2,light)
+        p.box(17,6,2,2,light)
     elif kind=="shield":
         p.shape([(5,4),(12,3+variant),(19,4),(19,14),(17,18),(12,21),(7,18),(5,14)],shade)
         p.shape([(7,6),(12,5+variant),(17,6),(17,15),(12,19),(7,15)],base)
@@ -992,25 +1114,33 @@ def draw_party_and_enemies():
             continue
         draw(style,"idle",0).save(name)
         draw_sheet(lambda action,frame: draw(style,action,frame)).save("motion_"+name)
-        if name=="wayfarer":
-            draw_sheet(lambda action,frame: draw_actor(style,action,frame,signature=False)).save("motion_wayfarer_unarmed")
-    enemies=atlas("monsters")
-    for index,name in enumerate(ENEMY_ORDER):
-        # The two rows leave asymmetric gutters around the broad bosses.
-        columns=[0,423,889,1335,1774] if index<4 else [0,417,830,1328,1774]
-        top,bottom=(0,411) if index<4 else (411,887)
-        col=index%4
-        if name=="slime":
-            sprite=bramble_slime()
-        elif name=="beetle":
-            sprite=copperback()
+        if name in CAST:
+            draw_sheet(lambda action,frame: draw_actor(style,action,frame,signature=False)).save("motion_"+name+"_unarmed")
+    foes={
+        "slime":(bramble_slime(),False),
+        "beetle":(copperback(),False),
+        "bat":(duskwing("433b60","775984","b58eca","ffdc99"),True),
+        "ghost":(wisp("9e5a61","dd9966","f9d69c","533a51"),True),
+        "stag":(hollowhart("405551","738057","b8bd7e","e6cb92"),False),
+        "knight":(gatekeeper(),False),
+        "wyvern":(wyvern("364b75","5c8cb0","ceeaf0","8db8ca"),True),
+        "phoenix":(phoenix(),True),
+        "briarback":(recolor(copperback(),{"c47648":"649361","edaa63":"9ac47a","ad5640":"3c6950"}),False),
+        "ragged_matron":(duskwing("54364e","ad627e","d7899a","fae2a8"),True),
+        "pale_hart":(hollowhart("486479","a2bac0","d3e5d9","e9f3db"),False),
+        "cinder_drake":(wyvern("683b52","c07764","f7e09b","e4a274"),True),
+        "glacier_bat":(duskwing("475672","74a4aa","b6d8d4","f6f0c5"),True),
+        "rimeback":(recolor(copperback(),{"c47648":"53869d","edaa63":"91bcc9","ad5640":"496785"}),False),
+        "crown_wisp":(wisp("714f80","a06d9b","e4b6c3","3c2f50"),True),
+        "sunthorn_slime":(recolor(bramble_slime(),{"49b689":"d89369","318568":"ab6470","192f36":"533650"}),False),
+    }
+    foe_art={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["miniBoss"],wave["boss"]]}
+    for name in sorted(foe_art):
+        if name in foes:
+            sprite,airborne=foes[name]
+            animated_foe(name,sprite,airborne)
         else:
-            sprite=outlined(reduce_colors(cutout(enemies,(columns[col],top,columns[col+1],bottom),
-                                                54 if index>=4 else 34,48 if index>=4 else 26),24))
-        animated_foe(name,sprite)
-    extra={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["miniBoss"],wave["boss"]]}
-    for name in sorted(extra.difference(ENEMY_ORDER)):
-        (OUT/(name+".png")).write_bytes((SOURCE/(name+".png")).read_bytes())
+            (OUT/(name+".png")).write_bytes((SOURCE/(name+".png")).read_bytes())
     items=atlas("items")
     for index,item in enumerate(ITEM_ORDER):
         reduce_colors(cutout(items,cell(items,index%2,index//2,2,2),22,22)).save(item)
