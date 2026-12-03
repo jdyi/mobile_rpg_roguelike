@@ -365,9 +365,11 @@ def field_props(region):
     stone.shape([(1,9),(2,5),(5,3),(9,4),(11,8),(9,10),(3,10)],STONE[2])
     stone.box(4,5,4,1,STONE[3]); stone.box(3,9,6,1,STONE[1])
     cottage=Raster(36,34)
-    masonry(cottage,4,14,29,19,STONE)
-    cottage.shape([(1,16),(9,6),(27,6),(35,17)],dirt)
-    cottage.box(10,8,15,2,path); cottage.box(5,15,25,2,light); cottage.box(22,21,6,11,INK)
+    masonry(cottage,4,14,29,19,(INK,"714f45","bb9065","dcb387"))
+    cottage.shape([(1,16),(8,7),(12,5),(25,5),(33,13),(35,17)],dirt)
+    cottage.box(10,8,15,2,path); cottage.box(5,15,25,2,light)
+    cottage.box(13,22,10,10,INK); cottage.box(15,23,6,9,"694839")
+    cottage.box(19,27,2,1,light); cottage.box(6,22,4,4,"f7be77")
     fountain=Raster(24,20)
     fountain.shape([(1,13),(4,10),(19,10),(22,13),(21,17),(17,19),(5,19),(2,17)],STONE[2])
     fountain.box(5,13,14,3,water[2]); fountain.box(10,4,3,10,STONE[3]); fountain.box(7,6,9,2,water[3])
@@ -376,7 +378,21 @@ def walk_line(a,b):
     count=max(abs(a[0]-b[0]),abs(a[1]-b[1]))
     return [(round(a[0]+(b[0]-a[0])*i/count),round(a[1]+(b[1]-a[1])*i/count)) for i in range(count+1)] if count else [a]
 
-def make_map(index, region):
+def terrain_border(p,px,py,edges,tones):
+    top,right,bottom,left=edges
+    nw,ne,se,sw=(3 if pair[0] and pair[1] else 0 for pair in ((top,left),(top,right),(bottom,right),(bottom,left)))
+    last=TILE-1
+    p.poly([(px+nw,py),(px+last-ne,py),(px+last,py+ne),(px+last,py+last-se),
+            (px+last-se,py+last),(px+sw,py+last),(px,py+last-sw),(px,py+nw)],tones[0])
+    for active,(x,y,a,b) in zip(edges,((nw,0,last-ne,0),(last,ne,last,last-se),(sw,last,last-se,last),(0,nw,0,last-sw))):
+        if active:
+            p.line(px+x,py+y,px+a,py+b,tones[1])
+    for radius,(x,y,a,b) in zip((nw,ne,se,sw),((nw,0,0,nw),(last-ne,0,last,ne),
+                         (last,last-se,last-se,last),(sw,last,0,last-sw))):
+        if radius:
+            p.line(px+x,py+y,px+a,py+b,tones[1])
+
+def make_map(index, region, wave=None):
     name,grass,water,dirt,path,light=region
     rng=random.Random(8431+index)
     terrain=[list("g"*W) for _ in range(H)]
@@ -418,11 +434,18 @@ def make_map(index, region):
                 terrain[y][x]="t"
             elif rng.random() < .025:
                 terrain[y][x]="r"
-    # Six buildings and ruins punctuate each road network.
-    for x,y in [(15,24),(41,30),(43,60),(99,29),(104,66),(28,74)]:
+    houses=[(site["x"],site["y"]) for site in wave["houses"]] if wave else []
+    specials=[(site["x"],site["y"]) for site in wave["specials"]] if wave else []
+    for x,y in houses:
         for yy in range(y-1,y+2):
             for xx in range(x-1,x+2):
                 terrain[yy][xx]="h"
+        for yy in range(y+2,y+5):
+            if terrain[yy][x]!="w":
+                terrain[yy][x]="p"
+    for x,y in specials:
+        if terrain[y][x] in "tr":
+            terrain[y][x]="g"
     for y in range(9,19):
         for x in range(57,72):
             terrain[y][x]="c"
@@ -439,12 +462,14 @@ def make_map(index, region):
                 reachable.add((ax,ay))
                 queue.append((ax,ay))
     assert len(reachable)>7000 and (110,65) in reachable, f"{name} roads are disconnected"
+    assert all((x,y+2) in reachable for x,y in houses), f"{name} has an unreachable house"
+    assert all(location in reachable for location in specials), f"{name} has an unreachable field encounter"
 
     p=Raster(W*TILE,H*TILE)
     p.box(0,0,p.w,p.h,grass[2])
-    for _ in range(410):
+    for _ in range(270):
         x,y=rng.randrange(p.w),rng.randrange(p.h)
-        w,h=rng.randrange(14,73),rng.randrange(8,41)
+        w,h=rng.randrange(13,63),rng.randrange(8,31)
         tone=rng.choice((grass[1],grass[2],grass[3]))
         p.poly([(x,y+h//2),(x+w//5,y+2),(x+3*w//5,y),(x+w,y+h//3),
                 (x+4*w//5,y+h),(x+w//4,y+h)],tone)
@@ -455,20 +480,17 @@ def make_map(index, region):
             px,py=x*TILE,y*TILE
             variant=(43*x+67*y+19*x*y)%23
             if kind in "wpb":
-                p.box(px,py,TILE,TILE,water[1] if kind=="w" else path)
-                edge=water[2] if kind=="w" else dirt
-                neighbor="w" if kind=="w" else "pb"
-                if x>0 and row[x-1] not in neighbor: p.box(px,py,2,TILE,edge)
-                if x+1<W and row[x+1] not in neighbor: p.box(px+TILE-2,py,2,TILE,edge)
-                if y>0 and terrain[y-1][x] not in neighbor: p.box(px,py,TILE,2,edge)
-                if y+1<H and terrain[y+1][x] not in neighbor: p.box(px,py+TILE-2,TILE,2,edge)
+                neighbor="wb" if kind=="w" else "pb"
+                edges=(y>0 and terrain[y-1][x] not in neighbor,x+1<W and row[x+1] not in neighbor,
+                       y+1<H and terrain[y+1][x] not in neighbor,x>0 and row[x-1] not in neighbor)
+                terrain_border(p,px,py,edges,(water[1],water[2]) if kind=="w" else (path,dirt))
                 if kind=="w":
-                    p.box(px+2,py+3+variant%5,3+variant%6,1,water[2])
-                    if variant<8: p.box(px+5,py+7+variant%3,3,1,water[3])
+                    if variant%3!=0: p.box(px+3,py+3+variant%5,3+variant%5,1,water[2])
+                    if variant<4: p.box(px+5,py+8,4,1,water[3])
                 elif kind=="b":
-                    for offset in (2,7):
+                    for offset in (2,6,10):
                         p.box(px,py+offset,TILE,1,dirt)
-                        p.box(px+2,py+offset+1,8,1,light)
+                        p.box(px+(x+offset)%3,py+offset+1,9,1,light)
                 elif 62<=x<=66 and 19<=y<=22:
                     p.box(px+1,py+1,TILE-2,TILE-2,STONE[1])
                     p.box(px+2,py+2,TILE-4,TILE-4,STONE[2])
@@ -490,8 +512,8 @@ def make_map(index, region):
                 scenery.append((py,px,stone if variant<4 else flower,variant%2==0))
             elif kind=="g" and variant==8 and math.sin(x*.26-y*.21)>.36:
                 scenery.append((py-2,px,flower,variant%2==0))
-    for x,y in [(15,24),(41,30),(43,60),(99,29),(104,66),(28,74)]:
-        scenery.append(((y+2)*TILE,x*TILE+6,cottage,x%2==0))
+    for x,y in houses:
+        scenery.append(((y+2)*TILE,x*TILE+6,cottage,False))
     scenery.append((19*TILE,64*TILE+6,castle,False))
     for x in (59,69):
         scenery.append((22*TILE,x*TILE+6,fountain,False))
@@ -500,6 +522,40 @@ def make_map(index, region):
     p.save(name)
     (OUT/(name+"_terrain.txt")).write_text("\n".join("".join(row) for row in terrain), encoding="ascii")
     return p
+
+def house_art():
+    room=Raster(240,160)
+    room.box(0,0,240,160,"242033")
+    room.box(12,17,216,139,"4b3643")
+    room.box(22,30,196,116,"9b684e")
+    for row in range(31,146,7):
+        room.box(23,row,194,1,"794e43")
+        for x in range(24+(row%3)*9,216,37):
+            room.box(x,row,1,6,"794e43")
+            room.box(x+2,row+2,12,1,"ad7e5b")
+    room.box(19,17,202,4,"cf9b66"); room.box(18,21,4,123,"63434a"); room.box(218,21,4,123,"63434a")
+    room.box(105,145,30,10,"d3a477"); room.box(108,147,24,6,"aa7454")
+    room.box(90,67,60,50,"674552"); room.box(93,70,54,44,"a05e61")
+    room.box(97,74,46,36,"b3756b")
+    for x in (42,168):
+        room.box(x,30,25,11,"593847"); room.box(x+1,30,23,3,"c08a58")
+        room.box(x+3,32,4,4,"f1bf82"); room.box(x+13,34,9,3,"729499")
+    room.save("house_interior")
+    for opened in (False,True):
+        chest=Raster(24,22)
+        chest.shape([(3,8),(20,8),(22,12),(22,18),(2,18),(2,12)],"a36742")
+        if opened:
+            chest.shape([(4,5),(19,5),(21,11),(20,13),(3,13),(2,10)],"714044")
+            chest.box(5,9,14,4,"2a2334")
+        else:
+            chest.shape([(4,5),(19,5),(21,10),(2,10)],"cb8a4f")
+        chest.box(5,12,14,1,"f3bd6f"); chest.box(10,10,4,5,"f6d17f")
+        chest.box(11,12,2,2,"634138")
+        chest.save("chest_open" if opened else "chest_closed")
+    marker=Raster(24,13)
+    marker.shape([(6,2),(17,2),(22,5),(22,8),(17,10),(6,10),(1,8),(1,5)],"935460")
+    marker.box(7,3,10,1,"e4a36d"); marker.box(6,8,12,1,"e4a36d")
+    marker.save("elite_marker")
 
 def arena(index):
     _,grass,water,dirt,path,light=REGIONS[index]
@@ -1002,15 +1058,79 @@ def sunthorn_slime(bramble):
 
 def copperback():
     p=Raster(31,25)
-    for x,y,tx,ty in ((7,14,1,15),(9,18,3,21),(12,19,8,23),(22,14,29,15),(21,18,27,22),(18,20,20,24)):
-        p.line(x,y,tx,ty,INK)
-        p.line(x,y-1,tx,ty-1,"ad5640")
-    p.shape([(4,15),(7,9),(12,8),(14,6),(21,7),(25,10),(27,14),(24,18),(18,20),(8,19)],"c47648")
-    p.poly([(11,10),(15,7),(21,8),(25,11),(25,15),(19,15),(18,11)],"edaa63")
-    p.line(14,8,13,13,INK); p.line(13,13,19,18,INK)
-    p.box(6,13,2,2,"ffed9e"); p.box(9,14,1,1,"ffed9e")
-    p.line(8,12,5,7,"ad5640"); p.line(5,7,1,7,INK)
-    p.line(11,11,12,6,"ad5640"); p.line(12,6,15,4,INK)
+    for x,y,toe in ((8,16,3),(12,17,8),(16,18,15),(20,17,19),(23,16,25),(26,16,28)):
+        p.shape([(x-1,y),(x+1,y),(toe+2,y+4),(toe+2,23),(toe-1,23),(toe-1,y+4)],"ad5640")
+    p.shape([(3,14),(5,9),(9,6),(17,5),(22,7),(25,11),(25,17),(21,20),(9,20),(5,18)],"c47648")
+    p.poly([(5,15),(9,17),(17,18),(23,15),(22,18),(20,19),(9,19),(5,17)],"ad5640")
+    p.box(8,8,8,2,"edaa63"); p.box(6,10,5,2,"edaa63"); p.box(13,10,4,2,"edaa63")
+    p.line(16,6,18,11,INK); p.line(18,11,21,16,INK)
+    p.shape([(21,11),(26,10),(28,12),(29,15),(26,18),(22,18),(20,15)],"ad5640")
+    p.box(23,13,2,2,"ffed9e"); p.box(27,13,1,2,"ffed9e")
+    p.line(25,11,28,7,INK); p.line(28,7,30,7,"c47648")
+    p.line(23,11,24,7,INK); p.box(24,6,2,1,"edaa63")
+    return p
+
+def mossling(body,shade,light):
+    p=Raster(27,29)
+    p.shape([(5,24),(5,15),(8,10),(12,9),(17,10),(21,14),(21,24),(18,27),(15,27),
+             (13,24),(10,24),(9,27),(5,27)],body)
+    p.shape([(7,15),(4,15),(2,20),(4,23),(7,21)],shade)
+    p.shape([(19,15),(22,15),(25,19),(23,22),(20,21)],shade)
+    p.box(8,20,11,3,shade); p.box(8,13,4,2,light)
+    p.box(9,16,2,2,INK); p.box(16,16,2,2,INK); p.box(12,20,3,1,INK)
+    p.shape([(12,10),(12,5),(17,2),(20,3),(19,7),(15,10)],light)
+    p.shape([(12,10),(12,6),(8,3),(5,3),(6,7),(10,9)],body)
+    return p
+
+def hare(body,shade,light,long_ears=True):
+    p=Raster(29,30)
+    p.shape([(4,22),(4,18),(8,15),(11,16),(13,12),(18,11),(23,14),(25,18),
+             (26,23),(24,26),(16,27),(8,26)],body)
+    rise=5 if long_ears else 8
+    for x,y in ((16,rise),(21,rise+1)):
+        p.shape([(x,15),(x,y),(x+2,y-2),(x+4,y),(x+4,15)],body)
+        p.box(x+2,y+1,1,6,shade)
+    p.shape([(2,22),(2,18),(5,16),(7,18),(7,22),(5,24)],light)
+    p.box(7,24,7,3,shade); p.box(20,24,6,3,shade)
+    p.box(18,18,2,2,INK); p.box(23,17,1,2,INK)
+    p.box(20,21,4,2,light); p.box(24,21,2,1,shade)
+    return p
+
+def bark_guard(body,shade,light,eye):
+    p=Raster(34,36)
+    for x in (10,21):
+        p.shape([(x,24),(x+4,24),(x+5,32),(x+4,34),(x-2,34),(x-2,31)],shade)
+        p.box(x,32,3,1,light)
+    p.shape([(8,13),(13,8),(22,8),(27,13),(26,26),(21,29),(12,28),(8,25)],body)
+    p.shape([(8,15),(4,14),(2,19),(2,25),(5,27),(9,23)],shade)
+    p.shape([(25,15),(29,14),(32,18),(31,25),(28,28),(25,23)],shade)
+    p.poly([(10,22),(15,24),(23,22),(24,25),(20,27),(12,26)],shade)
+    p.box(11,13,4,4,INK); p.box(18,13,4,4,INK)
+    p.box(12,14,2,2,eye); p.box(19,14,2,2,eye); p.box(15,20,5,2,shade)
+    p.shape([(10,10),(8,6),(5,5),(6,3),(11,5),(14,9)],light)
+    p.shape([(22,10),(25,4),(29,3),(29,5),(26,8),(24,11)],light)
+    return p
+
+def needle_mantis(shade,body,light):
+    p=Raster(31,29)
+    for x,toe in ((9,3),(12,8),(15,14),(19,25)):
+        p.shape([(x,16),(x+2,17),(toe+2,24),(toe+3,26),(toe,26)],shade)
+    p.shape([(4,18),(5,13),(9,11),(18,12),(22,15),(21,21),(15,24),(7,23)],body)
+    p.box(7,14,10,2,light)
+    p.shape([(18,15),(18,8),(21,4),(25,5),(28,9),(27,14),(22,17)],body)
+    p.box(22,8,2,2,INK); p.box(26,8,1,2,INK)
+    p.shape([(21,16),(23,12),(27,12),(29,14),(28,18),(25,20),(23,22)],light)
+    p.box(24,14,3,2,shade)
+    return p
+
+def spindle(body,shade,light):
+    p=Raster(32,25)
+    for x,y,toe in ((9,13,1),(9,16,4),(12,17,8),(15,18,13),(20,17,20),(23,15,25),(24,12,30)):
+        p.shape([(x,y),(toe,14),(toe,19),(toe+2,22),(toe+3,21),(toe+2,17),(x+2,y+1)],shade)
+    p.shape([(5,11),(6,6),(12,3),(19,4),(23,8),(24,14),(20,18),(9,18),(5,15)],body)
+    p.box(9,6,7,2,light); p.box(13,9,4,2,shade)
+    p.shape([(21,10),(27,10),(30,14),(28,18),(22,18),(20,15)],shade)
+    p.box(23,13,2,2,light); p.box(27,13,1,2,light)
     return p
 
 def duskwing(shadow, body, light, eye):
@@ -1261,8 +1381,19 @@ def draw_party_and_enemies():
         "glacier_bat":(duskwing("475672","74a4aa","b6d8d4","f6f0c5"),True),
         "rimeback":(recolor(copperback(),{"c47648":"53869d","edaa63":"91bcc9","ad5640":"496785"}),False),
         "crown_wisp":(wisp("714f80","a06d9b","e4b6c3","3c2f50"),True),
+        "mossling":(mossling("528b62","305f55","adbf7a"),False),
+        "thornhare":(hare("ad795b","684a49","f5c697"),False),
+        "bark_guard":(bark_guard("996547","583f43","7e9b61","fcda88"),False),
+        "needle_mantis":(needle_mantis("294f48","548f65","bdc77c"),False),
+        "spindle":(spindle("7e527d","4a3555","f0ab83"),False),
+        "cinder_bat":(duskwing("5e3a50","ad5b6a","e9957a","ffe0a2"),True),
+        "crucible":(recolor(copperback(),{"c47648":"a14b55","edaa63":"ec8e65","ad5640":"685063"}),False),
+        "cinder_hare":(hare("b45e56","633848","ffc181",False),False),
+        "elite_hare":(hare("5a8d62","3b6550","f4d18f"),False),
+        "elder_bark":(bark_guard("866847","4e3e3e","a3b66d","ffe5a8"),False),
     }
-    foe_art={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["miniBoss"],wave["boss"]]}
+    foe_art={enemy["art"] for wave in catalog["waves"]
+             for enemy in [*wave["encounters"],*(encounter["foe"] for encounter in wave["specials"]),wave["boss"]]}
     for name in sorted(foe_art):
         if name in APPROVED_SPRITES or name=="sunthorn_slime":
             continue
@@ -1298,8 +1429,10 @@ if __name__=="__main__":
         for frame in range(4 if kind=="ripple" else 2):
             ambience(kind,frame).save(f"air_{kind}_{frame}")
     touch_controls()
+    house_art()
+    waves={wave["mapArt"]:wave for wave in json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))["waves"]}
     for i,region in enumerate(REGIONS):
-        world=make_map(i,region)
+        world=make_map(i,region,waves.get(region[0]))
         arena(i)
         for terrain in ("meadow","road","grove","riverside"):
             local_arena(i,terrain)

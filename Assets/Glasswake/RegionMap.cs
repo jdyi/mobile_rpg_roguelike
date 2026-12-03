@@ -27,9 +27,15 @@ namespace Glasswake
             if (tiles.Length == 0 || Array.Exists(tiles, row => row.Length != tiles[0].Length) ||
                 Width != Texture.width || Height != Texture.height)
                 throw new InvalidOperationException("Collision grid dimensions do not match " + wave.mapArt);
-            Entry = new Vector2((wave.entryX + .5f) * TileSize, (wave.entryY + .5f) * TileSize);
+            Entry = CellCenter(wave.entryX, wave.entryY);
             if (!Fits(Entry)) throw new InvalidOperationException("The entry is blocked for " + wave.mapArt);
+            foreach (var special in wave.specials)
+                if (!Fits(special.Position)) throw new InvalidOperationException("A field encounter is blocked for " + wave.mapArt);
+            foreach (var house in wave.houses)
+                if (!Fits(house.Door)) throw new InvalidOperationException("A house entrance is blocked for " + wave.mapArt);
         }
+
+        public static Vector2 CellCenter(int x, int y) => new((x + .5f) * TileSize, (y + .5f) * TileSize);
 
         public Vector2 Move(Vector2 point, Vector2 delta)
         {

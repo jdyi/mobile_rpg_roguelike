@@ -38,13 +38,31 @@ namespace Glasswake
     }
 
     [Serializable]
+    public sealed class FieldEncounter
+    {
+        public int x, y;
+        public FoeDefinition foe;
+        public Vector2 Position => RegionMap.CellCenter(x, y);
+    }
+
+    [Serializable]
+    public sealed class HouseSite
+    {
+        public string name;
+        public int x, y;
+        public Vector2 Door => RegionMap.CellCenter(x, y + 2);
+    }
+
+    [Serializable]
     public sealed class WaveDefinition
     {
         public string region, mapArt, arenaArt;
         public string[] terrainArenas;
         public int encounterSize, entryX, entryY;
         public FoeDefinition[] encounters;
-        public FoeDefinition boss, miniBoss;
+        public FoeDefinition boss;
+        public FieldEncounter[] specials;
+        public HouseSite[] houses;
 
         public string ArenaFor(EncounterTerrain terrain) => terrainArenas != null && (int)terrain < terrainArenas.Length &&
             !string.IsNullOrEmpty(terrainArenas[(int)terrain]) ? terrainArenas[(int)terrain] : arenaArt;
@@ -91,17 +109,18 @@ namespace Glasswake
                 rewards.Any(x => x.Equipment && !string.IsNullOrEmpty(x.build) && (x.tier == 1 || FindBuild(x.build) == null)) ||
                 rewards.Any(x => x.Equipment && x.tier == 1 && x.effects?.Length > 0))
                 throw new InvalidOperationException("Each build needs two compatible pieces of specialist equipment. Common gear grants stats only.");
-            if (waves.Any(w => w == null || w.boss == null || w.boss.health <= 0 ||
-                w.miniBoss == null || w.miniBoss.health <= 0 || w.encounterSize < 1 ||
-                w.encounters == null || w.encounters.Length == 0 || w.encounters.Any(e => e == null || e.health <= 0)))
-                throw new InvalidOperationException("Every wave needs a mini-boss, a gate boss, and regular encounters.");
+            if (waves.Any(w => w == null || w.boss == null || w.boss.health <= 0 || w.encounterSize < 1 ||
+                w.encounters == null || w.encounters.Length == 0 || w.encounters.Any(e => e == null || e.health <= 0) ||
+                w.specials == null || w.specials.Any(e => e == null || e.foe == null || e.foe.health <= 0) ||
+                w.houses == null || w.houses.Any(h => h == null || string.IsNullOrWhiteSpace(h.name))))
+                throw new InvalidOperationException("Every wave needs a gate boss and valid regular encounters, field encounters, and houses.");
             foreach (var entry in all)
             {
                 if (entry.Lesson) entry.teaches.Validate(entry.id);
                 foreach (var effect in entry.effects ?? Array.Empty<GearEffectDefinition>())
                     effect.Validate(entry.id);
             }
-            foreach (var foe in waves.SelectMany(w => w.encounters.Append(w.miniBoss).Append(w.boss)))
+            foreach (var foe in waves.SelectMany(w => w.encounters.Concat(w.specials.Select(e => e.foe)).Append(w.boss)))
                 if (!string.IsNullOrEmpty(foe.specialStatus) &&
                     (!Enum.TryParse(foe.specialStatus, out CombatStatus status) || !CombatState.IsHarmful(status) || foe.statusRounds <= 0))
                     throw new InvalidOperationException("Invalid special status for " + foe.name);
@@ -177,9 +196,15 @@ namespace Glasswake
             int sizeLimit = Math.Min(FormationLimit, Active.Count * 2);
             int max = Math.Clamp(CurrentWave.encounterSize + Active.Count - 2 + Wave + pressure / 2, 1, sizeLimit);
             int count = random.Next(Math.Max(1, max - 2), max + 1);
-            var pool = CurrentWave.encounters;
+            var pool = CurrentWave.encounters.ToList();
             var foes = new FoeDefinition[count];
-            for (int i = 0; i < count; i++) foes[i] = pool[random.Next(pool.Length)];
+            for (int i = 0; i < count; i++)
+            {
+                if (pool.Count == 0) pool.AddRange(CurrentWave.encounters);
+                int choice = random.Next(pool.Count);
+                foes[i] = pool[choice];
+                pool.RemoveAt(choice);
+            }
             return foes;
         }
         public BuildStats RelicStats
@@ -359,7 +384,7 @@ namespace Glasswake
         }
 
         public static RewardDefinition[] Roll(Expedition run, System.Random random, int stage,
-            IReadOnlyCollection<RewardDefinition> previous = null)
+            IReadOnlyCollection<RewardDefinition> previous = null, bool elevated = false)
         {
             var offers = new List<RewardDefinition>(4);
             var available = run.Catalog.rewards.Where(entry => entry.tier <= TierCap(stage, run.Wave) &&
@@ -375,6 +400,19 @@ namespace Glasswake
                 {
                     offers.Add(trackedLesson);
                     continue;
+                }
+                if (i == 3 && elevated)
+                {
+                    var premium = available.Where(entry => entry.Equipment && entry.tier >= 2 &&
+                        !run.OwnedEquipment.Contains(entry) && !offers.Contains(entry)).ToArray();
+                    if (premium.Length > 0)
+                    {
+                        int best = premium.Max(x => x.tier);
+                        var selection = premium.Where(x => x.tier == best).ToArray();
+                        offers.Add(trackedGear != null && selection.Contains(trackedGear)
+                            ? trackedGear : selection[random.Next(selection.Length)]);
+                        continue;
+                    }
                 }
                 if (i == 3 && trackedGear != null && !offers.Contains(trackedGear) &&
                     !offers.Any(x => x.Equipment && x.build == run.TrackedBuild.id && !run.OwnedEquipment.Contains(x)))

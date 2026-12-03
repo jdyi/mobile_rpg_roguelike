@@ -13,7 +13,7 @@ namespace Glasswake
 {
     public sealed class GlasswakeGame : MonoBehaviour
     {
-        private enum Phase { Arrival, Field, Battle, Draft, Omen, Camp, Pack, Defeat, Victory }
+        private enum Phase { Arrival, Field, House, Battle, Draft, Omen, Camp, Pack, Defeat, Victory }
         private const float FieldScale = 3;
         private const float FieldWidth = 1280;
         private const float FieldHeight = 720;
@@ -28,8 +28,16 @@ namespace Glasswake
         private Expedition run;
         private System.Random random;
         private Phase phase;
-        private bool boss, miniBoss, midpointCleared, cameraReady, impactPresented;
+        private bool boss, chestDraft, cameraReady, impactPresented;
         private FoeDefinition approaching;
+        private FieldEncounter approachingSpecial, specialFight;
+        private readonly HashSet<FieldEncounter> clearedSpecials = new();
+        private readonly HashSet<HouseSite> openedHouses = new();
+        private readonly List<(FieldEncounter Encounter, RectTransform Marker)> fieldSpecials = new();
+        private HouseSite nearbyHouse, currentHouse;
+        private Button housePrompt;
+        private Figure roomFigure;
+        private Vector2 roomPosition;
         private int displayedSeconds, paidRefreshes, battleGold;
         private PartyBattle battle;
         private RewardDefinition[] offers;
@@ -159,8 +167,12 @@ namespace Glasswake
             region = new RegionMap(run.CurrentWave, run.Wave == 0 ? openingTexture : null);
             remaining = run.Catalog.waveSeconds;
             battleArena = null;
-            boss = miniBoss = midpointCleared = false;
+            boss = chestDraft = false;
             approaching = null;
+            approachingSpecial = specialFight = null;
+            currentHouse = nearbyHouse = null;
+            clearedSpecials.Clear();
+            openedHouses.Clear();
             position = region.Entry;
             facing = Vector2.up;
             trail.Stage(region, position, facing);
@@ -174,7 +186,7 @@ namespace Glasswake
 
         private IEnumerator WarmEncounter(WaveDefinition wave)
         {
-            var foes = wave.encounters.Append(wave.miniBoss).Append(wave.boss);
+            var foes = wave.encounters.Concat(wave.specials.Select(encounter => encounter.foe)).Append(wave.boss);
             var artwork = foes.Select(foe => foe.art)
                 .Concat(foes.Where(foe => !foe.sourcePose).Select(foe => "foe_" + foe.art))
                 .Concat(wave.terrainArenas ?? Array.Empty<string>())
@@ -207,30 +219,28 @@ namespace Glasswake
                     if (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false) CloseBattleHelp();
                     return;
                 }
-                float boundary = midpointCleared ? 0 : run.Catalog.waveSeconds / 2;
-                if (remaining <= boundary)
+                if (remaining <= 0)
                 {
-                    approaching = midpointCleared ? run.CurrentWave.boss : run.CurrentWave.miniBoss;
-                    transitionAt = Time.unscaledTime + OmenDuration;
-                    Open(Phase.Omen);
+                    BeginOmen(run.CurrentWave.boss, null);
                     return;
                 }
-                remaining = Mathf.Max(boundary, remaining - dt);
+                remaining = Mathf.Max(0, remaining - dt);
                 UpdateClock();
             }
 
             switch (phase)
             {
                 case Phase.Field: Walk(Mathf.Min(dt, 1f / 30)); break;
+                case Phase.House: WalkHouse(Mathf.Min(dt, 1f / 30)); break;
                 case Phase.Battle: UpdateBattle(); break;
                 case Phase.Omen:
                     AnimateOmen();
-                    if (Time.unscaledTime >= transitionAt) StartBattle(new[] { approaching }, true);
+                    if (Time.unscaledTime >= transitionAt) BeginBattle(new[] { approaching }, approachingSpecial == null, approachingSpecial);
                     break;
             }
         }
 
-        private void Walk(float dt)
+        private Vector2 ReadMovement()
         {
             var input = pad.Direction;
             var keyboard = Keyboard.current;
@@ -241,7 +251,12 @@ namespace Glasswake
                 input.y += (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1 : 0)
                     - (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1 : 0);
             }
-            var move = Vector2.ClampMagnitude(new Vector2(input.x, -input.y), 1);
+            return Vector2.ClampMagnitude(new Vector2(input.x, -input.y), 1);
+        }
+
+        private void Walk(float dt)
+        {
+            var move = ReadMovement();
             var previous = position;
             position = region.Move(position, move * (48 * dt));
             float traveled = Vector2.Distance(previous, position);
@@ -262,9 +277,29 @@ namespace Glasswake
             RenderField(traveled > .01f, dt);
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
             DrawStepDust();
+            if (nearbyHouse != null && (Keyboard.current?.eKey.wasPressedThisFrame ?? false))
+            {
+                EnterHouse();
+                return;
+            }
+            var special = run.CurrentWave.specials.FirstOrDefault(encounter =>
+                !clearedSpecials.Contains(encounter) && Vector2.SqrMagnitude(position - encounter.Position) <= 10 * 10);
+            if (special != null)
+            {
+                BeginOmen(special.foe, special);
+                return;
+            }
             if (distance < encounterAt || !region.CanEncounter(position)) return;
 
             StartBattle(run.RollEncounter(random, run.Pressure(remaining)), false);
+        }
+
+        private void BeginOmen(FoeDefinition foe, FieldEncounter special)
+        {
+            approaching = foe;
+            approachingSpecial = special;
+            transitionAt = Time.unscaledTime + OmenDuration;
+            Open(Phase.Omen);
         }
 
         private void ResetEncounter()
@@ -284,6 +319,7 @@ namespace Glasswake
             {
                 case Phase.Arrival: DrawArrival(); break;
                 case Phase.Field: DrawField(); break;
+                case Phase.House: DrawHouse(); break;
                 case Phase.Battle: DrawBattle(); break;
                 case Phase.Draft: DrawDraft(); break;
                 case Phase.Omen: DrawOmen(); break;
@@ -334,6 +370,15 @@ namespace Glasswake
                 dust.enabled = false;
                 stepDust[i] = (dust, Vector2.zero, -1);
             }
+            fieldSpecials.Clear();
+            foreach (var encounter in run.CurrentWave.specials.Where(encounter => !clearedSpecials.Contains(encounter)))
+            {
+                var marker = ui.RectAt(encounter.foe.name, 0, 0, 103, 104, viewport);
+                ui.Picture("elite_marker", 20, 67, 63, 32, marker);
+                ui.Picture(encounter.foe.art, 8, 12, 87, 82, marker);
+                ui.Label("!", 40, 0, 23, 22, 20, Gold, TextAnchor.MiddleCenter, true, marker);
+                fieldSpecials.Add((encounter, marker));
+            }
             fieldParty.Clear();
             foreach (var member in run.Active)
                 fieldParty.Add(DrawFigure(member, 0, 0, FieldFigureWidth, FieldFigureHeight, viewport));
@@ -351,6 +396,15 @@ namespace Glasswake
             map.color = new Color(1, 1, 1, .84f);
             mapMarker = ui.Box(0, 0, 7, 7, Gold, mini.transform).rectTransform;
             ui.Action("Party and gear", MiniMapX, 213, MiniMapWidth, 49, () => { packPage = 0; Open(Phase.Pack); });
+            DrawDirectionPad();
+            housePrompt = ui.Action("Enter house", 504, 587, 272, 52, EnterHouse, true);
+            DrawNotice(364, 654, 552);
+            RenderField(false, 0);
+            atmosphere.Draw(fieldOrigin, Time.unscaledTime);
+        }
+
+        private void DrawDirectionPad()
+        {
             var control = ui.Box(18, 460, 284, 240, Color.clear);
             control.raycastTarget = true;
             pad = control.gameObject.AddComponent<DirectionPad>();
@@ -359,9 +413,71 @@ namespace Glasswake
             ring.color = new Color(Cream.r, Cream.g, Cream.b, .43f);
             thumb.color = new Color(Cream.r, Cream.g, Cream.b, .56f);
             pad.SetGraphics(ring.rectTransform, thumb.rectTransform);
-            DrawNotice(364, 654, 552);
-            RenderField(false, 0);
-            atmosphere.Draw(fieldOrigin, Time.unscaledTime);
+        }
+
+        private void EnterHouse()
+        {
+            if (phase != Phase.Field || nearbyHouse == null) return;
+            currentHouse = nearbyHouse;
+            roomPosition = new Vector2(640, 526);
+            Open(Phase.House);
+        }
+
+        private void DrawHouse()
+        {
+            Header("SHELTER", currentHouse.name, "");
+            ui.Frame(276, 99, 728, 488, Rule, Ink);
+            ui.Picture("house_interior", 280, 103, 720, 480);
+            bool opened = openedHouses.Contains(currentHouse);
+            var chest = ui.Action("", 603, 199, 74, 64, OpenChest);
+            chest.name = "Chest";
+            chest.interactable = !opened;
+            ((Image)chest.targetGraphic).color = Color.clear;
+            ui.Picture(opened ? "chest_open" : "chest_closed", 0, 0, 74, 64, chest.transform);
+            roomFigure = DrawFigure(run.Ren, 0, 0, FieldFigureWidth, FieldFigureHeight);
+            RenderHouseLeader(Vector2.zero);
+            DrawDirectionPad();
+            ui.Action("Leave house", 951, 621, 250, 52, LeaveHouse, true);
+            ui.Label(opened ? "Empty chest" : "Tap the chest or press E beside it", 396, 621, 499, 52, 18, Cream, TextAnchor.MiddleCenter);
+            DrawNotice(365, 674, 550);
+        }
+
+        private void WalkHouse(float dt)
+        {
+            var move = ReadMovement();
+            roomPosition += move * (176 * dt);
+            roomPosition.x = Mathf.Clamp(roomPosition.x, 373, 907);
+            roomPosition.y = Mathf.Clamp(roomPosition.y, 282, 548);
+            RenderHouseLeader(move);
+            if (roomPosition.y < 320 && Mathf.Abs(roomPosition.x - 640) < 59 &&
+                (Keyboard.current?.eKey.wasPressedThisFrame ?? false)) OpenChest();
+        }
+
+        private void RenderHouseLeader(Vector2 move)
+        {
+            if (move.x != 0) roomFigure.MirrorSource = move.x > 0;
+            int frame = move.sqrMagnitude > .01f ? Mathf.FloorToInt(Time.unscaledTime * 12) % PartyFrames : 0;
+            SetAnimationPose(roomFigure, run.Ren.Character.art, MotionPose.Side, frame, roomFigure.MirrorSource);
+            roomFigure.Frame.anchoredPosition = ui.SnapToScreenPixel(new Vector2(roomPosition.x - FieldFigureWidth / 2,
+                -roomPosition.y + FieldFigureHeight));
+        }
+
+        private void OpenChest()
+        {
+            if (phase != Phase.House || !openedHouses.Add(currentHouse)) return;
+            chestDraft = true;
+            battleGold = paidRefreshes = 0;
+            report = "Pick one item from the chest.";
+            offers = RewardDraft.RollEquipment(run, random, run.Level);
+            sounds.Reward();
+            Open(Phase.Draft);
+        }
+
+        private void LeaveHouse()
+        {
+            if (phase != Phase.House) return;
+            currentHouse = null;
+            Open(Phase.Field);
         }
 
         private void GoldAmount(string amount, float x, float y, float width, Transform parent = null)
@@ -449,6 +565,13 @@ namespace Glasswake
                 view.x / region.Width, view.y / region.Height);
             mapMarker.anchoredPosition = new Vector2(position.x / region.Width * MiniMapWidth,
                 -position.y / region.Height * MiniMapHeight);
+            nearbyHouse = run.CurrentWave.houses.FirstOrDefault(site => Vector2.SqrMagnitude(position - site.Door) <= 17 * 17);
+            housePrompt.gameObject.SetActive(nearbyHouse != null);
+            foreach (var (encounter, marker) in fieldSpecials)
+            {
+                var feet = ui.SnapToScreenPixel((encounter.Position - fieldOrigin) * FieldScale);
+                marker.anchoredPosition = new Vector2(feet.x - 51, -feet.y + 86);
+            }
 
             int firstSibling = fieldParty[0].Frame.parent.childCount - fieldParty.Count;
             fieldDepth.Clear();
@@ -613,39 +736,44 @@ namespace Glasswake
             if (seconds == displayedSeconds) return;
             displayedSeconds = seconds;
             clock.text = FormatClock(seconds);
-            clock.color = remaining - (midpointCleared ? 0 : run.Catalog.waveSeconds / 2) <= 15 ? Rose : Cream;
-            if (forecast != null) forecast.text = "PAUSED  /  WIN −10S";
+            clock.color = remaining <= 15 ? Rose : Cream;
+            if (forecast != null) forecast.text = specialFight == null ? "PAUSED  /  WIN −10S" : "PAUSED";
         }
 
         private static string FormatClock(int seconds) => (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
 
-        private void StartBattle(FoeDefinition[] foes, bool isBoss)
+        private void StartBattle(FoeDefinition[] foes, bool isBoss) => BeginBattle(foes, isBoss, null);
+
+        private bool ManualEncounter => boss || specialFight != null;
+
+        private void BeginBattle(FoeDefinition[] foes, bool isBoss, FieldEncounter special)
         {
             boss = isBoss;
-            miniBoss = boss && foes[0] == run.CurrentWave.miniBoss;
-            encounterTerrain = boss && !miniBoss ? EncounterTerrain.Courtyard : region.TerrainAt(position);
+            specialFight = special;
+            encounterTerrain = boss ? EncounterTerrain.Courtyard : region.TerrainAt(position);
             battleArena = run.CurrentWave.ArenaFor(encounterTerrain);
-            if (boss) autoBattle = false;
-            int pressure = boss ? run.Pressure(miniBoss ? run.Catalog.waveSeconds / 2 : 0) : run.Pressure(remaining);
-            battle = new PartyBattle(run, random, foes, boss, pressure);
+            if (ManualEncounter) autoBattle = false;
+            int pressure = run.Pressure(boss ? 0 : remaining);
+            if (special != null) pressure = Mathf.Max(1, pressure);
+            battle = new PartyBattle(run, random, foes, ManualEncounter, pressure);
             selectedTarget = battle.Enemies.FirstOrDefault();
             nextAutoOrder = Time.unscaledTime + .3f;
             lastActor = lastTarget = null;
             actionStarted = 0;
             impactPresented = true;
             responseAt = 0;
-            report = boss ? foes[0].arrival : "Monsters block the road.";
+            report = ManualEncounter ? foes[0].arrival : "Monsters block the road.";
             Open(Phase.Battle);
         }
 
         private void DrawBattle()
         {
-            Header(boss ? (miniBoss ? "MIDPOINT MINI-BOSS" : "GATE BOSS") + "  /  LV " + battle.Enemies[0].Level
-                : "WILD ENCOUNTER  /  LV " + battle.Enemies[0].Level,
-                boss ? battle.Enemies[0].Definition.name : run.CurrentWave.region + "  ·  " + encounterTerrain, "");
+            string encounterType = boss ? "GATE BOSS" : specialFight != null ? "SPECIAL ENCOUNTER" : "WILD ENCOUNTER";
+            Header(encounterType + "  /  LV " + battle.Enemies[0].Level,
+                ManualEncounter ? battle.Enemies[0].Definition.name : run.CurrentWave.region + "  ·  " + encounterTerrain, "");
             battleHelpButton = ui.Action("Battle help", 705, 35, 142, 38, ShowBattleHelp);
             var autoButton = ui.Action("", 856, 35, 114, 38, ToggleAuto);
-            autoButton.interactable = !boss;
+            autoButton.interactable = !ManualEncounter;
             autoLabel = ui.Label("", 0, 0, 114, 38, 16, Cream, TextAnchor.MiddleCenter, true, autoButton.transform);
             roundLabel = ui.Label("", 851, 24, 220, 54, 20, Gold, TextAnchor.MiddleRight, true);
             if (!boss)
@@ -677,9 +805,9 @@ namespace Glasswake
             for (int i = 0; i < battle.Enemies.Length; i++)
             {
                 var enemy = battle.Enemies[i];
-                float size = boss ? 270 : grid ? 110 : 126;
-                float x = boss ? 228 : grid ? 85 + 145 * (i % 4) + 29 * (i / 4) : 135 + 142 * i;
-                float y = boss ? 180 : grid ? 190 + 132 * (i / 4) : 233 + 39 * (i % 2);
+                float size = ManualEncounter ? 270 : grid ? 110 : 126;
+                float x = ManualEncounter ? 228 : grid ? 85 + 145 * (i % 4) + 29 * (i / 4) : 135 + 142 * i;
+                float y = ManualEncounter ? 180 : grid ? 190 + 132 * (i / 4) : 233 + 39 * (i % 2);
                 var frame = ui.RectAt(enemy.Definition.name + " sprite", x, y, size, size);
                 DrawShadow(size, size, frame);
                 var sprite = ui.Picture(enemy.Definition.art, 0, 0, size, size, frame);
@@ -786,7 +914,7 @@ namespace Glasswake
 
         private void ToggleAuto()
         {
-            if (boss) return;
+            if (ManualEncounter) return;
             autoBattle = !autoBattle;
             nextAutoOrder = Time.unscaledTime + .18f;
             RefreshBattle();
@@ -1032,7 +1160,7 @@ namespace Glasswake
                 (run.IsSecondary(member) ? " (Secondary character)" : " (Main character)") +
                 "   /   " + battle.Focus(member) + " Focus";
             skillLabel.text = "2  Skills";
-            autoLabel.text = boss ? "Manual boss" : autoBattle ? "Auto On" : "Auto Off";
+            autoLabel.text = ManualEncounter ? "Manual" : autoBattle ? "Auto On" : "Auto Off";
             autoLabel.color = autoBattle ? Mint : Cream;
             bool planning = member != null;
             battleHelpButton.interactable = !battle.Resolving;
@@ -1102,9 +1230,9 @@ namespace Glasswake
         {
             var foes = battle.Enemies.Select(x => x.Definition).ToArray();
             bool revived = run.Active.Any(member => member.Health <= 0);
-            int levels = run.Award(foes, boss, out int xp, out battleGold);
+            int levels = run.Award(foes, ManualEncounter, out int xp, out battleGold);
             report = "+" + xp + " XP";
-            if (!boss)
+            if (!ManualEncounter)
             {
                 float cost = Mathf.Min(remaining, BattleTimeCost);
                 remaining -= cost;
@@ -1112,7 +1240,8 @@ namespace Glasswake
             }
             if (levels > 0) report += "  /  Reached level " + run.Level;
             if (revived) report += "  /  Fallen allies return at 1 HP";
-            offers = RewardDraft.Roll(run, random, run.Level);
+            if (specialFight != null) clearedSpecials.Add(specialFight);
+            offers = RewardDraft.Roll(run, random, run.Level, elevated: specialFight != null);
             paidRefreshes = 0;
             sounds.Reward();
             Open(Phase.Draft);
@@ -1120,7 +1249,7 @@ namespace Glasswake
 
         private void DrawOmen()
         {
-            var terrain = midpointCleared ? EncounterTerrain.Courtyard : region.TerrainAt(position);
+            var terrain = approachingSpecial == null ? EncounterTerrain.Courtyard : region.TerrainAt(position);
             ui.Picture(run.CurrentWave.ArenaFor(terrain), 0, 0, 1280, 720, preserveAspect: false);
             ui.Box(0, 0, 1280, 720, new Color(0, 0, 0, .48f));
             omenPortrait = ui.Picture(approaching.art, 428, 42, 424, 440).rectTransform;
@@ -1130,7 +1259,7 @@ namespace Glasswake
             ui.Box(0, 495, 1280, 225, Ink);
             ui.Box(250, 495, 780, 2, Gold);
             omenKey = ui.Picture("house_key", 477, 513, 38, 36);
-            ui.Label(midpointCleared ? "THE GATE OPENS" : "MIDPOINT AMBUSH", 527, 515, 360, 32, 16, Gold, bold: true);
+            ui.Label(approachingSpecial == null ? "THE GATE OPENS" : "SPECIAL ENCOUNTER", 527, 515, 360, 32, 16, Gold, bold: true);
             ui.Label(approaching.name, 180, 551, 920, 66, 48, Cream, TextAnchor.MiddleCenter, true);
             ui.Label(approaching.arrival, 180, 628, 920, 48, 21, Muted, TextAnchor.MiddleCenter);
             omenVeil = ui.Box(0, 0, 1280, 720, Color.black);
@@ -1148,7 +1277,8 @@ namespace Glasswake
 
         private void DrawDraft()
         {
-            Header("VICTORY   /   BATTLE SPOILS", "Choose a reward", "");
+            Header(chestDraft ? "CHEST LOOT" : specialFight != null ? "SPECIAL ENCOUNTER CLEARED" : "VICTORY",
+                "Choose a reward", "");
             GoldAmount(run.Gold.ToString(), 1120, 35, 100);
             if (battleGold > 0) GoldAmount("+" + battleGold, 33, 100, 100);
             ui.Label(report, 139, 100, 865, 38, 20, Mint);
@@ -1212,8 +1342,8 @@ namespace Glasswake
             if (phase != (shop ? Phase.Camp : Phase.Draft)) return;
             int price = RewardDraft.RefreshCost(run.Wave, paidRefreshes);
             if (run.Gold < price) return;
-            var next = shop ? RewardDraft.RollEquipment(run, random, run.Level, offers)
-                : RewardDraft.Roll(run, random, run.Level, offers);
+            var next = shop || chestDraft ? RewardDraft.RollEquipment(run, random, run.Level, offers)
+                : RewardDraft.Roll(run, random, run.Level, offers, specialFight != null);
             if (next.Length == 0) return;
             run.Gold -= price;
             paidRefreshes++;
@@ -1341,7 +1471,12 @@ namespace Glasswake
         private void FinishDraft()
         {
             if (phase != Phase.Draft) return;
-            if (boss && !miniBoss)
+            if (chestDraft)
+            {
+                chestDraft = false;
+                Open(Phase.House);
+            }
+            else if (boss)
             {
                 offers = RewardDraft.RollEquipment(run, random, run.Level);
                 paidRefreshes = 0;
@@ -1349,7 +1484,6 @@ namespace Glasswake
             }
             else
             {
-                if (miniBoss) midpointCleared = true;
                 ResetEncounter();
                 Open(Phase.Field);
             }
