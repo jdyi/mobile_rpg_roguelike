@@ -243,22 +243,23 @@ def ambience(kind, frame):
         if frame: p.box(2,2,3,1,"f3c385"); p.box(3,1,1,3,"f3c385")
     return p
 REGIONS = [
-    ("overworld", ("2e584a","42734e","648c53","81a95f","a8be70"),("364a50","345d70","4e8290","6c9da0"),"b57b54","d1a676","eed092"),
-    ("copperwood", ("583e40","715044","916044","ad794c","cf995a"),("463744","564a63","71657d","a38287"),"80654b","d09b61","e4b275"),
-    ("frostmere", ("486777","66858b","8ca7a7","acc0bc","d4d7c7"),("35455e","486981","668da2","92b9bb"),"73828a","a9ab96","d4c9a8"),
-    ("sunfall", ("583749","744356","93505c","a66064","cd7972"),("3a3049","4e3d64","775879","b37e9b"),"765850","b48365","dca785"),
+    ("overworld", ("2b574b","417955","648f5b","83a86c","bcc882"),("2a4959","3e6879","65939a","8ab4ad"),"a17b5c","c7a17a","e2be94"),
+    ("copperwood", ("543d48","755345","946449","b27954","d69e69"),("413b53","5c5169","7b6d83","a48a98"),"896950","c69a69","e0b585"),
+    ("frostmere", ("416575","648591","8eaaab","b0c5c3","d7ddd2"),("34465f","4e6f85","7299ad","a5c3c5"),"788995","a4adb0","c8c8b5"),
+    ("sunfall", ("57384c","754455","99575c","b76d68","d89176"),("3a3049","533e62","7e5d79","ab8195"),"7c5655","b5866e","d5a28b"),
 ]
 
 def masonry(p, x, y, w, h, colors):
     dark,shade,face,light=colors
     p.box(x,y,w,h,dark)
     p.box(x+1,y+1,w-2,h-2,face)
-    p.box(x+w-6,y+2,5,h-3,shade)
-    for row in range(y+7,y+h-1,7):
+    p.box(x+w-5,y+2,4,h-3,shade)
+    for course,row in enumerate(range(y+8,y+h-1,8)):
         p.box(x+1,row,w-2,1,shade)
-        for offset in range(4 if ((row-y)//7)%2 else 10,w-6,13):
-            p.box(x+offset,row-5,1,5,shade)
-            p.box(x+offset+2,row-5,min(5,w-6-offset),1,light)
+        for col,offset in enumerate(range(5 if course%2 else 12,w-5,15)):
+            p.box(x+offset,row-6,1,6,shade)
+            if (col+course)%3 != 2:
+                p.box(x+offset+2,row-5,min(5,w-5-offset),1,light)
 
 def stone_gate(p, x, y, w, h, stone):
     arch=[(x,y+h),(x,y+11),(x+7,y+4),(x+w//2,y),
@@ -271,7 +272,7 @@ def stone_gate(p, x, y, w, h, stone):
     for rib in range(x+12,x+w-10,6):
         p.box(rib,y+16,1,h-17,stone[1])
 
-STONE=("272a3e","45445e","77798e","a5a5b3")
+STONE=("273047","47536c","757f92","a8adb8")
 
 def castle_sprite(region):
     roof=region[2]
@@ -282,9 +283,13 @@ def castle_sprite(region):
     for x,y,w in ((10,52,41),(144,52,41),(62,22,68)):
         masonry(p,x,y,w,144-y,STONE)
         p.shape([(x-4,y+4),(x+5,y-8),(x+w//2,y-21),(x+w-2,y-5),(x+w+4,y+4)],roof[1])
-        p.line(x,y,x+w//2,y-19,roof[3]); p.box(x+2,y+2,w-3,2,roof[0])
-        p.box(x+w//2-2,y+16,5,13,INK)
-        p.box(x+w//2-1,y+17,2,8,"e89b69")
+        ridge=x+w//2
+        p.poly([(ridge,y-18),(ridge+2,y-9),(x+w-1,y-1),(x+w+2,y+3),(ridge,y+3)],roof[0])
+        p.line(x,y,ridge,y-19,roof[3]); p.box(x+2,y+2,w-3,2,roof[0])
+        p.box(x+6,y+5,w-13,2,STONE[3])
+        p.shape([(ridge-4,y+29),(ridge-4,y+20),(ridge,y+15),(ridge+4,y+20),(ridge+4,y+29)],STONE[1])
+        p.box(ridge-2,y+21,5,8,INK); p.box(ridge-1,y+22,2,5,"efb47b")
+        p.box(ridge-5,y+29,11,2,STONE[3])
     stone_gate(p,73,104,48,38,STONE)
     for x in (57,127):
         p.shape([(x,80),(x+9,80),(x+9,104),(x+4,110),(x,104)],roof[2])
@@ -301,9 +306,10 @@ def field_props(region):
                 (19,21),(12,20),(5,21),(2,18)],grass[1])
     tree.poly([(4,14),(8,8),(14,5),(18,8),(21,13),(19,17),(12,16),(6,17)],grass[2])
     tree.box(8,9,4,2,grass[3]); tree.box(15,12,4,2,grass[3])
+    tree.box(7,17,4,2,grass[1]); tree.box(17,16,4,2,grass[1]); tree.box(11,5,3,1,grass[4])
     flower=Raster(8,8)
     flower.box(3,3,1,4,grass[0]); flower.box(4,5,2,1,grass[1])
-    flower.box(2,2,3,2,light); flower.box(3,1,1,1,"fff0bd")
+    flower.box(2,2,3,2,"f5eece"); flower.box(3,1,1,3,light)
     stone=Raster(12,12)
     stone.shape([(1,9),(2,5),(5,3),(9,4),(11,8),(9,10),(3,10)],STONE[2])
     stone.box(4,5,4,1,STONE[3]); stone.box(3,9,6,1,STONE[1])
@@ -385,7 +391,7 @@ def make_map(index, region):
 
     p=Raster(W*TILE,H*TILE)
     p.box(0,0,p.w,p.h,grass[2])
-    for _ in range(565):
+    for _ in range(410):
         x,y=rng.randrange(p.w),rng.randrange(p.h)
         w,h=rng.randrange(14,73),rng.randrange(8,41)
         tone=rng.choice((grass[1],grass[2],grass[3]))
@@ -418,10 +424,10 @@ def make_map(index, region):
                     p.box(px+3,py+2,5,1,STONE[3])
                 elif variant<12:
                     p.box(px+3,py+4+variant%4,2+variant%5,1,light)
-            elif variant<9:
+            elif variant<7:
                 xx,yy=px+2+variant%6,py+2+variant%7
                 p.box(xx,yy,1,3,grass[0]); p.box(xx+1,yy+2,2,1,grass[1])
-                p.box(xx+2,yy+1,1,1,grass[4])
+                p.box(xx+2,yy+1,1,1,grass[3])
     scenery=[]
     for y,row in enumerate(terrain):
         for x,kind in enumerate(row):
@@ -449,14 +455,19 @@ def arena(index):
     p=Raster(320,104)
     p.box(0,0,320,104,grass[0])
     p.box(0,0,320,31,water[2])
-    p.box(0,21,320,17,water[3])
-    for x in range(8,320,58):
-        p.box(x,7+(x%3)*2,18,2,grass[4]); p.box(x+7,5+(x%3)*2,16,2,grass[4])
+    p.box(0,16,320,22,water[3])
+    for i,x in enumerate((3,39,97,146,208,266,302)):
+        y=4+(i*7)%11
+        p.box(x,y+2,22,2,light); p.box(x+5,y,12,2,light)
+        p.box(x+2,y+4,16,1,water[3])
     p.box(0,44,320,60,path)
-    for row in (55,68,83,102):
+    for course,(row,bottom,step) in enumerate(((49,57,19),(57,68,23),(68,83,29),(83,103,36))):
         p.box(0,row,320,1,dirt)
-        for x in range((row%5)*5,320,27):
-            p.box(x,row,1,7,dirt); p.box(x+3,row+2,12,1,light)
+        for col,x in enumerate(range(2+step//2*(course%2),320,step)):
+            p.box(x,row+1,1,bottom-row-1,dirt)
+            if (col+course)%3==0:
+                p.box(x+2,row+2,min(10,step//2),1,light)
+                p.box(x+4,row+3,4,1,light)
     for x,y in ((21,64),(58,91),(109,74),(244,71),(289,91)):
         p.box(x,y,5,1,grass[0]); p.box(x+1,y-2,1,2,grass[2]); p.box(x+3,y-3,1,3,grass[3])
     if index in (0,3):
@@ -465,6 +476,7 @@ def arena(index):
         for x in (19,84,223,287):
             masonry(p,x,8,14,38,wall)
             p.box(x-2,8,18,3,wall[3])
+            p.box(x-1,42,16,3,wall[3])
         for x in (48,102,200,258):
             p.shape([(x,33),(x,25),(x+4,21),(x+8,25),(x+8,33)],INK)
             p.box(x+4,25,1,6,water[3])
@@ -474,11 +486,11 @@ def arena(index):
             p.box(x,24,3,5,"ffb45e"); p.box(x+1,26,1,3,"fff1ac")
     else:
         tree=field_props(REGIONS[index])[0]
-        for x in range(-3,331,20):
-            p.poly([(x-4,38),(x+15,9+(x%7)),(x+41,37)],grass[1])
+        for x in range(-11,331,18):
+            p.poly([(x-4,38),(x+12,11+(x%7)),(x+36,37)],grass[1])
         for x in (13,40,67,95,116,202,231,263,288,316):
             stamp_at_feet(p,tree,x,48+(x%10),x%2==0)
-        p.box(0,55,320,1,grass[1])
+        p.box(0,49,320,1,grass[1])
     p.save("arena"+str(index))
 
 
