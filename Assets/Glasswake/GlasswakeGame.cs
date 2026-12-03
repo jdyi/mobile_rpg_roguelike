@@ -555,6 +555,12 @@ namespace Glasswake
                 hitArea.transition = Selectable.Transition.None;
                 hitArea.navigation = new Navigation { mode = Navigation.Mode.None };
                 hitArea.onClick.AddListener(() => ChooseTarget(enemy));
+                if (grid)
+                {
+                    ui.Box(size / 2 - 10, size - 13, 20, 18, Ink, frame);
+                    ui.Label((i + 1).ToString(), size / 2 - 10, size - 13, 20, 18, 12, Cream,
+                        TextAnchor.MiddleCenter, true, frame);
+                }
                 figures.Add(enemy, new Figure { Frame = frame, Sprite = sprite, Home = frame.anchoredPosition, Tempo = i * .37f });
             }
 
@@ -713,6 +719,8 @@ namespace Glasswake
                 285, 326, 705, 61, 19, Cream, TextAnchor.UpperLeft, parent: parent);
             ui.Label("Regen restores HP, Haste improves initiative, Resolve blocks the next ailment, and Ward absorbs damage. Pink text shows a boss's ailment and who it will target.",
                 285, 402, 705, 75, 19, Cream, TextAnchor.UpperLeft, parent: parent);
+            ui.Label("Attack saves Focus. Skills hit harder and take more Break. Guard restores Focus and can blunt a marked boss strike.",
+                285, 481, 705, 55, 19, Cream, TextAnchor.UpperLeft, parent: parent);
             ui.Action("Back to battle", 795, 547, 198, 45, CloseBattleHelp, true, parent);
         }
 
@@ -875,7 +883,8 @@ namespace Glasswake
             var member = battle.Selecting;
             EnsureTarget();
             DrawTargetMarker();
-            commandHint.text = member == null ? "Orders resolving" : member.Name + (run.IsSecondary(member) ? " (Secondary)" : " (Main)") +
+            commandHint.text = member == null ? "Orders resolving" : member.Name +
+                (run.IsSecondary(member) ? " (Secondary character)" : " (Main character)") +
                 "   /   " + battle.Focus(member) + " Focus";
             skillLabel.text = "2  Skills";
             autoLabel.text = boss ? "Manual boss" : autoBattle ? "Auto On" : "Auto Off";
@@ -895,8 +904,10 @@ namespace Glasswake
                 var label = targets[i].GetComponentInChildren<Text>();
                 bool special = battle.SpecialThisRound(enemy);
                 string name = enemy.Definition.name;
-                if (battle.Enemies.Length > 4 && name.Length > 16) name = name[..15] + "…";
-                label.text = (enemy == selectedTarget ? "▶ " : "") + name + "   " + enemy.Health + " HP" + (special && !battle.Broken(enemy) ? " !" : "");
+                bool grid = battle.Enemies.Length > 4;
+                if (grid && name.Length > 15) name = name[..14] + "…";
+                label.text = (enemy == selectedTarget ? "▶ " : "") + (grid ? (i + 1) + " " : "") + name +
+                    (grid ? "  " : "   ") + enemy.Health + " HP" + (special && !battle.Broken(enemy) ? " !" : "");
                 label.color = enemy.Health <= 0 ? Muted : enemy == selectedTarget ? Gold : special ? Rose : Cream;
                 var marked = battle.MarkedTarget(enemy);
                 string warning = special && !battle.Broken(enemy) && !string.IsNullOrEmpty(enemy.Definition.specialStatus)
