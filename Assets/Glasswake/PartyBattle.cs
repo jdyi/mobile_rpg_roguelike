@@ -30,7 +30,6 @@ namespace Glasswake
     {
         public readonly FoeDefinition Definition;
         public int Health;
-        public int Ward;
         internal readonly CombatState State;
 
         public EnemySlot(FoeDefinition definition, int extraHealth)
@@ -66,9 +65,11 @@ namespace Glasswake
         private readonly Queue<Turn> pending = new();
         private readonly Dictionary<PartyMember, int> focus = new();
         private readonly Dictionary<PartyMember, CombatState> states = new();
+        private readonly Dictionary<EnemySlot, PartyMember> markedTargets = new();
         private readonly HashSet<PartyMember> guarded = new();
         private readonly Expedition run;
         private readonly System.Random random;
+        private readonly bool boss;
         private int selecting;
 
         public readonly EnemySlot[] Enemies;
@@ -82,6 +83,7 @@ namespace Glasswake
         {
             this.run = run;
             this.random = random;
+            this.boss = boss;
             Enemies = foes.Select(x => new EnemySlot(x, boss ? (run.Active.Count - 1) * (17 + 5 * run.Wave) : 0)).ToArray();
             foreach (var member in run.Active)
             {
@@ -96,8 +98,10 @@ namespace Glasswake
         public Order? Planned(PartyMember member) => orders.Find(x => x.Member == member)?.Order;
         public bool SpecialThisRound(EnemySlot enemy) => enemy.Definition.specialEvery > 0 && Round % enemy.Definition.specialEvery == 0;
         public string StateText(PartyMember member) => states[member].Summary();
-        public string StateText(EnemySlot enemy) => enemy.State.Summary() + (enemy.Ward > 0 ? "  Ward " + enemy.Ward : "");
+        public string StateText(EnemySlot enemy) => enemy.State.Summary();
         public bool Broken(EnemySlot enemy) => enemy.State.Broken;
+        public float StabilityFraction(EnemySlot enemy) => enemy.State.Stability / (float)enemy.State.MaxStability;
+        public PartyMember MarkedTarget(EnemySlot enemy) => markedTargets.TryGetValue(enemy, out var target) && target.Health > 0 ? target : null;
 
         public bool Submit(Order order, EnemySlot target)
         {
@@ -132,6 +136,14 @@ namespace Glasswake
                 ApplyGear(member, GearTrigger.RoundStart, new GearResolution());
             }
             foreach (var enemy in Enemies) enemy.State.Expire(Round);
+            markedTargets.Clear();
+            if (boss)
+            {
+                var living = run.Active.Where(member => member.Health > 0).ToArray();
+                if (living.Length > 0)
+                    foreach (var enemy in Enemies.Where(enemy => enemy.Health > 0 && SpecialThisRound(enemy)))
+                        markedTargets.Add(enemy, living[random.Next(living.Length)]);
+            }
             selecting = 0;
             Resolving = false;
             SkipFallen();
@@ -244,7 +256,7 @@ namespace Glasswake
                     case GearEffect.Status: result.Inflict.Add(effect); break;
                     case GearEffect.SelfStatus: state.Apply(effect.Status, amount, effect.rounds, Round); break;
                     case GearEffect.Power: result.Power += amount; break;
-                    case GearEffect.Execute: if (enemy.Health * 2 <= enemy.MaxHealth) result.Power += amount; break;
+                    case GearEffect.Execute: if (enemy.Health * 2 < enemy.MaxHealth) result.Power += amount; break;
                     case GearEffect.Exploit: if (enemy.State.Broken || enemy.State.Strength(CombatStatus.Exposed) > 0) result.Power += amount; break;
                     case GearEffect.Stagger: result.Pressure += amount; break;
                     case GearEffect.Focus: focus[member] = Math.Min(3, focus[member] + amount); break;
@@ -360,11 +372,6 @@ namespace Glasswake
             ApplyGear(member, useSkill ? GearTrigger.Skill : GearTrigger.Attack, gear, enemy);
             damage += gear.Power + enemy.State.Strength(CombatStatus.Exposed);
             if (enemy.State.Broken) damage += (damage + 2) / 3;
-            if (enemy.Ward > 0)
-            {
-                damage = Mathf.Max(1, damage - enemy.Ward);
-                enemy.Ward = 0;
-            }
             damage = Math.Min(enemy.Health, enemy.State.Absorb(damage));
             enemy.Health -= damage;
             foreach (var status in gear.Inflict)
@@ -407,7 +414,7 @@ namespace Glasswake
         {
             var definition = enemy.Definition;
             var survivors = run.Active.Where(x => x.Health > 0).ToArray();
-            var member = survivors[random.Next(survivors.Length)];
+            var member = MarkedTarget(enemy) ?? survivors[random.Next(survivors.Length)];
             target = member;
             var state = states[member];
             bool special = SpecialThisRound(enemy);
@@ -419,16 +426,16 @@ namespace Glasswake
             damage = Math.Min(member.Health, state.Absorb(damage));
             member.Health -= damage;
             var gear = new GearResolution();
-            if (!blocked && damage > 0 && member.Health > 0)
+            if (damage > 0 && member.Health > 0)
             {
-                if (state.Stagger(special ? 3 : 1)) gear.Notes.Add(member.Name + " breaks!");
+                if (!blocked && state.Stagger(special ? 3 : 1)) gear.Notes.Add(member.Name + " breaks!");
                 ApplyGear(member, GearTrigger.Damaged, gear);
             }
             if (special && !blocked)
             {
                 switch (definition.specialEffect)
                 {
-                    case "Ward": enemy.Ward = 7; break;
+                    case "Ward": enemy.State.Barrier = Math.Max(enemy.State.Barrier, 7); break;
                     case "Drain": focus[member] = Mathf.Max(0, focus[member] - 1); break;
                     case "Renew": enemy.Health = Mathf.Min(enemy.MaxHealth, enemy.Health + 12); break;
                 }

@@ -21,9 +21,9 @@ The [content catalog](Assets/Resources/Glasswake/Catalog.json) defines character
 - Add normal enemies to a wave's `encounters`. `encounterSize` caps how many can appear together. Each wave has one boss, a map, a battle backdrop, and an entry tile. Bosses can trigger a special such as `Ward`, `Drain`, or `Renew` on a configured round interval.
 - Maps use 12×12-pixel tiles. The map PNG dimensions must match its `_terrain.txt` grid. `g`, `p`, and `b` represent grass, road, and a walkable bridge. Other tiles block movement. The four included maps are each 128×96 tiles, with animated accents for each region.
 
-The draft shows recruits and gear in one four-card row. Levels 1–2 guarantee two recruit picks and levels 3–5 guarantee one. Early drafts favor Common choices, and the rarity roll admits more Epic and Legendary offers at higher levels. The Waystone camp stocks gear only.
+The draft shows recruits and gear in one four-card row. Levels 1–2 guarantee two recruit picks and levels 3–5 guarantee one. Early drafts favor Common choices, and the rarity roll admits more Epic and Legendary offers at higher levels. Draft and camp cards show the selected wearer's stat changes and which item they replace. The Waystone camp stocks gear only.
 
-Break gauges show remaining stability. A broken fighter takes increased damage and loses their next turn. Guard restores stability and blocks special ailments. Boss specials telegraph their ailment in the enemy list. Open **Battle help** for the full status reference.
+Break gauges show remaining stability. A broken fighter takes increased damage and loses their next turn. Guard restores stability and blocks special ailments. The enemy list shows the target and ailment for upcoming boss specials. Open **Battle help** for the full status reference.
 
 ## Pixel art
 
