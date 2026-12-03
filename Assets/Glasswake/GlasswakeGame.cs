@@ -15,13 +15,14 @@ namespace Glasswake
     {
         private enum Phase { Arrival, Field, Battle, Draft, Omen, Camp, Pack, Defeat, Victory }
         private const float FieldScale = 3;
-        private const float FieldWidth = 920;
-        private const float FieldHeight = 596;
+        private const float FieldWidth = 1280;
+        private const float FieldHeight = 720;
         private const float FieldFigureWidth = 64;
         private const float FieldFigureHeight = 80;
         private const float WalkPixelsPerFrame = 3.5f;
         private const float OmenDuration = 4.2f;
         private const float BattleTimeCost = 10;
+        private const float MiniMapX = 1020, MiniMapY = 21, MiniMapWidth = 236, MiniMapHeight = 177;
 
         private GlasswakeView ui;
         private Expedition run;
@@ -35,6 +36,8 @@ namespace Glasswake
         private float remaining, distance, encounterAt, transitionAt, responseAt, walkDistance;
         private Vector2 position, facing;
         private RegionMap region;
+        private EncounterTerrain encounterTerrain;
+        private string battleArena;
         private FieldAtmosphere atmosphere;
         private Vector2 fieldOrigin, cameraPosition, cameraVelocity;
         private readonly PartyTrail trail = new();
@@ -93,7 +96,7 @@ namespace Glasswake
             public int Pose = -1;
         }
 
-        private string Arena => run.CurrentWave.arenaArt;
+        private string Arena => battleArena ?? run.CurrentWave.arenaArt;
 
         private void Start()
         {
@@ -151,6 +154,7 @@ namespace Glasswake
         {
             region = new RegionMap(run.CurrentWave, run.Wave == 0 ? openingTexture : null);
             remaining = run.Catalog.waveSeconds;
+            battleArena = null;
             boss = miniBoss = midpointCleared = false;
             approaching = null;
             position = region.Entry;
@@ -169,6 +173,7 @@ namespace Glasswake
             var foes = wave.encounters.Append(wave.miniBoss).Append(wave.boss);
             var artwork = foes.Select(foe => foe.art)
                 .Concat(foes.Where(foe => !foe.sourcePose).Select(foe => "foe_" + foe.art))
+                .Concat(wave.terrainArenas ?? Array.Empty<string>())
                 .Concat(new[] { wave.arenaArt, "burst_slash", "burst_claw", "burst_ward" })
                 .Concat(run.Catalog.rewards.Select(reward => reward.art));
             foreach (string id in artwork.Distinct())
@@ -192,6 +197,11 @@ namespace Glasswake
             }
             if (phase == Phase.Field)
             {
+                if (rulesOverlay != null)
+                {
+                    if (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false) CloseBattleHelp();
+                    return;
+                }
                 float boundary = midpointCleared ? 0 : run.Catalog.waveSeconds / 2;
                 if (remaining <= boundary)
                 {
@@ -305,9 +315,7 @@ namespace Glasswake
 
         private void DrawField()
         {
-            Header("GLASSWAKE   /   EXPEDITION", run.CurrentWave.region, "WAVE  " + (run.Wave + 1) + "  /  " + run.Catalog.waves.Length);
-            ui.Frame(22, 95, 928, 604, Rule, Ink);
-            var viewport = ui.RectAt("Region viewport", 26, 99, FieldWidth, FieldHeight);
+            var viewport = ui.RectAt("Region viewport", 0, 0, FieldWidth, FieldHeight);
             viewport.gameObject.AddComponent<RectMask2D>();
             mapImage = ui.RectAt("Region map", 0, 0, FieldWidth, FieldHeight, viewport).gameObject.AddComponent<RawImage>();
             mapImage.texture = region.Texture;
@@ -325,32 +333,50 @@ namespace Glasswake
             foreach (var member in run.Active)
                 fieldParty.Add(DrawFigure(member, 0, 0, FieldFigureWidth, FieldFigureHeight, viewport));
 
-            ui.Frame(964, 95, 291, 604, Rule, Panel);
-            forecast = ui.Label("", 985, 111, 248, 25, 15, Gold, bold: true);
-            clock = ui.Label("", 984, 135, 252, 57, 50, Cream, bold: true);
-            ui.Label(midpointCleared ? "Gate boss at 00:00" : "Mini-boss at " + FormatClock(Mathf.CeilToInt(run.Catalog.waveSeconds / 2)),
-                985, 187, 245, 20, 13, Muted);
+            var hud = ui.Box(22, 19, 374, 122, new Color(Ink.r, Ink.g, Ink.b, .82f)).transform;
+            ui.Label(run.CurrentWave.region, 14, 3, 345, 37, 26, Cream, bold: true, parent: hud);
+            clock = ui.Label("", 14, 40, 111, 49, 32, Cream, bold: true, parent: hud);
+            forecast = ui.Label("", 142, 44, 215, 34, 15, Gold, bold: true, parent: hud);
+            string advance = midpointCleared ? "Gate at 00:00" : "Mini-boss at " + FormatClock(Mathf.CeilToInt(run.Catalog.waveSeconds / 2));
+            ui.Label(advance, 142, 75, 216, 23, 14, Muted, parent: hud);
+            ui.Label("WAVE " + (run.Wave + 1) + "/" + run.Catalog.waves.Length + "    LV " + run.Level +
+                "    PARTY " + run.Active.Count + "/" + Expedition.PartyLimit + "    " + run.Gold + " G",
+                14, 96, 354, 23, 14, Mint, bold: true, parent: hud);
             UpdateClock();
-            ui.Frame(986, 209, 246, 132, Rule, Ink);
-            ui.Picture(run.CurrentWave.mapArt, 989, 212, 240, 126, preserveAspect: false);
-            mapMarker = ui.Box(0, 0, 7, 7, Gold).rectTransform;
-            string partySize = "PARTY " + run.Active.Count + "/" + Expedition.PartyLimit;
-            ui.Label("LV " + run.Level + "     " + partySize + "     " + run.Gold + " G",
-                985, 346, 249, 34, 16, Mint, bold: true);
-            ui.Label(run.Experience + " / " + run.NextLevel + " XP   /   Luck " + run.Luck, 985, 380, 242, 25, 15, Muted);
-            ui.Action("Party and gear", 985, 412, 249, 49, () => { packPage = 0; Open(Phase.Pack); });
-            var control = ui.Box(1039, 487, 142, 141, Tile);
+            var mini = ui.Action("", MiniMapX - 3, MiniMapY - 3, MiniMapWidth + 6, MiniMapHeight + 6, ShowFullMap);
+            ((Image)mini.targetGraphic).color = new Color(Ink.r, Ink.g, Ink.b, .72f);
+            var map = ui.Picture(run.CurrentWave.mapArt, 3, 3, MiniMapWidth, MiniMapHeight, mini.transform, false);
+            map.color = new Color(1, 1, 1, .84f);
+            mapMarker = ui.Box(0, 0, 7, 7, Gold, mini.transform).rectTransform;
+            ui.Action("Party and gear", MiniMapX, 213, MiniMapWidth, 49, () => { packPage = 0; Open(Phase.Pack); });
+            var control = ui.Box(18, 460, 284, 240, Color.clear);
             control.raycastTarget = true;
             pad = control.gameObject.AddComponent<DirectionPad>();
-            ui.Label("▲", 53, 10, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
-            ui.Label("◀", 12, 55, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
-            ui.Label("◆", 53, 55, 36, 32, 19, Muted, TextAnchor.MiddleCenter, true, pad.transform);
-            ui.Label("▶", 94, 55, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
-            ui.Label("▼", 53, 99, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
-            ui.Label("Drag pad  /  WASD or arrows", 980, 643, 260, 34, 16, Muted, TextAnchor.MiddleCenter);
+            var ring = ui.Picture("touch_ring", 0, 0, 116, 116, pad.transform);
+            var thumb = ui.Picture("touch_thumb", 0, 0, 45, 45, pad.transform);
+            ring.color = new Color(Cream.r, Cream.g, Cream.b, .43f);
+            thumb.color = new Color(Cream.r, Cream.g, Cream.b, .56f);
+            pad.SetGraphics(ring.rectTransform, thumb.rectTransform);
             DrawNotice(364, 654, 552);
             RenderField(false, 0);
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
+        }
+
+        private void ShowFullMap()
+        {
+            CloseBattleHelp();
+            var scrim = ui.Box(0, 0, FieldWidth, FieldHeight, new Color(Ink.r, Ink.g, Ink.b, .92f));
+            scrim.raycastTarget = true;
+            rulesOverlay = scrim.gameObject;
+            var parent = scrim.transform;
+            const float width = 768, height = 576, left = 256, top = 70;
+            ui.Label(run.CurrentWave.region, left, 19, width, 43, 29, Cream, bold: true, parent: parent);
+            ui.Frame(left - 4, top - 4, width + 8, height + 8, Gold, Ink, parent);
+            ui.Picture(run.CurrentWave.mapArt, left, top, width, height, parent, false);
+            var point = new Vector2(left + width * position.x / region.Width, top + height * position.y / region.Height);
+            ui.Box(point.x - 6, point.y - 6, 12, 12, Ink, parent);
+            ui.Box(point.x - 4, point.y - 4, 8, 8, Gold, parent);
+            ui.Action("Close map", 818, 656, 206, 44, CloseBattleHelp, true, parent);
         }
 
         private void DrawNotice(float x, float y, float width)
@@ -389,7 +415,8 @@ namespace Glasswake
             fieldOrigin = ui.SnapToScreenPixel(cameraPosition * FieldScale) / FieldScale;
             mapImage.uvRect = new Rect(fieldOrigin.x / region.Width, 1 - (fieldOrigin.y + view.y) / region.Height,
                 view.x / region.Width, view.y / region.Height);
-            mapMarker.anchoredPosition = new Vector2(986 + position.x / region.Width * 240, -209 - position.y / region.Height * 126);
+            mapMarker.anchoredPosition = new Vector2(position.x / region.Width * MiniMapWidth,
+                -position.y / region.Height * MiniMapHeight);
 
             int firstSibling = fieldParty[0].Frame.parent.childCount - fieldParty.Count;
             fieldDepth.Clear();
@@ -549,6 +576,8 @@ namespace Glasswake
         {
             boss = isBoss;
             miniBoss = boss && foes[0] == run.CurrentWave.miniBoss;
+            encounterTerrain = boss && !miniBoss ? EncounterTerrain.Courtyard : region.TerrainAt(position);
+            battleArena = run.CurrentWave.ArenaFor(encounterTerrain);
             if (boss) autoBattle = false;
             int pressure = boss ? run.Pressure(miniBoss ? run.Catalog.waveSeconds / 2 : 0) : run.Pressure(remaining);
             battle = new PartyBattle(run, random, foes, boss, pressure);
@@ -565,7 +594,8 @@ namespace Glasswake
         private void DrawBattle()
         {
             Header(boss ? (miniBoss ? "MIDPOINT MINI-BOSS" : "GATE BOSS") + "  /  LV " + battle.Enemies[0].Level
-                : "WILD ENCOUNTER  /  LV " + battle.Enemies[0].Level, boss ? battle.Enemies[0].Definition.name : run.CurrentWave.region, "");
+                : "WILD ENCOUNTER  /  LV " + battle.Enemies[0].Level,
+                boss ? battle.Enemies[0].Definition.name : run.CurrentWave.region + "  ·  " + encounterTerrain, "");
             battleHelpButton = ui.Action("Battle help", 705, 35, 142, 38, ShowBattleHelp);
             var autoButton = ui.Action("", 856, 35, 114, 38, ToggleAuto);
             autoButton.interactable = !boss;
@@ -1045,7 +1075,8 @@ namespace Glasswake
 
         private void DrawOmen()
         {
-            ui.Picture(Arena, 0, 0, 1280, 720, preserveAspect: false);
+            var terrain = midpointCleared ? EncounterTerrain.Courtyard : region.TerrainAt(position);
+            ui.Picture(run.CurrentWave.ArenaFor(terrain), 0, 0, 1280, 720, preserveAspect: false);
             ui.Box(0, 0, 1280, 720, new Color(0, 0, 0, .48f));
             omenPortrait = ui.Picture(approaching.art, 428, 42, 424, 440).rectTransform;
             omenPortrait.pivot = new Vector2(.5f, .5f);

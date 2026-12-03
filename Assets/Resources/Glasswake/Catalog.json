@@ -1934,7 +1934,14 @@
         "evasion": 14,
         "statusRounds": 2,
         "specialEvery": 3
-      }
+      },
+      "terrainArenas": [
+        "arena0",
+        "arena0_meadow",
+        "arena0_road",
+        "arena0_grove",
+        "arena0_riverside"
+      ]
     },
     {
       "region": "Copperwood",
@@ -2024,7 +2031,14 @@
         "evasion": 15,
         "statusRounds": 2,
         "specialEvery": 3
-      }
+      },
+      "terrainArenas": [
+        "arena1",
+        "arena1_meadow",
+        "arena1_road",
+        "arena1_grove",
+        "arena1_riverside"
+      ]
     },
     {
       "region": "Frostmere",
@@ -2114,7 +2128,14 @@
         "evasion": 16,
         "statusRounds": 2,
         "specialEvery": 3
-      }
+      },
+      "terrainArenas": [
+        "arena2",
+        "arena2_meadow",
+        "arena2_road",
+        "arena2_grove",
+        "arena2_riverside"
+      ]
     },
     {
       "region": "The Sunfall",
@@ -2205,7 +2226,14 @@
         "evasion": 17,
         "statusRounds": 2,
         "specialEvery": 3
-      }
+      },
+      "terrainArenas": [
+        "arena3",
+        "arena3_meadow",
+        "arena3_road",
+        "arena3_grove",
+        "arena3_riverside"
+      ]
     }
   ],
   "builds": [

@@ -219,20 +219,62 @@ namespace Glasswake
 
     public sealed class DirectionPad : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
     {
+        private const float Radius = 49;
+        private RectTransform ring, knob;
+        private int? pointer;
+        private Vector2 origin, center;
         public Vector2 Direction { get; private set; }
 
-        public void OnPointerDown(PointerEventData eventData) => OnDrag(eventData);
-        public void OnPointerUp(PointerEventData eventData) => Direction = Vector2.zero;
-        private void OnDisable() => Direction = Vector2.zero;
+        public void SetGraphics(RectTransform baseRing, RectTransform thumb)
+        {
+            ring = baseRing;
+            knob = thumb;
+            ResetPad();
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (pointer.HasValue || !LocalPoint(eventData, out origin)) return;
+            pointer = eventData.pointerId;
+            eventData.useDragThreshold = false;
+            var size = ((RectTransform)transform).sizeDelta;
+            center = new Vector2(Mathf.Clamp(origin.x, Radius, size.x - Radius), Mathf.Clamp(origin.y, -size.y + Radius, -Radius));
+            PlaceGraphics(Vector2.zero);
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (pointer == eventData.pointerId) ResetPad();
+        }
+
+        private void OnDisable() => ResetPad();
 
         public void OnDrag(PointerEventData eventData)
         {
-            RectTransform rect = (RectTransform)transform;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                rect, eventData.position, eventData.pressEventCamera, out Vector2 point))
-                return;
-            Vector2 offset = point - rect.rect.center;
-            Direction = offset.sqrMagnitude > 150 ? offset.normalized : Vector2.zero;
+            if (pointer != eventData.pointerId || !LocalPoint(eventData, out var point)) return;
+            var movement = Vector2.ClampMagnitude((point - origin) / Radius, 1);
+            Direction = movement.sqrMagnitude > .0196f ? movement : Vector2.zero;
+            PlaceGraphics(movement * Radius);
+        }
+
+        private bool LocalPoint(PointerEventData eventData, out Vector2 point) =>
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform,
+                eventData.position, eventData.pressEventCamera, out point);
+
+        private void ResetPad()
+        {
+            pointer = null;
+            Direction = Vector2.zero;
+            var size = ((RectTransform)transform).sizeDelta;
+            center = new Vector2(size.x * .42f, -size.y * .55f);
+            PlaceGraphics(Vector2.zero);
+        }
+
+        private void PlaceGraphics(Vector2 movement)
+        {
+            if (ring == null || knob == null) return;
+            ring.anchoredPosition = center + new Vector2(-ring.sizeDelta.x, ring.sizeDelta.y) / 2;
+            knob.anchoredPosition = center + movement + new Vector2(-knob.sizeDelta.x, knob.sizeDelta.y) / 2;
         }
     }
 }

@@ -549,6 +549,61 @@ def arena(index):
         p.box(0,49,320,1,grass[1])
     p.save("arena"+str(index))
 
+def local_arena(index, terrain):
+    region=REGIONS[index]
+    _,grass,water,dirt,path,light=region
+    p=Raster(320,104)
+    p.box(0,0,320,104,grass[2])
+    p.box(0,0,320,39,water[2])
+    p.box(0,26,320,13,water[3])
+    for x,y,w in ((8,11,18),(62,6,30),(123,14,42),(192,7,26),(253,13,41)):
+        p.box(x,y,w,2,light)
+        p.box(x+4,y-2,w-9,3,light)
+    p.poly([(-5,39),(28,29),(58,27),(90,34),(123,26),(158,28),(194,33),
+            (228,25),(258,26),(291,29),(322,37),(322,49),(0,49)],grass[1])
+    p.poly([(0,63),(42,56),(99,54),(149,62),(197,54),(232,55),(280,62),(320,56),
+            (320,77),(263,81),(211,76),(163,78),(106,76),(49,83),(0,76)],grass[3])
+    tree,_,stone,_,_=field_props(region)
+    if terrain=="grove":
+        p.box(0,30,320,19,grass[1])
+        for i,x in enumerate(range(9,330,22)):
+            stamp_at_feet(p,tree,x,47+(i*5)%12,i%2==0)
+        for x,y in ((9,75),(32,93),(269,88),(299,70)):
+            stamp_at_feet(p,tree,x,y)
+    elif terrain=="road":
+        p.poly([(102,37),(145,37),(170,51),(221,64),(320,72),(320,98),
+                (215,89),(151,69),(124,52),(107,40)],dirt)
+        p.poly([(110,38),(143,38),(166,54),(219,67),(319,76),(319,94),(216,86),
+                (154,66),(127,50)],path)
+        for x,y in ((41,64),(72,78),(199,62),(266,76),(296,96)):
+            stamp_at_feet(p,stone,x,y)
+    elif terrain=="riverside":
+        p.poly([(0,41),(58,42),(119,49),(174,44),(238,39),(319,42),(319,64),
+                (273,68),(231,65),(181,70),(126,68),(70,62),(0,69)],water[1])
+        for x,y,w in ((5,55,45),(66,57,13),(95,53,28),(142,60,46),(188,55,28),(239,50,40),(271,59,33)):
+            p.box(x,y,w,2,water[2]); p.box(x+4,y+3,max(6,w//2),1,water[3])
+        for x,y in ((5,73),(32,67),(58,68),(103,69),(161,75),(214,72),(282,72),(314,69)):
+            p.line(x,y,x-2,y-6,grass[0]); p.line(x+2,y,x+3,y-4,grass[1])
+    else:
+        for x,y in ((25,48),(88,43),(224,42),(297,48)):
+            stamp_at_feet(p,tree,x,y)
+        for x,y in ((32,69),(56,88),(144,93),(245,75),(290,89)):
+            p.box(x,y,5,1,grass[1])
+            p.box(x+1,y-2,1,2,light); p.box(x+4,y-4,1,4,light)
+    for x,y in ((24,100),(94,96),(179,85),(277,99)):
+        p.box(x,y,6,1,grass[1]); p.box(x+1,y-2,1,2,grass[0]); p.box(x+4,y-4,1,4,grass[3])
+    p.save(f"arena{index}_{terrain}")
+
+def touch_controls():
+    for name,outer,inner in (("touch_ring",29,27),("touch_thumb",27,0)):
+        sprite=Raster(60,60)
+        for y in range(sprite.h):
+            for x in range(sprite.w):
+                d=(x-29.5)**2+(y-29.5)**2
+                if inner*inner<=d<=outer*outer:
+                    sprite.box(x,y,1,1,"ffffff")
+        sprite.save(name)
+
 
 CAST = {
     # Headpiece, hair or metal, clothes, shade, highlight, signature weapon.
@@ -1154,9 +1209,12 @@ if __name__=="__main__":
     for kind in ("butterfly","leaf","snow","ember","ripple"):
         for frame in range(4 if kind=="ripple" else 2):
             ambience(kind,frame).save(f"air_{kind}_{frame}")
+    touch_controls()
     for i,region in enumerate(REGIONS):
         world=make_map(i,region)
         arena(i)
+        for terrain in ("meadow","road","grove","riverside"):
+            local_arena(i,terrain)
         if i==0:
             # The title puts the castle on the left of the menu panel.
             title=Raster(320,180)

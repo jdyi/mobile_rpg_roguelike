@@ -4,6 +4,8 @@ using UnityEngine;
 
 namespace Glasswake
 {
+    public enum EncounterTerrain { Courtyard, Meadow, Road, Grove, Riverside }
+
     public sealed class RegionMap
     {
         public const int TileSize = 12;
@@ -37,9 +39,28 @@ namespace Glasswake
             return Fits(vertical) ? vertical : point;
         }
 
-        public bool CanEncounter(Vector2 point) => Tile(point.x, point.y) is 'g' or 'p';
+        public bool CanEncounter(Vector2 point) => Tile(point.x, point.y) is 'g' or 'p' or 'b';
         public bool IsMeadow(Vector2 point) => Tile(point.x, point.y) == 'g';
         public bool IsWater(Vector2 point) => Tile(point.x, point.y) == 'w';
+
+        public EncounterTerrain TerrainAt(Vector2 point)
+        {
+            char ground = Tile(point.x, point.y);
+            if (Nearby(point, 'c', 3) > 0) return EncounterTerrain.Courtyard;
+            if (ground == 'b' || Nearby(point, 'w', 2) > 0) return EncounterTerrain.Riverside;
+            if (Nearby(point, 't', 2) >= 5) return EncounterTerrain.Grove;
+            return ground == 'p' ? EncounterTerrain.Road : EncounterTerrain.Meadow;
+        }
+
+        private int Nearby(Vector2 point, char terrain, int radius)
+        {
+            int count = 0;
+            for (int y = -radius; y <= radius; y++)
+            for (int x = -radius; x <= radius; x++)
+                if (Mathf.Abs(x) + Mathf.Abs(y) <= radius && Tile(point.x + x * TileSize, point.y + y * TileSize) == terrain)
+                    count++;
+            return count;
+        }
 
         private bool Fits(Vector2 point) =>
             Walkable(point.x - Radius, point.y - Radius) && Walkable(point.x + Radius, point.y - Radius) &&

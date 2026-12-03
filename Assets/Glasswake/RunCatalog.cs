@@ -41,9 +41,13 @@ namespace Glasswake
     public sealed class WaveDefinition
     {
         public string region, mapArt, arenaArt;
+        public string[] terrainArenas;
         public int encounterSize, entryX, entryY;
         public FoeDefinition[] encounters;
         public FoeDefinition boss, miniBoss;
+
+        public string ArenaFor(EncounterTerrain terrain) => terrainArenas != null && (int)terrain < terrainArenas.Length &&
+            !string.IsNullOrEmpty(terrainArenas[(int)terrain]) ? terrainArenas[(int)terrain] : arenaArt;
     }
 
     [Serializable]
