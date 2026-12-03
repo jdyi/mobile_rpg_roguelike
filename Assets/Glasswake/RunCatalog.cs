@@ -149,6 +149,7 @@ namespace Glasswake
             }
         }
         public int Luck => Mathf.RoundToInt((float)Active.Average(member => member.Stats(Level).luck));
+        public bool IsSecondary(PartyMember member) => member != Ren && Active.Contains(member);
 
         public Expedition(RunCatalog catalog)
         {
@@ -176,15 +177,12 @@ namespace Glasswake
                     member.Rank++;
                     return member.Name + " reached rank " + member.Rank + ".";
                 }
+                if (Active.Count >= PartyLimit) return "Choose a secondary character to replace.";
                 member = new PartyMember(reward, Level, this);
                 Members.Add(member);
-                if (Active.Count < PartyLimit)
-                {
-                    Active.Add(member);
-                    member.Health = member.MaxHealth(Level);
-                    return member.Name + " joined the party.";
-                }
-                return member.Name + " joined the reserves.";
+                Active.Add(member);
+                member.Health = member.MaxHealth(Level);
+                return member.Name + " joined as a secondary character.";
             }
 
             if (!OwnedEquipment.Add(reward))
@@ -200,22 +198,26 @@ namespace Glasswake
             return wearer.Name + " equipped " + reward.name + ".";
         }
 
+        public PartyMember ReplaceRecruit(RewardDefinition reward, PartyMember leaving)
+        {
+            if (!reward.Recruit || Find(reward) != null || !IsSecondary(leaving) || Active.Count != PartyLimit) return null;
+            var incoming = new PartyMember(reward, Level, this);
+            foreach (var lesson in leaving.Lessons) Learned.Remove(lesson);
+            int slot = Active.IndexOf(leaving);
+            Active[slot] = incoming;
+            Members[Members.IndexOf(leaving)] = incoming;
+            incoming.Health = incoming.MaxHealth(Level);
+            ClampHealth();
+            return incoming;
+        }
+
         public bool SetFormation(int position, PartyMember member)
         {
-            if (position < 1 || position > Active.Count || position >= PartyLimit || !Members.Contains(member))
+            if (position < 1 || position >= Active.Count || !IsSecondary(member))
                 return false;
             int previous = Active.IndexOf(member);
-            if (previous == 0 || previous == position) return false;
-            if (position == Active.Count)
-            {
-                if (previous >= 0) return false;
-                Active.Add(member);
-            }
-            else
-            {
-                if (previous >= 0) Active[previous] = Active[position];
-                Active[position] = member;
-            }
+            if (previous == position) return false;
+            (Active[previous], Active[position]) = (Active[position], Active[previous]);
             ClampHealth();
             return true;
         }

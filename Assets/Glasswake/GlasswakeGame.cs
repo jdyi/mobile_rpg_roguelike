@@ -320,7 +320,7 @@ namespace Glasswake
             ui.Frame(986, 209, 246, 132, Rule, Ink);
             ui.Picture(run.CurrentWave.mapArt, 989, 212, 240, 126, preserveAspect: false);
             mapMarker = ui.Box(0, 0, 7, 7, Gold).rectTransform;
-            string partySize = run.Active.Count == 1 ? "1 TRAVELLER" : run.Active.Count + " TRAVELLERS";
+            string partySize = (run.Active.Count - 1) + " SECONDARY";
             ui.Label("LV " + run.Level + "     " + partySize + "     " + run.Gold + " G",
                 985, 346, 249, 34, 16, Mint, bold: true);
             ui.Label(run.Experience + " / " + run.NextLevel + " XP   /   Luck " + run.Luck, 985, 380, 242, 25, 15, Muted);
@@ -856,7 +856,8 @@ namespace Glasswake
             var member = battle.Selecting;
             EnsureTarget();
             DrawTargetMarker();
-            commandHint.text = member == null ? "Orders resolving" : member.Name + "   /   " + battle.Focus(member) + " Focus";
+            commandHint.text = member == null ? "Orders resolving" : member.Name + (run.IsSecondary(member) ? " (Secondary)" : " (Main)") +
+                "   /   " + battle.Focus(member) + " Focus";
             skillLabel.text = "2  Skills";
             autoLabel.text = autoBattle ? "Auto On" : "Auto Off";
             autoLabel.color = autoBattle ? Mint : Cream;
@@ -1006,7 +1007,7 @@ namespace Glasswake
                 string detail = reward.Recruit ? RecruitDetail(reward) : reward.detail;
                 ui.Label(detail, x + 14, y + 282, 262, 63, 16, Cream, TextAnchor.UpperLeft);
                 var button = ui.Action(shop ? (bought ? "Owned" : "Buy  /  " + reward.price + " gold")
-                    : (reward.Recruit ? (member != null ? "Raise rank" : "Recruit") : reward.Lesson ? "Learn" : duplicate ? "Salvage" : "Take gear"),
+                    : (reward.Recruit ? (member != null ? "Raise rank" : run.Active.Count == Expedition.PartyLimit ? "Choose replacement" : "Recruit") : reward.Lesson ? "Learn" : duplicate ? "Salvage" : "Take gear"),
                     x + 13, y + 349, 264, 43, () => ChooseReward(reward, shop), !shop);
                 button.interactable = canChoose;
             }
@@ -1034,7 +1035,44 @@ namespace Glasswake
             }
 
             if (phase != Phase.Draft) return;
+            if (reward.Recruit && run.Find(reward) == null && run.Active.Count == Expedition.PartyLimit)
+            {
+                AskReplacement(reward);
+                return;
+            }
+            if (reward.Recruit && run.Find(reward) == null) autoBattle = false;
             fieldNotice = run.Apply(reward, gearRecipient);
+            FinishDraft();
+        }
+
+        private void AskReplacement(RewardDefinition reward)
+        {
+            CloseBattleHelp();
+            var scrim = ui.Box(0, 0, 1280, 720, new Color(.07f, .06f, .10f, .9f));
+            scrim.raycastTarget = true;
+            rulesOverlay = scrim.gameObject;
+            var parent = scrim.transform;
+            ui.Frame(211, 126, 858, 466, Gold, Panel, parent);
+            ui.Label("Recruit " + reward.name, 238, 145, 802, 66, 27, Cream, bold: true, parent: parent);
+            ui.Label("Replace a secondary character. Their gear stays in the pack and their lessons return to the draft.",
+                238, 216, 796, 54, 18, Muted, parent: parent);
+            for (int slot = 1; slot < run.Active.Count; slot++)
+            {
+                var leaving = run.Active[slot];
+                ui.Action("Replace " + leaving.Name + " (Rank " + leaving.Rank + ")", 244, 283 + (slot - 1) * 64, 790, 49, () =>
+                {
+                    if (run.ReplaceRecruit(reward, leaving) == null) return;
+                    if (gearRecipient == leaving) gearRecipient = run.Ren;
+                    autoBattle = false;
+                    fieldNotice = reward.name.Split(',')[0] + " joined as a secondary character.";
+                    FinishDraft();
+                }, parent: parent);
+            }
+            ui.Action("Keep current party", 766, 528, 268, 42, CloseBattleHelp, parent: parent);
+        }
+
+        private void FinishDraft()
+        {
             if (boss)
             {
                 offers = RewardDraft.RollEquipment(run, random, run.Level);
@@ -1086,9 +1124,9 @@ namespace Glasswake
                 {
                     DrawFigure(member, x + 13, y + 5, 50, 62);
                     int slot = run.Active.IndexOf(member);
-                    info = (slot == 0 ? "Leader" : slot < 0 ? "Reserve" : "Slot " + (slot + 1)) +
+                    info = (slot == 0 ? "Main character" : "Secondary " + slot) +
                         "  /  Rank " + member.Rank + "  /  " + member.Health + " HP  /  SPD " + member.Speed(run.Level);
-                    action = slot == 0 ? "Leader" : slot == formationSlot ? "In slot" : "Assign";
+                    action = slot == 0 ? "Main" : slot == formationSlot ? "In slot" : "Swap";
                     available = slot != 0 && slot != formationSlot;
                 }
                 else
