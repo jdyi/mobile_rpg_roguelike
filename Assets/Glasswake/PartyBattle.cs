@@ -126,10 +126,12 @@ namespace Glasswake
         public bool SpecialThisRound(EnemySlot enemy) => enemy.Definition.specialEvery > 0 &&
             (Round + enemy.FormationIndex) % (Enraged(enemy) ? Math.Max(2, enemy.Definition.specialEvery - 1) : enemy.Definition.specialEvery) == 0;
         public string StateText(PartyMember member) => states[member].Summary();
-        public string StateText(EnemySlot enemy) => enemy.State.Summary();
+        public string StateText(EnemySlot enemy, bool showBreak = true) => enemy.State.Summary(showBreak);
         public bool Broken(EnemySlot enemy) => enemy.State.Broken;
         public float StabilityFraction(EnemySlot enemy) => enemy.State.Stability / (float)enemy.State.MaxStability;
         public PartyMember MarkedTarget(EnemySlot enemy) => markedTargets.TryGetValue(enemy, out var target) && target.Health > 0 ? target : null;
+        public bool Threatened(PartyMember member) => Enemies.Any(enemy =>
+            enemy.Health > 0 && !Broken(enemy) && MarkedTarget(enemy) == member);
         public IEnumerable<object> UpcomingTurns()
         {
             if (Resolving)
@@ -460,7 +462,7 @@ namespace Glasswake
             foreach (var status in gear.Inflict)
                 if (enemy.Health > 0 && enemy.State.Apply(status.Status, status.amount + gear.Mastery.GetValueOrDefault(status.Status), status.rounds, Round))
                     gear.Notes.Add(status.Status + " applied.");
-            if (enemy.Health > 0 && enemy.State.Stagger((skill != null ? hits + 1 + skill.pressure : 1) + gear.Pressure))
+            if (enemy.Health > 0 && enemy.State.Stagger((skill?.BreakDamage ?? 1) + gear.Pressure))
             {
                 gear.Notes.Add(foe.name + " breaks!");
                 ApplyGear(member, GearTrigger.Break, gear);
@@ -518,8 +520,7 @@ namespace Glasswake
         {
             var target = Enemies.Where(enemy => enemy.Health > 0)
                 .OrderByDescending(enemy => enemy.State.Broken).ThenBy(enemy => enemy.Health).First();
-            bool threatened = Enemies.Any(enemy => enemy.Health > 0 && !Broken(enemy) && MarkedTarget(enemy) == member);
-            if (threatened || Focus(member) == 0 && member.Health * 3 < member.MaxHealth(run.Level))
+            if (Threatened(member) || Focus(member) == 0 && member.Health * 3 < member.MaxHealth(run.Level))
                 return (Order.Guard, null, null);
             bool needsHeal = run.Active.Any(ally => ally.Health > 0 && ally.Health * 5 < ally.MaxHealth(run.Level) * 3);
             var stats = member.Stats(run.Level);

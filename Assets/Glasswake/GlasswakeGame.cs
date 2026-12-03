@@ -66,6 +66,7 @@ namespace Glasswake
         private RectTransform mapMarker, omenPortrait;
         private DirectionPad pad;
         private Text clock, forecast, combatLog, roundLabel, commandHint, skillLabel;
+        private Text battleAdvice;
         private Image omenVeil, omenKey, impactSprite;
         private Text impactAmount, recoverAmount;
         private Button attackButton, skillButton, guardButton, backButton, battleHelpButton;
@@ -997,8 +998,7 @@ namespace Glasswake
             skillLabel = ui.Label("", 0, 0, 135, 44, 18, Cream, TextAnchor.MiddleCenter, true, skillButton.transform);
             guardButton = ui.Action("3  Guard", 1098, 595, 137, 44, () => QueueOrder(Order.Guard));
             backButton = ui.Action("Back  /  Esc", 1056, 651, 179, 36, UndoOrder);
-            if (!ManualEncounter && run.OpeningFightsLeft > 0)
-                ui.Label("Skills spend Focus.\nGuard restores it.", 819, 649, 222, 39, 14, Muted);
+            battleAdvice = ui.Label("", 819, 647, 231, 47, 14, Muted);
             RefreshBattle();
         }
 
@@ -1105,14 +1105,14 @@ namespace Glasswake
             ui.Frame(251, 99, 778, 522, Gold, Panel, parent);
             ui.Label("Battle help", 283, 119, 694, 61, 36, Cream, bold: true, parent: parent);
             ui.Label("BREAK", 285, 196, 650, 22, 16, Gold, bold: true, parent: parent);
-            ui.Label("Hits lower enemy stability. A broken enemy takes extra damage and misses its next action. Party members can Guard to block special ailments.",
+            ui.Label("Hits drain the Break meter. At zero, the enemy takes extra damage and misses its next action.",
                 285, 222, 705, 69, 19, Cream, TextAnchor.UpperLeft, parent: parent);
             ui.Label("STATUSES", 285, 301, 650, 22, 16, Gold, bold: true, parent: parent);
             ui.Label("Burn and Poison deal damage each round. Chill slows turns, Weaken cuts attack, and Exposed adds damage taken from later hits.",
                 285, 326, 705, 61, 19, Cream, TextAnchor.UpperLeft, parent: parent);
             ui.Label("Regen restores HP, Haste improves initiative, Resolve blocks the next ailment, and Ward absorbs damage. Pink text shows an enemy's special and who it will target.",
                 285, 402, 705, 75, 19, Cream, TextAnchor.UpperLeft, parent: parent);
-            ui.Label("Attack saves Focus. Skills hit harder and take more Break. Guard restores Focus and can blunt a marked boss strike.",
+            ui.Label("Attack costs no Focus. Guard restores 1 Focus, reduces incoming damage, and blocks ailments from specials.",
                 285, 481, 705, 55, 19, Cream, TextAnchor.UpperLeft, parent: parent);
             ui.Action("Back to battle", 795, 547, 198, 45, CloseBattleHelp, true, parent);
         }
@@ -1141,16 +1141,18 @@ namespace Glasswake
                 ui.Label(skill.name, 277, y + 4, 253, 29, 20, Cream, bold: true, parent: parent);
                 ui.Label(skill.ScalingText, 530, y + 4, 345, 29, 16, Mint, parent: parent);
                 ui.Label(lesson?.detail ?? RecruitDetail(member.Character), 277, y + 34, 600, 26, 14, Muted, parent: parent);
+                ui.Label("Break " + skill.BreakDamage, 881, y + 44, 116, 21, 13, Mint, TextAnchor.MiddleCenter, parent: parent);
                 if (choose)
                 {
-                    var use = ui.Action("Use", 884, y + 13, 110, 40, () =>
+                    bool affordable = battle.Focus(member) >= skill.cost;
+                    var use = ui.Action(affordable ? "Use" : "Need Focus", 879, y + 6, 122, 35, () =>
                     {
                         if (rulesOverlay != parent.gameObject || battle.Selecting != member) return;
                         EnsureTarget();
                         CloseBattleHelp();
                         Submit(Order.Skill, selectedTarget, skill);
                     }, true, parent);
-                    use.interactable = battle.Focus(member) >= skill.cost;
+                    use.interactable = affordable;
                 }
             }
             if (page > 0) ui.Action("Previous", 262, 592, 134, 44, () => ShowSkillList(member, choose, page - 1), parent: parent);
@@ -1319,6 +1321,16 @@ namespace Glasswake
             autoLabel.text = ManualEncounter ? "Manual" : autoBattle ? "Auto On" : "Auto Off";
             autoLabel.color = autoBattle ? Mint : Cream;
             bool planning = member != null;
+            battleAdvice.text = "";
+            if (planning)
+            {
+                bool threatened = battle.Threatened(member);
+                battleAdvice.text = threatened ? "A special targets this ally.\nGuard cuts its damage."
+                    : selectedTarget != null && battle.Broken(selectedTarget) ? "Broken foes take extra damage\nand miss their next action."
+                    : battle.Focus(member) == 0 ? "Guard restores 1 Focus.\nAttack costs no Focus."
+                    : !ManualEncounter && run.OpeningFightsLeft > 0 ? "Skills drain the Break meter.\nAt zero, the foe skips a turn." : "";
+                battleAdvice.color = threatened ? Rose : Muted;
+            }
             battleHelpButton.interactable = !battle.Resolving;
             attackButton.interactable = guardButton.interactable = planning;
             skillButton.interactable = planning;
@@ -1341,8 +1353,10 @@ namespace Glasswake
                 var marked = battle.MarkedTarget(enemy);
                 string warning = special && !battle.Broken(enemy)
                     ? (grid ? "Special" : enemy.Definition.special) + (marked != null ? " → " + marked.Name : "") : "";
-                targetStates[i].text = enemy.Health <= 0 ? "Defeated" : warning.Length > 0 ? warning
-                    : (battle.Enraged(enemy) ? "Enraged  /  " : "") + battle.StateText(enemy);
+                string state = battle.StateText(enemy, showBreak: warning.Length == 0);
+                targetStates[i].text = enemy.Health <= 0 ? "Defeated"
+                    : warning.Length > 0 ? warning + (state.Length > 0 ? "  /  " + state : "")
+                    : (battle.Enraged(enemy) ? "Enraged  /  " : "") + state;
                 targetStates[i].color = battle.Broken(enemy) ? Gold : special ? Rose : Muted;
                 var bar = targetBreakBars[i];
                 bar.enabled = enemy.Health > 0 && !battle.Broken(enemy);
@@ -1356,7 +1370,7 @@ namespace Glasswake
                 partyRows[i].text = (ally == member ? "> " : "  ") + ally.Name + "   " + ally.Health + "/" + ally.MaxHealth(run.Level) +
                     " HP   " + (ally.Health > 0 ? battle.Planned(ally)?.ToString() ?? "" : "Fallen");
                 partyRows[i].color = ally == member ? Gold : ally.Health > 0 ? Cream : Rose;
-                bool threatened = battle.Enemies.Any(enemy => enemy.Health > 0 && !battle.Broken(enemy) && battle.MarkedTarget(enemy) == ally);
+                bool threatened = battle.Threatened(ally);
                 partyStates[i].text = ally.Health <= 0 ? "" : threatened ? "!  Targeted by a special" : battle.StateText(ally);
                 partyStates[i].color = threatened ? Rose : Muted;
                 figures[ally].Sprite.color = ally.Health > 0 ? Color.white : Muted * .68f + new Color(0, 0, 0, .32f);
@@ -1568,7 +1582,7 @@ namespace Glasswake
                 ui.Label(comparison, x + 14, y + 219, 262, 28, 14, Muted);
                 if (duplicate && !shop) GoldAmount("+" + Mathf.Max(1, reward.price / 2), x + 14, y + 245, 120);
                 string stats = member != null ? "Rank " + member.Rank + " → " + (member.Rank + 1) + "  /  Melee & Magic +1"
-                    : duplicate || reward.Recruit || reward.Lesson ? ""
+                    : reward.Lesson ? "Break " + reward.teaches.BreakDamage : duplicate || reward.Recruit ? ""
                     : reward.Relic ? "Team  " + reward.aura.Changes() : reward.Modifiers.Changes();
                 if (stats.Length > 0) ui.Label(stats, x + 14, y + 244, 262, 35, 14, Mint);
                 string detail = reward.Recruit ? RecruitDetail(reward) : reward.detail;

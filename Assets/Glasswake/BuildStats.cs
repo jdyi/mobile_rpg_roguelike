@@ -46,6 +46,7 @@ namespace Glasswake
         public int cost, scaling, power, pressure, hits = 1, healing, strength, rounds, splash, extraTargets;
         public bool pierce, guard, spreadStatus;
         public DamageType Type => damage == "Magic" ? DamageType.Magic : DamageType.Melee;
+        public int BreakDamage => hits + 1 + pressure;
         public string ScalingText => Type + " " + scaling + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " Focus" +
             (extraTargets > 0 ? "  /  Splash +" + extraTargets : "");
 
