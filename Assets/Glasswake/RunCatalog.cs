@@ -133,6 +133,7 @@ namespace Glasswake
         public int Speed(int level) => Stats(level).speed;
         public int Accuracy(int level) => Stats(level).accuracy;
         public IEnumerable<SkillDefinition> Skills => Lessons.Select(lesson => lesson.teaches).Prepend(BaseSkill);
+        public bool CanLearn(RewardDefinition lesson) => lesson.Lesson && !Skills.Any(skill => skill.name == lesson.teaches.name);
         public DamageType AttackType => Gear.TryGetValue("Blade", out var blade) && blade.WornArt == "wand" ? DamageType.Magic : DamageType.Melee;
         public string Name => Character.name.Split(',')[0];
 
@@ -153,7 +154,6 @@ namespace Glasswake
         public readonly List<PartyMember> Members = new();
         public readonly List<PartyMember> Active = new();
         public readonly HashSet<RewardDefinition> OwnedEquipment = new();
-        public readonly HashSet<RewardDefinition> Learned = new();
         public PartyMember Ren => Active[0];
         public BuildGuide TrackedBuild { get; set; }
         public int Wave, Gold, Experience;
@@ -208,7 +208,7 @@ namespace Glasswake
             var wearer = recipient != null && Members.Contains(recipient) ? recipient : Ren;
             if (reward.Lesson)
             {
-                if (!Learned.Add(reward)) return reward.name + " is already known.";
+                if (!wearer.CanLearn(reward)) return wearer.Name + " already knows " + reward.name + ".";
                 wearer.Lessons.Add(reward);
                 return wearer.Name + " learned " + reward.teaches.name + ".";
             }
@@ -245,7 +245,6 @@ namespace Glasswake
         {
             if (!reward.Recruit || Find(reward) != null || !IsSecondary(leaving) || Active.Count != PartyLimit) return null;
             var incoming = new PartyMember(reward, Level, this);
-            foreach (var lesson in leaving.Lessons) Learned.Remove(lesson);
             int slot = Active.IndexOf(leaving);
             Active[slot] = incoming;
             Members[Members.IndexOf(leaving)] = incoming;
@@ -314,10 +313,19 @@ namespace Glasswake
 
     public static class RewardDraft
     {
-        public static RewardDefinition[] RollEquipment(Expedition run, System.Random random, int stage)
+        public static int RefreshCost(int wave, int paidRefreshes)
+        {
+            int number = wave + 1;
+            int increase = Math.Max(1, number * 2 / 5);
+            return number * 3 / 4 + (paidRefreshes + 1) * increase;
+        }
+
+        public static RewardDefinition[] RollEquipment(Expedition run, System.Random random, int stage,
+            IReadOnlyCollection<RewardDefinition> previous = null)
         {
             int cap = TierCap(stage, run.Wave);
-            var stock = run.Catalog.rewards.Where(x => x.Equipment && x.tier <= cap && !run.OwnedEquipment.Contains(x)).ToList();
+            var stock = run.Catalog.rewards.Where(x => x.Equipment && x.tier <= cap && !run.OwnedEquipment.Contains(x) &&
+                (previous == null || !previous.Contains(x))).ToList();
             var offers = new List<RewardDefinition>(4);
             if (TrackedGear(run, stock, random) is RewardDefinition tracked)
             {
@@ -337,11 +345,13 @@ namespace Glasswake
             return offers.ToArray();
         }
 
-        public static RewardDefinition[] Roll(Expedition run, System.Random random, int stage)
+        public static RewardDefinition[] Roll(Expedition run, System.Random random, int stage,
+            IReadOnlyCollection<RewardDefinition> previous = null)
         {
             var offers = new List<RewardDefinition>(4);
             var available = run.Catalog.rewards.Where(entry => entry.tier <= TierCap(stage, run.Wave) &&
-                (!entry.Lesson || !run.Learned.Contains(entry))).ToArray();
+                (!entry.Lesson || run.Active.Any(member => member.CanLearn(entry))) &&
+                (previous == null || !previous.Contains(entry))).ToArray();
             var trackedGear = TrackedGear(run, available, random);
             var trackedLesson = run.TrackedBuild?.lesson is string lessonId
                 ? Array.Find(available, entry => entry.Lesson && entry.id == lessonId) : null;

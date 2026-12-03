@@ -29,7 +29,7 @@ namespace Glasswake
         private Phase phase;
         private bool boss, miniBoss, midpointCleared, cameraReady, impactPresented;
         private FoeDefinition approaching;
-        private int displayedSeconds;
+        private int displayedSeconds, paidRefreshes;
         private PartyBattle battle;
         private RewardDefinition[] offers;
         private float remaining, distance, encounterAt, transitionAt, responseAt, walkDistance;
@@ -62,6 +62,8 @@ namespace Glasswake
         private float nextAutoOrder;
         private GameObject rulesOverlay;
         private string report, fieldNotice;
+        private GameObject noticeView;
+        private float noticeUntil;
         private EnemySlot selectedTarget;
         private object lastActor, lastTarget;
         private const float ActionSeconds = .50f;
@@ -183,6 +185,11 @@ namespace Glasswake
             ui.Resize();
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
             ui.TickTransition(dt);
+            if (noticeView != null && Time.unscaledTime >= noticeUntil)
+            {
+                noticeView.SetActive(false);
+                noticeView = null;
+            }
             if (phase == Phase.Field)
             {
                 float boundary = midpointCleared ? 0 : run.Catalog.waveSeconds / 2;
@@ -341,14 +348,19 @@ namespace Glasswake
             ui.Label("▶", 94, 55, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
             ui.Label("▼", 53, 99, 36, 32, 22, Cream, TextAnchor.MiddleCenter, true, pad.transform);
             ui.Label("Drag pad  /  WASD or arrows", 980, 643, 260, 34, 16, Muted, TextAnchor.MiddleCenter);
-            if (!string.IsNullOrEmpty(fieldNotice))
-            {
-                ui.Frame(42, 641, 576, 43, Rule, Ink);
-                ui.Label(fieldNotice, 55, 642, 550, 40, 17, Cream);
-                fieldNotice = null;
-            }
+            DrawNotice(364, 654, 552);
             RenderField(false, 0);
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
+        }
+
+        private void DrawNotice(float x, float y, float width)
+        {
+            if (string.IsNullOrEmpty(fieldNotice)) return;
+            var background = ui.Box(x, y, width, 42, new Color(Ink.r, Ink.g, Ink.b, .92f));
+            noticeView = background.gameObject;
+            ui.Label(fieldNotice, 9, 0, width - 18, 42, 17, Cream, TextAnchor.MiddleCenter, parent: background.transform);
+            noticeUntil = Time.unscaledTime + 3;
+            fieldNotice = null;
         }
 
         private void DrawStepDust()
@@ -1026,6 +1038,7 @@ namespace Glasswake
             }
             if (levels > 0) report += "  /  Reached level " + run.Level;
             offers = RewardDraft.Roll(run, random, run.Level);
+            paidRefreshes = 0;
             sounds.Reward();
             Open(Phase.Draft);
         }
@@ -1060,23 +1073,24 @@ namespace Glasswake
         private void DrawDraft()
         {
             Header("VICTORY   /   BATTLE SPOILS", "Choose one reward", run.Gold + " gold in purse");
-            ui.Label(report, 33, 108, 665, 45, 21, Mint);
-            DrawBuildButton(713, 111);
+            ui.Label(report, 33, 100, 946, 38, 20, Mint);
+            DrawBuildButton(1019, 100);
             DrawOfferRecipient();
-            DrawOffers(177, false);
+            DrawOffers(202, false);
+            DrawRefresh(false);
         }
 
         private void DrawCamp()
         {
             Header("GATE CLEARED", "Waystone camp", run.Gold + " gold in purse");
-            ui.Label("Spend gold on equipment before leaving camp.", 33, 110, 670, 46, 21, Muted);
-            DrawBuildButton(713, 111);
+            ui.Label("Spend gold on equipment before leaving camp.", 33, 100, 946, 38, 20, Muted);
+            DrawBuildButton(1019, 100);
             DrawOfferRecipient();
-            DrawOffers(166, true);
-            if (!string.IsNullOrEmpty(fieldNotice))
-                ui.Label(fieldNotice, 33, 598, 790, 63, 20, Mint);
+            DrawOffers(202, true);
+            DrawRefresh(true);
+            DrawNotice(344, 628, 491);
             string action = run.Wave + 1 == run.Catalog.waves.Length ? "Take the road home" : "Enter the next region";
-            ui.Action(action, 861, 610, 345, 65, () =>
+            ui.Action(action, 895, 624, 342, 56, () =>
             {
                 if (run.Wave + 1 == run.Catalog.waves.Length) Open(Phase.Victory);
                 else { run.Wave++; StartWave(); }
@@ -1086,12 +1100,42 @@ namespace Glasswake
         private void DrawOfferRecipient()
         {
             if (!offers.Any(reward => !reward.Recruit)) return;
-            var button = ui.Action("Reward for " + gearRecipient.Name, 943, 111, 301, 40, () =>
+            ui.Label("Recipient", 33, 148, 153, 45, 20, Cream, bold: true);
+            for (int i = 0; i < run.Active.Count; i++)
             {
-                gearRecipient = run.Active[(run.Active.IndexOf(gearRecipient) + 1) % run.Active.Count];
-                Open(phase);
-            });
-            button.interactable = run.Active.Count > 1;
+                var member = run.Active[i];
+                bool selected = gearRecipient == member;
+                var button = ui.Action("", 187 + 263 * i, 145, 250, 48, () =>
+                {
+                    if (gearRecipient == member) return;
+                    gearRecipient = member;
+                    Open(phase);
+                }, selected);
+                ui.Picture(member.Character.art, 7, 3, 48, 42, button.transform);
+                ui.Label(member.Name + (selected ? "  ✓" : ""), 56, 1, 187, 46, 19,
+                    selected ? Ink : Cream, bold: selected, parent: button.transform);
+            }
+        }
+
+        private void DrawRefresh(bool shop)
+        {
+            int price = RewardDraft.RefreshCost(run.Wave, paidRefreshes);
+            var button = ui.Action("Refresh offers  /  " + price + " gold", 33, 624, 300, 56, () => RefreshOffers(shop));
+            button.interactable = run.Gold >= price;
+        }
+
+        private void RefreshOffers(bool shop)
+        {
+            if (phase != (shop ? Phase.Camp : Phase.Draft)) return;
+            int price = RewardDraft.RefreshCost(run.Wave, paidRefreshes);
+            if (run.Gold < price) return;
+            var next = shop ? RewardDraft.RollEquipment(run, random, run.Level, offers)
+                : RewardDraft.Roll(run, random, run.Level, offers);
+            if (next.Length == 0) return;
+            run.Gold -= price;
+            paidRefreshes++;
+            offers = next;
+            Open(phase);
         }
 
         private void DrawOffers(int y, bool shop)
@@ -1106,7 +1150,8 @@ namespace Glasswake
                 var reward = offers[i];
                 bool bought = shop && run.OwnedEquipment.Contains(reward);
                 bool duplicate = reward.Equipment && run.OwnedEquipment.Contains(reward);
-                bool canChoose = !shop || (!bought && run.Gold >= reward.price);
+                bool knows = reward.Lesson && !gearRecipient.CanLearn(reward);
+                bool canChoose = !knows && (!shop || (!bought && run.Gold >= reward.price));
                 float x = 32 + 307 * i;
                 Color rarity = TierColor(reward.tier);
                 ui.Frame(x, y, 290, 405, reward.tier == 1 ? Rule : rarity, Panel);
@@ -1125,14 +1170,16 @@ namespace Glasswake
                     : equipped == null ? "Open slot" : "Replaces " + equipped.name;
                 ui.Label(comparison, x + 14, y + 219, 262, 28, 14, Muted);
                 string stats = member != null ? "Rank " + member.Rank + " → " + (member.Rank + 1) + "  /  Melee & Magic +1"
-                    : duplicate ? "Already in the pack" : reward.Lesson ? "Teaches " + gearRecipient.Name
+                    : duplicate ? "Already in the pack" : reward.Lesson ? (knows ? "Choose another recipient" : "Teaches " + gearRecipient.Name)
                     : reward.Relic ? "Party: " + (reward.aura - (equipped?.aura ?? default)).Changes()
                     : (reward.Modifiers - (equipped?.Modifiers ?? default)).Changes();
                 ui.Label(stats, x + 14, y + 244, 262, 35, 14, Mint);
                 string detail = reward.Recruit ? RecruitDetail(reward) : reward.detail;
                 ui.Label(detail, x + 14, y + 282, 262, 63, 16, Cream, TextAnchor.UpperLeft);
-                var button = ui.Action(shop ? (bought ? "Owned" : "Buy  /  " + reward.price + " gold")
-                    : (reward.Recruit ? (member != null ? "Raise rank" : run.Active.Count == Expedition.PartyLimit ? "Choose replacement" : "Recruit") : reward.Lesson ? "Learn" : duplicate ? "Salvage" : "Take gear"),
+                var button = ui.Action(shop ? (bought ? "Owned" : gearRecipient.Name + "  /  " + reward.price + " gold")
+                    : reward.Recruit ? (member != null ? "Raise rank" : run.Active.Count == Expedition.PartyLimit ? "Choose replacement" : "Recruit")
+                    : reward.Lesson ? (knows ? gearRecipient.Name + " knows this" : "Teach " + gearRecipient.Name)
+                    : duplicate ? "Salvage" : "Equip on " + gearRecipient.Name,
                     x + 13, y + 349, 264, 43, () => ChooseReward(reward, shop), !shop);
                 button.interactable = canChoose;
             }
@@ -1159,7 +1206,7 @@ namespace Glasswake
                 return;
             }
 
-            if (phase != Phase.Draft) return;
+            if (phase != Phase.Draft || reward.Lesson && !gearRecipient.CanLearn(reward)) return;
             if (reward.Recruit && run.Find(reward) == null && run.Active.Count == Expedition.PartyLimit)
             {
                 AskReplacement(reward);
@@ -1201,6 +1248,7 @@ namespace Glasswake
             if (boss && !miniBoss)
             {
                 offers = RewardDraft.RollEquipment(run, random, run.Level);
+                paidRefreshes = 0;
                 Open(Phase.Camp);
             }
             else
