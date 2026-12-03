@@ -2041,7 +2041,8 @@
         {
           "name": "Willow House",
           "x": 99,
-          "y": 29
+          "y": 29,
+          "lessons": true
         }
       ]
     },
@@ -2235,7 +2236,8 @@
         {
           "name": "Woodcutter's Cabin",
           "x": 41,
-          "y": 30
+          "y": 30,
+          "lessons": true
         },
         {
           "name": "Copperwood Lodge",
@@ -2435,7 +2437,8 @@
         {
           "name": "Glassworker's Home",
           "x": 28,
-          "y": 74
+          "y": 74,
+          "lessons": true
         },
         {
           "name": "Emberwatch House",

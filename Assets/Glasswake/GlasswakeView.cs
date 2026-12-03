@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -27,6 +28,7 @@ namespace Glasswake
         private float screenScale = 1;
         private float transitionTime, transitionDuration, transitionOpacity;
         private RectTransform page;
+        private Outline menuFocus;
 
         public GlasswakeView(Transform owner)
         {
@@ -87,14 +89,62 @@ namespace Glasswake
             transition.color = new Color(Ink.r, Ink.g, Ink.b, transitionOpacity * t * t);
         }
 
-        public void Clear()
+        public void Clear(RectTransform retained = null)
         {
+            ClearMenuFocus();
+            if (retained != null) retained.SetParent(surface, false);
             if (page != null)
             {
                 page.gameObject.SetActive(false);
                 UnityEngine.Object.Destroy(page.gameObject);
             }
             page = RectAt("Screen", 0, 0, 1280, 720, surface);
+            if (retained != null) retained.SetParent(page, false);
+        }
+
+        public void ClearMenuFocus()
+        {
+            if (menuFocus == null) return;
+            menuFocus.enabled = false;
+            UnityEngine.Object.Destroy(menuFocus);
+            menuFocus = null;
+        }
+
+        public void NavigateMenu(Transform overlay, Vector2 direction, bool submit)
+        {
+            var choices = (overlay != null ? overlay : page).GetComponentsInChildren<Button>().Where(button => button.IsInteractable()).ToArray();
+            if (choices.Length == 0) return;
+            var previous = menuFocus == null ? null : menuFocus.GetComponent<Button>();
+            if (submit && choices.Contains(previous))
+            {
+                previous.onClick.Invoke();
+                return;
+            }
+            if (direction == Vector2.zero && choices.Contains(previous)) return;
+            var next = choices[0];
+            if (choices.Contains(previous))
+            {
+                next = previous;
+                float best = float.PositiveInfinity;
+                Vector2 origin = ((RectTransform)previous.transform).TransformPoint(((RectTransform)previous.transform).rect.center);
+                foreach (var choice in choices)
+                {
+                    var rect = (RectTransform)choice.transform;
+                    Vector2 delta = (Vector2)rect.TransformPoint(rect.rect.center) - origin;
+                    float forward = Vector2.Dot(delta, direction);
+                    if (forward <= 0) continue;
+                    float sideways = Mathf.Abs(Vector2.Dot(delta, Vector2.Perpendicular(direction)));
+                    float score = forward + sideways * 2;
+                    if (score >= best) continue;
+                    best = score;
+                    next = choice;
+                }
+            }
+            if (next == previous) return;
+            ClearMenuFocus();
+            menuFocus = next.gameObject.AddComponent<Outline>();
+            menuFocus.effectColor = Cream;
+            menuFocus.effectDistance = new Vector2(3, -3);
         }
 
         public RectTransform RectAt(string name, float x, float y, float w, float h, Transform parent = null)
@@ -248,6 +298,16 @@ namespace Glasswake
         }
 
         private void OnDisable() => ResetPad();
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) ResetPad();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) ResetPad();
+        }
 
         public void OnDrag(PointerEventData eventData)
         {

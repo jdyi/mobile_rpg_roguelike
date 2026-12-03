@@ -4,9 +4,10 @@ A fantasy party roguelike for Unity 6. Open [Glasswake.unity](Assets/Scenes/Glas
 
 ## Play
 
-- Move with WASD, the arrow keys, the touch pad, or a controller. Wild encounters occur as you walk. Tap the minimap to see the entire region. Walk up into a cottage doorway to enter and down through the doorway to leave. Each cottage has a one-time chest.
+- Move with WASD, the arrow keys, the touch pad, or a controller. Wild encounters occur as you walk. Tap the minimap to see the entire region, including gear cottages, lesson cottages, and special enemies. Walk up into a cottage doorway to enter and down through the doorway to leave. Each cottage has a one-time chest.
 - Ren leads the expedition. Up to three secondary characters follow him. Recruiting at capacity lets you replace a secondary character. Move equipment between characters in **Party and gear**.
-- Choose **Attack**, a character skill, or **Guard** for every living party member. Press **1**, **2**, or **3**, or use the on-screen buttons. For a fight with multiple enemies, pick a target by number or from the enemy panel. **Esc** steps back during planning.
+- Choose **Attack**, a character skill, or **Guard** for every living party member. Press **1**, **2**, or **3**, or use the on-screen buttons. Pick a target from the enemy panel or cycle with **Tab**. **Esc** steps back during planning.
+- On a controller, use the D-pad to highlight menu choices and the bottom face button to confirm. The right face button closes an overlay or steps back during battle planning. In the field, Start opens the map and Select opens the party and gear screen.
 - The portrait strip shows initiative order. Guard resolves early, cuts damage, and restores Focus. A **!** flags an upcoming enemy special.
 - The run has three waves with three minutes of exploration each. The timer pauses during fights, and a wild victory costs 10 seconds. The gate boss appears at zero. Walk into a marked special enemy to trigger an optional fight for extra XP, gold, and better loot.
 - Keep your XP and gold whether you choose a reward or skip the draft. The Team row shows each member's level gains. Take or buy gear and skill lessons, then choose a teammate or keep them in **Party and gear** for later. Fallen party members return at 1 HP after a win. Refresh the reward cards or camp stock for an increasing gold cost.

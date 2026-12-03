@@ -228,6 +228,35 @@ namespace Glasswake
                 pending.Enqueue(turn);
         }
 
+        public bool PreviewNext(out object actor, out MotionPose pose)
+        {
+            actor = null;
+            pose = MotionPose.BattleIdle;
+            if (Won || Lost) return false;
+            foreach (var turn in pending)
+            {
+                if ((turn.Member?.Health ?? turn.Enemy.Health) <= 0) continue;
+                actor = (object)turn.Member ?? turn.Enemy;
+                if (turn.StatusTick)
+                {
+                    var state = turn.Member != null ? states[turn.Member] : turn.Enemy.State;
+                    pose = state.Strength(CombatStatus.Burn) + state.Strength(CombatStatus.Poison) > 0
+                        ? MotionPose.Hit : MotionPose.Guard;
+                }
+                else if (turn.Member != null)
+                    pose = turn.Order switch
+                    {
+                        Order.Guard => MotionPose.Guard,
+                        Order.Skill when focus[turn.Member] >= turn.Skill.cost => MotionPose.Skill,
+                        _ => MotionPose.Attack
+                    };
+                else pose = Broken(turn.Enemy) ? MotionPose.Hit
+                    : SpecialThisRound(turn.Enemy) ? MotionPose.Skill : MotionPose.Attack;
+                return true;
+            }
+            return false;
+        }
+
         public bool ResolveNext(out object actor, out object target, out string message, out BattleImpact impact)
         {
             Acting = null;

@@ -51,6 +51,7 @@ namespace Glasswake
     {
         public string name;
         public int x, y;
+        public bool lessons;
         public Vector2 Door => RegionMap.CellCenter(x, y + 2);
     }
 
