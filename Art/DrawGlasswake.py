@@ -903,7 +903,7 @@ def draw_party_and_enemies():
             sprite=outlined(reduce_colors(cutout(enemies,(columns[col],top,columns[col+1],bottom),
                                                 54 if index>=4 else 34,48 if index>=4 else 26),24))
         animated_foe(name,sprite)
-    extra={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["boss"]]}
+    extra={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["miniBoss"],wave["boss"]]}
     for name in sorted(extra.difference(ENEMY_ORDER)):
         (OUT/(name+".png")).write_bytes((SOURCE/(name+".png")).read_bytes())
     items=atlas("items")
