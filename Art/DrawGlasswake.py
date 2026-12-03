@@ -622,9 +622,9 @@ CREATURES = {
     "wispwing": ("moth","9e78be","554077","ffd383"),
     "rumble": ("stone","939ab9","4f577b","ded5c4"),
     "button": ("shroom","d26781","6e415d","ffe4b8"),
-    "tinder": ("beast","df8854","883e4a","ffc769"),
-    "rill": ("beast","63bbca","3a6589","bcf1da"),
-    "flint": ("beast","c5bda7","77718b","fff2bf"),
+    "tinder": ("lynx","df8854","883e4a","ffc769"),
+    "rill": ("fox","699ab2","3a6589","c8f1da"),
+    "flint": ("ram","c5bda7","77718b","fff2bf"),
     "sunbird": ("moth","f09c48","a54a46","fff6af"),
 }
 ITEM_ORDER=("sword","shield","circlet","wand")
@@ -831,6 +831,8 @@ def draw_creature(style, action, frame):
     side=action not in ("up","down")
     crest=17+dy if action!="fallen" else 26
     edge=8 if kind=="slime" or action=="fallen" else 7
+    if kind in ("fox","ram","lynx"):
+        return draw_quadruped(p,kind,base,shade,light,x,crest,step,action)
     if kind=="slime" and action!="fallen":
         crest=min(22,crest)
         p.shape([(x-9,31),(x-9,27),(x-7,24),(x-6,crest+4),(x-4,crest+2),
@@ -873,15 +875,91 @@ def draw_creature(style, action, frame):
                  (x+8,crest-2),(x+9,crest+2)],base)
         p.box(x-5,crest-3,3,2,light); p.box(x+2,crest-4,2,2,light)
         p.box(x-5,crest+4,10,6,light)
-    elif kind=="beast" and action!="fallen":
-        p.box(x-5,crest-2,3,3,base); p.box(x+4,crest-2,3,3,base)
-        p.box(x-5,crest-2,2,1,light)
     if not back:
         left=x-4 if side else x-3
         for eye in ((left,left+4) if side else (left,left+6)):
             p.box(eye,crest+6,1 if side else 2,1 if frame==7 else 2,INK)
         p.box(x-1 if side else x,crest+9,2,1,shade)
     return p
+
+def draw_quadruped(p, kind, base, shade, light, x, crest, step, action):
+    side=action not in ("up","down")
+    if action=="fallen":
+        p.shape([(x-10,30),(x-7,27),(x+6,28),(x+10,31),(x+7,33),(x-9,33)],base)
+        p.box(x-8,30,3,1,shade)
+        return p
+    if side:
+        tail=9 if kind=="fox" else 8
+        p.shape([(x+5,crest+10),(x+tail,crest+9),(x+tail+3,crest+4),(x+tail+4,crest+7),
+                 (x+tail+2,crest+11),(x+7,crest+13)],shade)
+        if kind=="fox":
+            p.box(x+tail+1,crest+5,2,3,light)
+        for index,foot in enumerate((-6,-2,3,7)):
+            lift=1 if ((index%2==0 and step>0) or (index%2==1 and step<0)) else 0
+            p.box(x+foot,28-lift,2,5,INK)
+            p.box(x+foot,29-lift,1,3,shade)
+    else:
+        for sign in (-1,1):
+            lift=1 if step*sign>0 else 0
+            p.box(x+sign*4-1,28-lift,3,5,INK)
+            p.box(x+sign*4,30-lift,1,2,shade)
+    p.shape([(x-7,crest+7),(x-2,crest+6),(x+6,crest+7),(x+8,crest+10),
+             (x+5,crest+13),(x-5,crest+13),(x-8,crest+11)],base)
+    p.box(x-4,crest+11,9,1,shade)
+    head=x-5 if side else x
+    ear=3 if kind=="lynx" else 1
+    p.shape([(head-5,crest+1),(head-4,crest-ear),(head-1,crest+2),(head+2,crest+2),
+             (head+4,crest-ear),(head+5,crest+1),(head+5,crest+7),(head+2,crest+10),
+             (head-3,crest+10),(head-5,crest+7)],base)
+    if kind=="ram":
+        for sign in (-1,1):
+            hx=head+sign*4
+            p.box(hx-2,crest-1,4,4,INK)
+            p.box(hx-1,crest,3,2,light)
+            p.box(hx-1,crest+2,1,1,shade)
+    elif kind=="lynx":
+        p.box(head-4,crest-3,1,2,shade); p.box(head+4,crest-3,1,2,shade)
+    if action!="up":
+        p.box(head-3,crest+5,1,2,INK); p.box(head+1,crest+5,1,2,INK)
+        p.box(head-2,crest+8,4,1,light); p.box(head-1,crest+8,1,1,INK)
+    return p
+
+def source_equipment(kind, tier, frame=0, casting=False):
+    p=Raster(ACTOR_WIDTH,ACTOR_HEIGHT)
+    edge,base,light,_,jewel=GEAR_PALETTES[tier-1]
+    # Option 1's hands sit at approximately (8,24) and (19,27) on the design grid.
+    if kind in ("sword","wand"):
+        rest={"sword":(3,29),"wand":(4,21)}[kind]
+        tips=(rest,(7,18),(2,21),(4,28)) if not casting else (rest,(5,19),(6,15),(4,22))
+        weapon(p,kind,(8,24),tips[frame],jewel)
+    elif kind=="shield":
+        p.shape([(16,22),(22,22),(23,25),(22,29),(19,31),(16,28)],base)
+        p.box(17,23,4,1,light); p.box(19,26,2,2,jewel)
+    elif kind=="circlet":
+        p.box(17,21,3,3,edge); p.box(18,22,1,1,jewel)
+    elif kind=="relic":
+        p.shape([(14,25),(17,25),(18,28),(16,29),(14,28)],base)
+        p.box(15,25,2,1,light); p.box(16,27,1,1,jewel)
+    return p
+
+def source_gear_sheets():
+    for tier in range(1,len(GEAR_PALETTES)+1):
+        for kind in ("sword","wand"):
+            sheet=Raster(ACTOR_WIDTH*4,ACTOR_HEIGHT*2)
+            for row in range(2):
+                for frame in range(4):
+                    sheet.stamp(source_equipment(kind,tier,frame,bool(row)),frame*ACTOR_WIDTH,row*ACTOR_HEIGHT)
+            sheet.save(f"source_gear_{kind}_{tier}")
+        for kind in ("shield","circlet","relic"):
+            source_equipment(kind,tier).save(f"source_gear_{kind}_{tier}")
+    glint=Raster(64,16)
+    for frame,(radius,tone) in enumerate(((2,"f3cd8d"),(5,"fff2bb"),(3,"fff2bb"),(1,"eab774"))):
+        x=frame*16+8
+        glint.line(x-radius,8,x+radius,8,tone)
+        glint.line(x,8-radius,x,8+radius,tone)
+        if frame in (1,2):
+            glint.box(x-6,4,1,1,"f3cd8d"); glint.box(x+5,12,1,1,"f3cd8d")
+    glint.save("equip_glint")
 
 def draw_sheet(draw):
     sheet=Raster(ACTOR_WIDTH*FRAME_COUNT,ACTOR_HEIGHT*len(MOTIONS))
@@ -1195,6 +1273,7 @@ def draw_party_and_enemies():
     for name in ("sword","shield","circlet","wand"):
         for tier in range(1,len(GEAR_PALETTES)+1):
             draw_sheet(lambda action,frame: draw_actor(None,action,frame,gear=(name,tier))).save(f"gear_{name}_{tier}")
+    source_gear_sheets()
     house_key().save("house_key")
     draw_dust()
     draw_target_arrow()

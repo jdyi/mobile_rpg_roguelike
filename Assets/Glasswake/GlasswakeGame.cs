@@ -67,6 +67,9 @@ namespace Glasswake
         private string report, fieldNotice;
         private GameObject noticeView;
         private float noticeUntil;
+        private (PartyMember Member, string Slot)? pendingEquip;
+        private Image equipGlint;
+        private float equipGlintAt;
         private EnemySlot selectedTarget;
         private object lastActor, lastTarget;
         private const float ActionSeconds = .50f;
@@ -126,6 +129,7 @@ namespace Glasswake
         private void BeginRun()
         {
             run = new Expedition(catalog);
+            pendingEquip = null;
             autoBattle = false;
             random = new System.Random();
             gearRecipient = run.Ren;
@@ -195,6 +199,7 @@ namespace Glasswake
                 noticeView.SetActive(false);
                 noticeView = null;
             }
+            AnimateEquipGlint();
             if (phase == Phase.Field)
             {
                 if (rulesOverlay != null)
@@ -332,6 +337,7 @@ namespace Glasswake
             fieldParty.Clear();
             foreach (var member in run.Active)
                 fieldParty.Add(DrawFigure(member, 0, 0, FieldFigureWidth, FieldFigureHeight, viewport));
+            PlayEquipGlint();
 
             var hud = ui.Box(22, 19, 374, 122, new Color(Ink.r, Ink.g, Ink.b, .82f)).transform;
             ui.Label(run.CurrentWave.region, 14, 3, 345, 37, 26, Cream, bold: true, parent: hud);
@@ -387,6 +393,30 @@ namespace Glasswake
             ui.Label(fieldNotice, 9, 0, width - 18, 42, 17, Cream, TextAnchor.MiddleCenter, parent: background.transform);
             noticeUntil = Time.unscaledTime + 3;
             fieldNotice = null;
+        }
+
+        private void PlayEquipGlint()
+        {
+            if (pendingEquip is not { } equipment) return;
+            pendingEquip = null;
+            int index = run.Active.IndexOf(equipment.Member);
+            if (index < 0) return;
+            var outfit = fieldParty[index].Outfit;
+            float x = equipment.Slot switch { "Blade" => 8, "Ward" => 19, _ => 17 };
+            float y = equipment.Slot switch { "Sigil" => 22, "Ward" => 26, _ => 24 };
+            equipGlint = ui.Picture("equip_glint", outfit.sizeDelta.x * x / 28 - 15,
+                outfit.sizeDelta.y * y / 35 - 15, 30, 30, outfit);
+            equipGlintAt = Time.unscaledTime;
+            AnimateEquipGlint();
+        }
+
+        private void AnimateEquipGlint()
+        {
+            if (equipGlint == null) return;
+            int frame = Mathf.FloorToInt((Time.unscaledTime - equipGlintAt) / .11f);
+            equipGlint.enabled = frame < 4;
+            if (frame < 4) equipGlint.sprite = ui.AtlasFrame("equip_glint", 4, 1, 0, frame);
+            else equipGlint = null;
         }
 
         private void DrawStepDust()
@@ -507,11 +537,17 @@ namespace Glasswake
             }
             foreach (var (item, layer) in figure.Gear)
             {
-                var frame = figure.SourcePose ? ui.GearFrame(item.WornArt, item.tier, MotionPose.BattleIdle, 0)
+                var frame = figure.SourcePose ? SourceGearFrame(item, pose, frameNumber)
                     : ui.GearFrame(item.WornArt, item.tier, pose, frameNumber);
                 layer.sprite = frame != null ? frame : ui.SpriteFor(item.art);
                 layer.enabled = layer.sprite != null;
-                if (frame != null) continue;
+                if (frame != null)
+                {
+                    layer.color = Color.white;
+                    layer.rectTransform.anchoredPosition = Vector2.zero;
+                    layer.rectTransform.sizeDelta = size;
+                    continue;
+                }
                 // New gear can ship with an icon while its worn pose atlas is being drawn.
                 var anchor = item.slot switch
                 {
@@ -524,6 +560,16 @@ namespace Glasswake
                 layer.rectTransform.sizeDelta = Vector2.one * size.x * .28f;
                 layer.color = TierColor(item.tier);
             }
+        }
+
+        private Sprite SourceGearFrame(RewardDefinition item, MotionPose pose, int frame)
+        {
+            string id = "source_gear_" + item.WornArt + "_" + item.tier;
+            var sprite = item.slot == "Blade"
+                ? ui.AtlasFrame(id, 4, 2, pose == MotionPose.Skill ? 1 : 0,
+                    pose is MotionPose.Attack or MotionPose.Skill ? Mathf.Min(frame, 3) : 0)
+                : ui.SpriteFor(id);
+            return sprite ?? ui.GearFrame(item.WornArt, item.tier, MotionPose.BattleIdle, 0);
         }
 
         private void PoseSourceSprite(Figure figure, string id, MotionPose pose, int frame, Vector2 size, bool mirror)
@@ -1232,7 +1278,7 @@ namespace Glasswake
             {
                 if (phase != Phase.Camp || !reward.Equipment || run.Gold < reward.price || run.OwnedEquipment.Contains(reward)) return;
                 run.Gold -= reward.price;
-                fieldNotice = run.Apply(reward, gearRecipient);
+                ApplyReward(reward);
                 Open(Phase.Camp);
                 return;
             }
@@ -1244,8 +1290,15 @@ namespace Glasswake
                 return;
             }
             if (reward.Recruit && run.Find(reward) == null) autoBattle = false;
-            fieldNotice = run.Apply(reward, gearRecipient);
+            ApplyReward(reward);
             FinishDraft();
+        }
+
+        private void ApplyReward(RewardDefinition reward)
+        {
+            if (reward.Equipment && !run.OwnedEquipment.Contains(reward))
+                pendingEquip = (gearRecipient, reward.slot);
+            fieldNotice = run.Apply(reward, gearRecipient);
         }
 
         private void AskReplacement(RewardDefinition reward)
@@ -1353,7 +1406,11 @@ namespace Glasswake
                         if (run.SetFormation(formationSlot, member) && !run.Active.Contains(gearRecipient))
                             gearRecipient = run.Ren;
                     }
-                    else run.Equip(reward, gearRecipient);
+                    else
+                    {
+                        run.Equip(reward, gearRecipient);
+                        pendingEquip = (gearRecipient, reward.slot);
+                    }
                     Open(Phase.Pack);
                 });
                 button.interactable = available;

@@ -305,7 +305,7 @@
     },
     {
       "id": "tinder",
-      "name": "Tinder, the Ember Cub",
+      "name": "Tinder, the Ember Lynx",
       "category": "Recruit",
       "family": "Glimmer",
       "art": "tinder",
@@ -319,14 +319,14 @@
       "speed": 9,
       "accuracy": 15,
       "price": 0,
-      "detail": "Cleave delivers a heavy blow and extra Break.",
+      "detail": "A sharp-eared lynx with a sweeping Cleave.",
       "stats": {
         "crit": 4
       }
     },
     {
       "id": "rill",
-      "name": "Rill, the Brook Newt",
+      "name": "Rill, the Reed Fox",
       "category": "Recruit",
       "family": "Glimmer",
       "art": "rill",
@@ -340,14 +340,14 @@
       "speed": 9,
       "accuracy": 15,
       "price": 0,
-      "detail": "Frostbite slows the foe for 2 rounds and chips extra Break.",
+      "detail": "A swift reed fox that slows foes with Frostbite.",
       "stats": {
         "magic": 4
       }
     },
     {
       "id": "flint",
-      "name": "Flint, the Marble Hatchling",
+      "name": "Flint, the Chalk Ram",
       "category": "Recruit",
       "family": "Stone",
       "art": "flint",
@@ -361,7 +361,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Pierce ignores armor and takes extra Break.",
+      "detail": "A sturdy young ram that breaks armor with Pierce.",
       "stats": {
         "crit": 5
       }
