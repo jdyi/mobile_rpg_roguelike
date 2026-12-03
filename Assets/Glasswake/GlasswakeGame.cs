@@ -85,7 +85,7 @@ namespace Glasswake
             public float FieldY;
             public MotionPose FieldFacing = MotionPose.Up;
             public float Tempo;
-            public bool FixedPose;
+            public bool FixedPose, EquippedBlade;
             public int Pose = -1;
         }
 
@@ -419,6 +419,7 @@ namespace Glasswake
                 Outfit = outfit,
                 Sprite = ui.Picture(member.Character.art, 0, 0, w, h, outfit),
                 FixedPose = member.Character.fixedPose,
+                EquippedBlade = member.Gear.ContainsKey("Blade"),
                 Gear = member.Gear.Values.OrderBy(x => x.slot == "Ward" ? 0 : x.slot == "Blade" ? 1 : 2)
                     .Select(x => (x, ui.Picture(x.art, 0, 0, w, h, outfit))).ToArray(),
                 Home = frame.anchoredPosition
@@ -432,7 +433,8 @@ namespace Glasswake
             int frameIndex = (int)pose * PartyFrames * 2 + frameNumber * 2 + (mirror ? 1 : 0);
             if (figure.Pose == frameIndex) return;
             figure.Pose = frameIndex;
-            var motion = ui.MotionFrame(id, pose, frameNumber);
+            var motion = figure.EquippedBlade ? ui.MotionFrame(id + "_unarmed", pose, frameNumber) : null;
+            motion ??= ui.MotionFrame(id, pose, frameNumber);
             var size = figure.Outfit.sizeDelta;
             bool stepping = frameNumber % 2 == 1;
             int direction = Mathf.Min((int)pose, 2);

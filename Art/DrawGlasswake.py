@@ -1,4 +1,4 @@
-"""Draw Glasswake tiles and combine original illustrations with hand-authored pixel art."""
+"""Draw Glasswake's maps, sprites, and animation atlases at native pixel scale."""
 from pathlib import Path
 from collections import deque
 from functools import lru_cache
@@ -58,6 +58,12 @@ class Raster:
         self.poly(points,tone)
         for (x,y),(a,b) in zip(points,points[1:]+points[:1]):
             self.line(x,y,a,b,INK)
+
+    def pattern(self, x, y, rows, palette):
+        for row, pixels in enumerate(rows):
+            for column, mark in enumerate(pixels):
+                if mark != ".":
+                    self.box(x+column,y+row,1,1,palette[mark])
 
     def stamp(self, picture, x, y, mirror=False):
         for row in range(picture.h):
@@ -498,6 +504,42 @@ FRAME_COUNT=8
 ACTOR_WIDTH, ACTOR_HEIGHT=28,35
 SKIN, SKIN_SHADE, BOOT = "f3b986","bc795f","553748"
 
+REN_COLORS = {
+    "I":"181b2f", "h":"232941", "b":"2e468a", "c":"356198",
+    "a":"76bfdc", "s":"fac08a", "d":"d69371", "t":"65423b", "r":"9b644c",
+}
+# Option 1. The battle face is offset left. The other facings share its hair and height.
+REN_PROFILE = (
+    ".........III...",
+    ".....II..IhI...",
+    "....IhhIIhhI...",
+    "...IhhhhhhhhI..",
+    ".IIbbbbbbhhhhI.",
+    ".IhhhhhhhhhhhhI",
+    "IhIIIIIIhhhhhhI",
+    "IhIsssssshhhhhI",
+    ".IIsIssIshhhhhI",
+    ".IIsIssIshhhhI.",
+    "..IssssddhhhhI.",
+    "...IssddhhhhI..",
+    "....IIIIIIII...",
+)
+REN_FRONT = (
+    ".........III...",
+    ".....II..IhI...",
+    "....IhhIIhhI...",
+    "...IhhhhhhhhI..",
+    ".IIbbbbbbhhhhI.",
+    ".IhhhhhhhhhhhI.",
+    ".IhIIIIIIIhhhI.",
+    "..IssssssssI...",
+    "..IsIssssIsI...",
+    "..IsIssssIsI...",
+    "..IdsssdssdI...",
+    "...IssddssI....",
+    "....IIIIII.....",
+)
+
 def pose_layout(action, frame):
     step=(0,2,3,1,0,-2,-3,-1)[frame] if action in MOTIONS[:3] else 0
     if action in MOTIONS[:3]:
@@ -537,7 +579,67 @@ def weapon(p, kind, hand, tip, accent):
         if kind=="sword":
             p.box(x-2,y-1,5,1,accent)
 
-def draw_actor(style, action, frame, gear=None):
+def draw_ren(p, x, y, step, action, frame, palm, tip, signature):
+    edge,hair,indigo,blue,light,skin,cheek,boot,toe=(REN_COLORS[key] for key in "Ihbcasdtr")
+    back=action=="up"
+    side=action not in ("up","down")
+    if action=="fallen":
+        resting=draw_actor(CAST["wayfarer"],"idle",0,signature=signature)
+        for sy in range(5,33):
+            for sx in range(3,24):
+                pixel=resting.sample(sx,sy)
+                if pixel[3]:
+                    p.pixel(2+(32-sy)*23//28,9+sx,pixel)
+        return p
+
+    for direction in (-1,1):
+        lift=min(2,max(0,-step*direction))
+        foot=x+direction*(max(2,3+step) if side else 3)
+        p.box(foot-2,26-lift,4,5,hair)
+        p.box(foot-3,30-lift,5,3,edge)
+        p.box(foot-2,30-lift,3,2,boot)
+        p.box(foot-2,30-lift,2,1,toe)
+
+    # Cape behind the torso leaves both hands and the boot silhouette readable.
+    cape=2 if side else 0
+    if action in ("attack","skill") and frame in (1,2):
+        cape+=1
+    p.poly([(x-5,19+y),(x+4,18+y),(x+6+cape,24+y),(x+6+cape,29+y),
+            (x+3,29+y),(x-5,25+y)],edge)
+    p.poly([(x-3,20+y),(x+4,20+y),(x+5+cape,25+y),(x+5+cape,28+y),
+            (x+3,28+y),(x-2,24+y)],hair)
+    p.box(x+4+cape,26+y,1,2,blue)
+    p.poly([(x-5,19+y),(x+3,18+y),(x+5,20+y),(x+5,26+y),(x+3,28+y),
+            (x-4,28+y),(x-5,25+y)],edge)
+    p.box(x-4,20+y,8,5,indigo)
+    p.box(x-3,20+y,6,2,blue)
+    p.box(x-4,25+y,8,2,blue)
+    if not back:
+        p.box(x-1,23+y,2,1,light)
+    forearm=x+4 if side else x+5
+    p.poly([(forearm-2,20+y),(forearm+1,20+y),(forearm+2,25+y),
+            (forearm+2,28+y),(forearm-1,28+y),(forearm-1,24+y)],edge)
+    p.box(forearm,22+y,1,4,blue)
+    if not back:
+        p.box(forearm,26+y,2,1,skin)
+
+    head=REN_PROFILE if side else REN_FRONT
+    if back:
+        head=tuple(row.translate(str.maketrans({"s":"h","d":"h"})) for row in REN_FRONT)
+    elif frame==7 and action in ("idle","down","side"):
+        head=head[:9]+(head[9].replace("Is","ss"),)+head[10:]
+    p.pattern(x-8,y+6,head,REN_COLORS)
+    if signature:
+        weapon(p,"sword",palm,tip,light)
+    wx,wy=palm
+    shoulder=x-4 if side else x-5
+    p.poly([(shoulder-1,19+y),(shoulder+2,19+y),(wx+2,wy-1),
+            (wx+1,wy+1),(wx-2,wy+1),(wx-2,wy-1)],edge)
+    p.box(shoulder,20+y,1,2,blue)
+    p.box(wx,wy-1,1,2,skin)
+    return p
+
+def draw_actor(style, action, frame, gear=None, signature=True):
     p=Raster(ACTOR_WIDTH,ACTOR_HEIGHT)
     dx,dy,step=pose_layout(action,frame)
     x,y=14+dx,dy
@@ -586,6 +688,8 @@ def draw_actor(style, action, frame, gear=None):
     head,hair,cloth,shade,accent,tool=style
     if tool=="sword" and action not in ("attack", "skill", "guard"):
         tip=(max(2,palm[0]-6),min(31,palm[1]+6))
+    if style==CAST["wayfarer"]:
+        return draw_ren(p,x,y,step,action,frame,palm,tip,signature)
     robe=head in ("veil","hat")
     boot_y=31
     if action=="fallen":
@@ -671,7 +775,8 @@ def draw_actor(style, action, frame, gear=None):
         if back:
             p.line(x,11+y,x+1,17+y,cloth)
 
-    weapon(p,tool,palm,tip,accent)
+    if signature:
+        weapon(p,tool,palm,tip,accent)
     # Outline the sleeve, wrist and grip separately so the action reads in a 28-pixel frame.
     wrist_x,wrist_y=palm
     shoulder=x-3 if side else x-4
@@ -752,16 +857,14 @@ def animated_foe(name, sprite):
     art.save(name)
 
 def bramble_slime():
-    p=Raster(29,24)
-    p.shape([(2,18),(3,14),(6,13),(7,9),(11,7),(18,7),(23,10),(25,15),(27,17),
-             (27,21),(23,22),(5,22),(1,20)],"50bb83")
-    p.poly([(2,18),(5,18),(8,20),(24,19),(26,17),(27,20),(24,21),(5,21)],"2d785f")
-    p.line(7,12,11,9,"a5ed9e")
-    p.box(9,15,2,3,INK); p.box(18,15,2,3,INK); p.box(14,18,2,1,INK)
-    p.box(6,17,2,1,"eea2a1"); p.box(21,17,2,1,"eea2a1")
-    p.line(14,9,13,4,"386c43")
-    p.shape([(13,0),(15,2),(18,2),(17,5),(14,7),(11,6),(9,3),(12,2)],"ffedb0")
-    p.box(13,3,2,2,"e49d5d")
+    p=Raster(24,21)
+    half=(
+        "........II", "........Iw", "......IIIw", "......Iwwg", ".......IIw", "........Iw",
+        ".....IIIIn", "....Innnnn", "...Innnnnn", "..Innnnnnn", "..Innnnnnn", ".Innnnnnnn",
+        ".InnnIInnn", "InnnnIInnn", "InnfnnnnnI", "IInnnnnnnn", ".Innnnnnnn", ".Ivvnnnnnn", "..IIIIIIII",
+    )
+    p.pattern(2,1,(row+row[::-1] for row in half),
+              {"I":"192f36","n":"49b689","v":"318568","w":"f5eece","g":"e99e45","f":"f3a597"})
     return p
 
 def copperback():
@@ -889,6 +992,8 @@ def draw_party_and_enemies():
             continue
         draw(style,"idle",0).save(name)
         draw_sheet(lambda action,frame: draw(style,action,frame)).save("motion_"+name)
+        if name=="wayfarer":
+            draw_sheet(lambda action,frame: draw_actor(style,action,frame,signature=False)).save("motion_wayfarer_unarmed")
     enemies=atlas("monsters")
     for index,name in enumerate(ENEMY_ORDER):
         # The two rows leave asymmetric gutters around the broad bosses.
