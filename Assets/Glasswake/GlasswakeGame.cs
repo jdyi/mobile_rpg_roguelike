@@ -228,7 +228,7 @@ namespace Glasswake
                 CloseBattleHelp();
                 return;
             }
-            if (NavigateController()) return;
+            if (NavigateMenus()) return;
             if (phase == Phase.Field)
             {
                 if (rulesOverlay != null) return;
@@ -256,28 +256,50 @@ namespace Glasswake
         private static bool CancelPressed() => (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false) ||
             (Gamepad.current?.buttonEast.wasPressedThisFrame ?? false);
 
-        private bool NavigateController()
+        private bool NavigateMenus()
         {
             var controller = Gamepad.current;
-            if (controller == null) return false;
+            var keys = Keyboard.current;
             if (rulesOverlay == null && phase == Phase.Field)
             {
-                if (controller.startButton.wasPressedThisFrame) { ShowFullMap(); return true; }
-                if (controller.selectButton.wasPressedThisFrame) { packPage = 0; Open(Phase.Pack); return true; }
+                if ((controller?.startButton.wasPressedThisFrame ?? false) || (keys?.mKey.wasPressedThisFrame ?? false))
+                {
+                    ShowFullMap();
+                    return true;
+                }
+                if ((controller?.selectButton.wasPressedThisFrame ?? false) || (keys?.pKey.wasPressedThisFrame ?? false))
+                {
+                    packPage = 0;
+                    Open(Phase.Pack);
+                    return true;
+                }
                 return false;
             }
             if (phase is Phase.House or Phase.Omen || phase == Phase.Battle && battle.Resolving) return false;
-            if (phase == Phase.Battle && controller.buttonEast.wasPressedThisFrame)
+            if (phase == Phase.Pack && CancelPressed())
+            {
+                Open(Phase.Field);
+                return true;
+            }
+            if (phase == Phase.Battle && (controller?.buttonEast.wasPressedThisFrame ?? false))
             {
                 UndoOrder();
                 return true;
             }
-            var dpad = controller.dpad;
-            var direction = new Vector2((dpad.right.wasPressedThisFrame ? 1 : 0) - (dpad.left.wasPressedThisFrame ? 1 : 0),
-                (dpad.up.wasPressedThisFrame ? 1 : 0) - (dpad.down.wasPressedThisFrame ? 1 : 0));
-            bool submit = controller.buttonSouth.wasPressedThisFrame;
-            if (direction == Vector2.zero && !submit) return false;
-            ui.NavigateMenu(rulesOverlay != null ? rulesOverlay.transform : null, direction.normalized, submit);
+            var dpad = controller?.dpad;
+            bool right = (dpad?.right.wasPressedThisFrame ?? false) || (keys?.rightArrowKey.wasPressedThisFrame ?? false);
+            bool left = (dpad?.left.wasPressedThisFrame ?? false) || (keys?.leftArrowKey.wasPressedThisFrame ?? false);
+            bool up = (dpad?.up.wasPressedThisFrame ?? false) || (keys?.upArrowKey.wasPressedThisFrame ?? false);
+            bool down = (dpad?.down.wasPressedThisFrame ?? false) || (keys?.downArrowKey.wasPressedThisFrame ?? false);
+            var direction = new Vector2((right ? 1 : 0) - (left ? 1 : 0), (up ? 1 : 0) - (down ? 1 : 0));
+            bool submit = (controller?.buttonSouth.wasPressedThisFrame ?? false) || (keys != null &&
+                (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame));
+            // Tab still cycles enemy targets on the battle screen itself.
+            int cycle = (rulesOverlay != null || phase != Phase.Battle) && (keys?.tabKey.wasPressedThisFrame ?? false)
+                ? (keys.shiftKey.isPressed ? -1 : 1) : 0;
+            if (direction == Vector2.zero && !submit && cycle == 0) return false;
+            ui.NavigateMenu(rulesOverlay != null ? rulesOverlay.transform : null, direction.normalized, submit, cycle,
+                confirmDefault: phase == Phase.Arrival);
             return true;
         }
 
@@ -396,6 +418,7 @@ namespace Glasswake
                 706, 323, 465, 113, 24, Cream);
             var enter = ui.Action("Cross the threshold", 706, 479, 290, 62, null, true);
             enter.onClick.AddListener(() => StartCoroutine(EnterCastleGreen(enter)));
+            ui.Label("Enter / controller A", 706, 546, 290, 25, 15, Muted, TextAnchor.MiddleCenter);
         }
 
         private void Header(string kicker, string title, string detail)

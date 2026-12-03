@@ -110,19 +110,25 @@ namespace Glasswake
             menuFocus = null;
         }
 
-        public void NavigateMenu(Transform overlay, Vector2 direction, bool submit)
+        public void NavigateMenu(Transform overlay, Vector2 direction, bool submit, int cycle, bool confirmDefault)
         {
             var choices = (overlay != null ? overlay : page).GetComponentsInChildren<Button>().Where(button => button.IsInteractable()).ToArray();
             if (choices.Length == 0) return;
             var previous = menuFocus == null ? null : menuFocus.GetComponent<Button>();
-            if (submit && choices.Contains(previous))
+            int previousIndex = Array.IndexOf(choices, previous);
+            if (submit && (previousIndex >= 0 || confirmDefault))
             {
-                previous.onClick.Invoke();
+                choices[Math.Max(0, previousIndex)].onClick.Invoke();
                 return;
             }
-            if (direction == Vector2.zero && choices.Contains(previous)) return;
             var next = choices[0];
-            if (choices.Contains(previous))
+            if (cycle != 0)
+            {
+                int index = previousIndex < 0 ? (cycle > 0 ? 0 : choices.Length - 1)
+                    : (previousIndex + choices.Length + cycle) % choices.Length;
+                next = choices[index];
+            }
+            else if (previousIndex >= 0 && direction != Vector2.zero)
             {
                 next = previous;
                 float best = float.PositiveInfinity;
