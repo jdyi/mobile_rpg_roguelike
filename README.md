@@ -11,6 +11,7 @@ A fantasy party roguelike for Unity 6. Open [Glasswake.unity](Assets/Scenes/Glas
 - The portrait strip shows initiative order. Guard resolves early, cuts damage, and restores Focus. A **!** flags an upcoming enemy special.
 - The run has three waves with three minutes of exploration each. The timer pauses during fights, and a wild victory costs 10 seconds. The gate boss appears at zero. Walk into a marked special enemy to trigger an optional fight for extra XP, gold, and better loot.
 - Keep your XP and gold whether you choose a reward or skip the draft. The Team row shows each member's level gains. Take or buy gear and skill lessons, then choose a teammate or keep them in **Party and gear** for later. Fallen party members return at 1 HP after a win. Refresh the reward cards or camp stock for an increasing gold cost.
+- The end-of-run recap shows your team level, battle wins, special wins, and opened chests. Use **Plan a build** to choose what the reward system should look for in your next expedition.
 
 ## Add content
 

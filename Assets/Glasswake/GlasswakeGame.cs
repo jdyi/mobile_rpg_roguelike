@@ -144,8 +144,13 @@ namespace Glasswake
 
         private void BeginRun()
         {
-            run = new Expedition(catalog);
+            var nextBuild = run?.TrackedBuild;
+            run = new Expedition(catalog) { TrackedBuild = nextBuild };
+            clearedSpecials.Clear();
+            openedHouses.Clear();
             pendingEquip = null;
+            fieldNotice = nextBuild == null ? null : "Tracking " + nextBuild.name;
+            report = null;
             autoBattle = false;
             random = new System.Random();
             gearRecipient = run.Ren;
@@ -179,8 +184,6 @@ namespace Glasswake
             approaching = null;
             approachingSpecial = specialFight = null;
             currentHouse = null;
-            clearedSpecials.Clear();
-            openedHouses.Clear();
             position = region.Entry;
             facing = Vector2.up;
             trail.Stage(region, position, facing);
@@ -1826,8 +1829,10 @@ namespace Glasswake
             const int pageSize = 5;
             int pages = (run.Catalog.builds.Length + pageSize - 1) / pageSize;
             ui.Frame(79, 46, 1122, 629, Gold, Panel, parent);
-            ui.Label("Build guide", 111, 62, 540, 50, 32, Cream, bold: true, parent: parent);
-            ui.Label("Track a build to find its gear and recommended lesson in future rewards.",
+            bool planningReplay = phase is Phase.Victory or Phase.Defeat;
+            ui.Label(planningReplay ? "Plan the next expedition" : "Build guide", 111, 62, 630, 50, 32, Cream, bold: true, parent: parent);
+            ui.Label(planningReplay ? "Track a build to look for its gear and skill lesson in your next run."
+                : "Track a build to find its gear and recommended lesson in future rewards.",
                 112, 111, 1048, 32, 18, Muted, parent: parent);
             int index = 0;
             foreach (var build in run.Catalog.builds.Skip(page * pageSize).Take(pageSize))
@@ -1881,13 +1886,28 @@ namespace Glasswake
         {
             bool survived = phase == Phase.Victory;
             ui.Picture(survived ? "arrival" : Arena, 0, 0, 1280, 720, preserveAspect: false);
-            ui.Frame(310, 156, 660, 410, Gold, Ink);
-            ui.Label(survived ? "EXPEDITION COMPLETE" : "EXPEDITION LOST", 355, 190, 570, 36, 16, Gold, TextAnchor.MiddleCenter, true);
-            ui.Label(survived ? "The road home" : "The road ends here", 340, 241, 600, 76, 48, Cream, TextAnchor.MiddleCenter, true);
+            ui.Frame(227, 112, 826, 496, Gold, Ink);
+            ui.Label(survived ? "EXPEDITION COMPLETE" : "EXPEDITION LOST", 263, 134, 754, 36, 16, Gold, TextAnchor.MiddleCenter, true);
+            ui.Label(survived ? "The road home" : "The road ends here", 263, 177, 754, 63, 44, Cream, TextAnchor.MiddleCenter, true);
             string summary = survived ? "Your front door opens. The key is still warm, and you can hear the castle bell in the stairwell."
                 : "Your party fell in wave " + (run.Wave + 1) + ".";
-            ui.Label(summary, 387, 329, 506, 78, 21, Muted, TextAnchor.MiddleCenter);
-            ui.Action("Begin another expedition", 455, 449, 370, 65, BeginRun, true);
+            ui.Label(summary, 320, 247, 640, 63, 20, Muted, TextAnchor.MiddleCenter);
+            DrawEndingStat(263, "Team level", run.Level);
+            DrawEndingStat(454, "Battles won", run.BattlesWon);
+            DrawEndingStat(645, "Special monsters", clearedSpecials.Count);
+            DrawEndingStat(836, "Chests opened", openedHouses.Count);
+            if (run.TrackedBuild != null)
+                ui.Label("Tracking for the next run  /  " + run.TrackedBuild.name, 263, 425, 754, 40,
+                    18, Mint, TextAnchor.MiddleCenter);
+            ui.Action("Plan a build", 263, 485, 258, 62, () => ShowBuildGuide(0));
+            ui.Action("Begin another expedition", 567, 485, 450, 62, BeginRun, true);
+        }
+
+        private void DrawEndingStat(int x, string label, int value)
+        {
+            ui.Box(x, 328, 181, 77, Panel);
+            ui.Label(value.ToString(), x, 334, 181, 35, 26, Gold, TextAnchor.MiddleCenter, true);
+            ui.Label(label, x, 372, 181, 25, 15, Cream, TextAnchor.MiddleCenter);
         }
 
         private static Color TierColor(int tier) => tier switch

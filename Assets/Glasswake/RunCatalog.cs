@@ -188,6 +188,7 @@ namespace Glasswake
         public BuildGuide TrackedBuild { get; set; }
         public int Wave, Gold, Experience;
         public int Level { get; private set; } = 1;
+        public int BattlesWon { get; private set; }
         public int NextLevel => 12 + (Level - 1) * 7;
         public WaveDefinition CurrentWave => Catalog.waves[Wave];
         public int OpeningFightsLeft => Wave == 0 ? Math.Max(0, 2 - openingWins) : 0;
@@ -359,6 +360,7 @@ namespace Glasswake
                 gainedXp += foe.xp;
                 gainedGold += foe.gold;
             }
+            if (count > 0) BattlesWon++;
             if (count > 0 && !boss && OpeningFightsLeft > 0) openingWins++;
             if (count > 1 && !boss) gainedXp = gainedXp * (count + 3) / (2 * count + 2);
             Experience += gainedXp;
