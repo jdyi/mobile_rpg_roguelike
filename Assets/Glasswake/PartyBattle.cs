@@ -57,7 +57,8 @@ namespace Glasswake
 
         private sealed class GearResolution
         {
-            public int Power, Pressure, Leech, Drain, Recovery;
+            public int Power, Pressure, Leech, Drain, Recovery, Hits, ArmorPierce, Riposte;
+            public readonly Dictionary<CombatStatus, int> Mastery = new();
             public readonly List<GearEffectDefinition> Inflict = new();
             public readonly List<string> Notes = new();
         }
@@ -272,8 +273,13 @@ namespace Glasswake
                     case GearEffect.SelfStatus: state.Apply(effect.Status, amount, effect.rounds, Round); break;
                     case GearEffect.Power: result.Power += amount; break;
                     case GearEffect.Execute: if (enemy.Health * 2 < enemy.MaxHealth) result.Power += amount; break;
-                    case GearEffect.Exploit: if (enemy.State.Broken || enemy.State.Strength(CombatStatus.Exposed) > 0) result.Power += amount; break;
-                    case GearEffect.Stagger: result.Pressure += amount; break;
+                    case GearEffect.Exploit:
+                        if (effect.Status == 0 ? enemy.State.Broken || enemy.State.Strength(CombatStatus.Exposed) > 0
+                            : enemy.State.Strength(effect.Status) > 0) result.Power += amount;
+                        break;
+                    case GearEffect.Stagger:
+                        if (effect.Status == 0 || enemy.State.Strength(effect.Status) > 0) result.Pressure += amount;
+                        break;
                     case GearEffect.Focus: focus[member] = Math.Min(3, focus[member] + amount); break;
                     case GearEffect.Barrier: state.Barrier = Math.Min(24, state.Barrier + amount); break;
                     case GearEffect.Heal: result.Recovery += Recover(member, amount); break;
@@ -282,6 +288,22 @@ namespace Glasswake
                         if (state.Cleanse(amount) > 0) result.Notes.Add(member.Name + " cleanses an ailment.");
                         break;
                     case GearEffect.Drain: result.Drain += amount; break;
+                    case GearEffect.Mastery: result.Mastery[effect.Status] = result.Mastery.GetValueOrDefault(effect.Status) + amount; break;
+                    case GearEffect.ArmorPierce: result.ArmorPierce += amount; break;
+                    case GearEffect.FlurryPower: if (result.Hits > 1) result.Power += amount; break;
+                    case GearEffect.FlurryPressure: if (result.Hits > 1) result.Pressure += amount; break;
+                    case GearEffect.Riposte: result.Riposte += amount; break;
+                    case GearEffect.SecondaryFocus:
+                        foreach (var secondary in run.Active.Skip(1).Where(x => x != member && x.Health > 0))
+                            focus[secondary] = Math.Min(3, focus[secondary] + amount);
+                        result.Notes.Add("Secondary characters gain focus.");
+                        break;
+                    case GearEffect.LastStand:
+                        if (member.Health * 2 <= member.MaxHealth(run.Level)) result.Power += amount;
+                        break;
+                    case GearEffect.LastWard:
+                        if (member.Health * 2 <= member.MaxHealth(run.Level)) state.Barrier = Math.Min(24, state.Barrier + amount);
+                        break;
                 }
             }
         }
@@ -345,15 +367,19 @@ namespace Glasswake
                 impact = new BattleImpact(MotionPose.Attack, "miss");
                 return member.Name + " misses " + foe.name + ".";
             }
-            var gear = new GearResolution();
+            var gear = new GearResolution { Hits = hits };
             ApplyGear(member, GearTrigger.Strike, gear, enemy);
             ApplyGear(member, skill != null ? GearTrigger.Skill : GearTrigger.Attack, gear, enemy);
             int damage = DamageRules.Scale(power, (skill?.scaling ?? 100) * hits,
                 bonus + (skill?.power ?? 0) + gear.Power, stats.damagePercent);
             int defense = skill?.pierce == true ? 0 : type == DamageType.Magic ? foe.armor / 2 : foe.armor;
-            damage = DamageRules.Mitigate(damage, defense) + enemy.State.Strength(CombatStatus.Exposed);
+            damage = DamageRules.Mitigate(damage, Math.Max(0, defense - gear.ArmorPierce)) + enemy.State.Strength(CombatStatus.Exposed);
             bool critical = random.Next(100) < Mathf.Clamp(stats.crit, 0, 50);
-            if (critical) damage += (damage + 1) / 2;
+            if (critical)
+            {
+                damage += (damage + 1) / 2;
+                ApplyGear(member, GearTrigger.Critical, gear, enemy);
+            }
             if (enemy.State.Broken) damage += (damage + 2) / 3;
             damage = Math.Min(enemy.Health, enemy.State.Absorb(damage));
             enemy.Health -= damage;
@@ -361,11 +387,11 @@ namespace Glasswake
             {
                 bool harmful = CombatState.IsHarmful(condition);
                 if ((!harmful || enemy.Health > 0) &&
-                    (harmful ? enemy.State : state).Apply(condition, skill.strength, skill.rounds, Round))
+                    (harmful ? enemy.State : state).Apply(condition, skill.strength + gear.Mastery.GetValueOrDefault(condition), skill.rounds, Round))
                     gear.Notes.Add(condition + (harmful ? " applied." : " gained."));
             }
             foreach (var status in gear.Inflict)
-                if (enemy.Health > 0 && enemy.State.Apply(status.Status, status.amount, status.rounds, Round))
+                if (enemy.Health > 0 && enemy.State.Apply(status.Status, status.amount + gear.Mastery.GetValueOrDefault(status.Status), status.rounds, Round))
                     gear.Notes.Add(status.Status + " applied.");
             if (enemy.Health > 0 && enemy.State.Stagger(hits + (skill != null ? 1 + skill.pressure : 0) + gear.Pressure))
             {
@@ -420,8 +446,14 @@ namespace Glasswake
             var stats = member.Stats(run.Level);
             if (!special && stats.dodge > 0 && random.Next(100) < Mathf.Clamp(stats.dodge, 0, 40))
             {
+                var counter = new GearResolution();
+                ApplyGear(member, GearTrigger.Dodge, counter);
+                int returned = counter.Riposte > 0
+                    ? Math.Min(enemy.Health, enemy.State.Absorb(DamageRules.Mitigate(counter.Riposte, definition.armor))) : 0;
+                enemy.Health -= returned;
                 impact = new BattleImpact(MotionPose.Attack, "miss");
-                return member.Name + " dodges " + definition.attack + ".";
+                return member.Name + " dodges " + definition.attack + "." +
+                    (returned > 0 ? " Counter for " + returned + "." : "") + Notes(counter);
             }
             bool magic = special && definition.specialDamage != "Melee";
             bool fury = Enraged(enemy);

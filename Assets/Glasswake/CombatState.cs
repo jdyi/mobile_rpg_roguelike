@@ -5,8 +5,12 @@ using System.Linq;
 namespace Glasswake
 {
     public enum CombatStatus { Burn = 1, Poison, Chill, Weaken, Exposed, Regen, Haste, Resolve }
-    public enum GearTrigger { BattleStart = 1, RoundStart, Attack, Strike, Skill, Guard, Break, Damaged }
-    public enum GearEffect { Status = 1, SelfStatus, Power, Execute, Exploit, Stagger, Focus, Barrier, Heal, Leech, Cleanse, Drain }
+    public enum GearTrigger { BattleStart = 1, RoundStart, Attack, Strike, Skill, Guard, Break, Damaged, Critical, Dodge }
+    public enum GearEffect
+    {
+        Status = 1, SelfStatus, Power, Execute, Exploit, Stagger, Focus, Barrier, Heal, Leech, Cleanse, Drain,
+        Mastery, ArmorPierce, FlurryPower, FlurryPressure, Riposte, SecondaryFocus, LastStand, LastWard
+    }
 
     [Serializable]
     public sealed class GearEffectDefinition
@@ -24,7 +28,10 @@ namespace Glasswake
                 ((Kind is GearEffect.Status or GearEffect.SelfStatus) &&
                  (!Enum.TryParse(status, out Status) || !Enum.IsDefined(typeof(CombatStatus), Status) || rounds <= 0 ||
                     CombatState.IsHarmful(Status) != (Kind == GearEffect.Status))) ||
-                ((Kind is GearEffect.Power or GearEffect.Execute or GearEffect.Exploit or GearEffect.Stagger or GearEffect.Status or GearEffect.Drain or GearEffect.Leech) &&
+                ((Kind == GearEffect.Mastery || (Kind is GearEffect.Exploit or GearEffect.Stagger) && !string.IsNullOrEmpty(status)) &&
+                 (!Enum.TryParse(status, out Status) || !CombatState.IsHarmful(Status))) ||
+                ((Kind is GearEffect.Power or GearEffect.Execute or GearEffect.Exploit or GearEffect.Stagger or GearEffect.Status or GearEffect.Drain
+                    or GearEffect.Leech or GearEffect.Mastery or GearEffect.ArmorPierce or GearEffect.FlurryPower or GearEffect.FlurryPressure or GearEffect.LastStand) &&
                  Trigger is not (GearTrigger.Attack or GearTrigger.Strike or GearTrigger.Skill)))
                 throw new InvalidOperationException("Invalid gear effect for " + item + ": " + trigger + "/" + kind);
         }

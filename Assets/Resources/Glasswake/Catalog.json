@@ -389,969 +389,6 @@
       }
     },
     {
-      "id": "sword1",
-      "name": "Ironleaf Edge",
-      "category": "Equipment",
-      "family": "sword",
-      "slot": "Blade",
-      "art": "item_sword1",
-      "wornArt": "sword",
-      "tier": 1,
-      "health": 0,
-      "power": 1,
-      "armor": 0,
-      "price": 10,
-      "detail": "Attack takes 1 extra Break.",
-      "effects": [
-        {
-          "trigger": "Attack",
-          "kind": "Stagger",
-          "amount": 1
-        }
-      ],
-      "iconStyle": "ironleaf"
-    },
-    {
-      "id": "shield1",
-      "name": "Oathwood Shield",
-      "category": "Equipment",
-      "family": "shield",
-      "slot": "Ward",
-      "art": "item_shield1",
-      "wornArt": "shield",
-      "tier": 1,
-      "health": 5,
-      "power": 0,
-      "armor": 1,
-      "price": 10,
-      "detail": "Guard grants 3 Ward.",
-      "effects": [
-        {
-          "trigger": "Guard",
-          "kind": "Barrier",
-          "amount": 3
-        }
-      ],
-      "iconStyle": "oathwood"
-    },
-    {
-      "id": "circlet1",
-      "name": "Sunseed Circlet",
-      "category": "Equipment",
-      "family": "circlet",
-      "slot": "Sigil",
-      "art": "item_circlet1",
-      "wornArt": "circlet",
-      "tier": 1,
-      "health": 3,
-      "power": 0,
-      "armor": 0,
-      "price": 10,
-      "detail": "Start each fight with 1 extra Focus.",
-      "effects": [
-        {
-          "trigger": "BattleStart",
-          "kind": "Focus",
-          "amount": 1
-        }
-      ],
-      "iconStyle": "sunseed",
-      "stats": {
-        "luck": 7
-      }
-    },
-    {
-      "id": "wand1",
-      "name": "Amethyst Rod",
-      "category": "Equipment",
-      "family": "wand",
-      "slot": "Blade",
-      "art": "item_wand1",
-      "wornArt": "wand",
-      "tier": 1,
-      "health": 1,
-      "power": 0,
-      "armor": 0,
-      "price": 10,
-      "detail": "Skills deal 2 extra damage.",
-      "effects": [
-        {
-          "trigger": "Skill",
-          "kind": "Power",
-          "amount": 2
-        }
-      ],
-      "iconStyle": "amethyst",
-      "stats": {
-        "magic": 3
-      }
-    },
-    {
-      "id": "willow",
-      "name": "Willow Buckler",
-      "category": "Equipment",
-      "family": "shield",
-      "slot": "Ward",
-      "art": "item_willow",
-      "wornArt": "shield",
-      "tier": 1,
-      "health": 4,
-      "power": 0,
-      "armor": 1,
-      "price": 10,
-      "detail": "Guard restores 3 HP.",
-      "effects": [
-        {
-          "trigger": "Guard",
-          "kind": "Heal",
-          "amount": 3
-        }
-      ],
-      "iconStyle": "oathwood"
-    },
-    {
-      "id": "bark",
-      "name": "Barkskin Pin",
-      "category": "Equipment",
-      "family": "circlet",
-      "slot": "Sigil",
-      "art": "item_bark",
-      "wornArt": "circlet",
-      "tier": 1,
-      "health": 4,
-      "power": 0,
-      "armor": 0,
-      "price": 10,
-      "detail": "Start each fight with 5 Ward.",
-      "effects": [
-        {
-          "trigger": "BattleStart",
-          "kind": "Barrier",
-          "amount": 5
-        }
-      ],
-      "iconStyle": "briar"
-    },
-    {
-      "id": "flint_knife",
-      "name": "Flint Knife",
-      "category": "Equipment",
-      "family": "sword",
-      "slot": "Blade",
-      "art": "item_flint_knife",
-      "wornArt": "sword",
-      "tier": 1,
-      "health": 0,
-      "power": 1,
-      "armor": 0,
-      "price": 10,
-      "detail": "Deal 3 extra damage to foes below half HP.",
-      "effects": [
-        {
-          "trigger": "Strike",
-          "kind": "Execute",
-          "amount": 3
-        }
-      ],
-      "iconStyle": "ironleaf"
-    },
-    {
-      "id": "dewdrop",
-      "name": "Dewdrop Pendant",
-      "category": "Equipment",
-      "family": "circlet",
-      "slot": "Sigil",
-      "art": "item_dewdrop",
-      "wornArt": "circlet",
-      "tier": 1,
-      "health": 2,
-      "power": 0,
-      "armor": 0,
-      "price": 10,
-      "detail": "Guard removes 1 ailment.",
-      "effects": [
-        {
-          "trigger": "Guard",
-          "kind": "Cleanse",
-          "amount": 1
-        }
-      ],
-      "iconStyle": "sunseed"
-    },
-    {
-      "id": "sword2",
-      "name": "Cinder Sabre",
-      "category": "Equipment",
-      "family": "sword",
-      "slot": "Blade",
-      "art": "item_sword2",
-      "wornArt": "sword",
-      "tier": 2,
-      "health": 0,
-      "power": 2,
-      "armor": 0,
-      "price": 17,
-      "detail": "Attacks Burn for 3 damage per round for 2 rounds.",
-      "effects": [
-        {
-          "trigger": "Attack",
-          "kind": "Status",
-          "amount": 3,
-          "status": "Burn",
-          "rounds": 2
-        }
-      ],
-      "iconStyle": "cinder"
-    },
-    {
-      "id": "shield2",
-      "name": "Mossheart Buckler",
-      "category": "Equipment",
-      "family": "shield",
-      "slot": "Ward",
-      "art": "item_shield2",
-      "wornArt": "shield",
-      "tier": 2,
-      "health": 7,
-      "power": 0,
-      "armor": 1,
-      "price": 17,
-      "detail": "Guard gives Regen 3 for 2 rounds.",
-      "effects": [
-        {
-          "trigger": "Guard",
-          "kind": "SelfStatus",
-          "amount": 3,
-          "status": "Regen",
-          "rounds": 2
-        }
-      ],
-      "iconStyle": "briar"
-    },
-    {
-      "id": "circlet2",
-      "name": "Quartz Hourglass",
-      "category": "Equipment",
-      "family": "circlet",
-      "slot": "Sigil",
-      "art": "item_circlet2",
-      "wornArt": "circlet",
-      "tier": 2,
-      "health": 2,
-      "power": 0,
-      "armor": 0,
-      "price": 17,
-      "detail": "Begin with Haste 5 for 2 rounds.",
-      "effects": [
-        {
-          "trigger": "BattleStart",
-          "kind": "SelfStatus",
-          "amount": 5,
-          "status": "Haste",
-          "rounds": 2
-        }
-      ],
-      "iconStyle": "hourglass"
-    },
-    {
-      "id": "wand2",
-      "name": "Rimeglass Rod",
-      "category": "Equipment",
-      "family": "wand",
-      "slot": "Blade",
-      "art": "item_wand2",
-      "wornArt": "wand",
-      "tier": 2,
-      "health": 0,
-      "power": 0,
-      "armor": 0,
-      "price": 17,
-      "detail": "Skills Chill the foe, reducing speed by 5 for 2 rounds.",
-      "effects": [
-        {
-          "trigger": "Skill",
-          "kind": "Status",
-          "amount": 5,
-          "status": "Chill",
-          "rounds": 2
-        }
-      ],
-      "iconStyle": "rime",
-      "stats": {
-        "magic": 4
-      }
-    },
-    {
-      "id": "thorn",
-      "name": "Nightbriar Dirk",
-      "category": "Equipment",
-      "family": "sword",
-      "slot": "Blade",
-      "art": "item_thorn",
-      "wornArt": "sword",
-      "tier": 2,
-      "health": 0,
-      "power": 2,
-      "armor": 0,
-      "price": 17,
-      "detail": "Attacks Poison for 3 damage per round for 3 rounds.",
-      "effects": [
-        {
-          "trigger": "Attack",
-          "kind": "Status",
-          "amount": 3,
-          "status": "Poison",
-          "rounds": 3
-        }
-      ],
-      "iconStyle": "briar"
-    },
-    {
-      "id": "bloodglass",
-      "name": "Bloodglass Fang",
-      "category": "Equipment",
-      "family": "sword",
-      "slot": "Blade",
-      "art": "item_bloodglass",
-      "wornArt": "sword",
-      "tier": 2,
-      "health": 0,
-      "power": 2,
-      "armor": 0,
-      "price": 17,
-      "detail": "Restore up to 3 HP when a hit deals damage.",
-      "effects": [
-        {
-          "trigger": "Strike",
-          "kind": "Leech",
-          "amount": 3
-        }
-      ],
-      "iconStyle": "bloodglass",
-      "stats": {
-        "lifeSteal": 7
-      }
-    },
-    {
-      "id": "brace",
-      "name": "Stonebrace",
-      "category": "Equipment",
-      "family": "shield",
-      "slot": "Ward",
-      "art": "item_brace",
-      "wornArt": "shield",
-      "tier": 2,
-      "health": 6,
-      "power": 0,
-      "armor": 2,
-      "price": 17,
-      "detail": "Start each fight with 9 Ward.",
-      "effects": [
-        {
-          "trigger": "BattleStart",
-          "kind": "Barrier",
-          "amount": 9
-        }
-      ],
-      "iconStyle": "oathwood",
-      "stats": {
-        "armor": 1,
-        "speed": -1
-      }
-    },
-    {
-      "id": "clearmind",
-      "name": "Clearmind Loop",
-      "category": "Equipment",
-      "family": "circlet",
-      "slot": "Sigil",
-      "art": "item_clearmind",
-      "wornArt": "circlet",
-      "tier": 2,
-      "health": 2,
-      "power": 0,
-      "armor": 0,
-      "price": 17,
-      "detail": "Guard removes 1 ailment and grants 2 Ward.",
-      "effects": [
-        {
-          "trigger": "Guard",
-          "kind": "Cleanse",
-          "amount": 1
-        },
-        {
-          "trigger": "Guard",
-          "kind": "Barrier",
-          "amount": 2
-        }
-      ],
-      "iconStyle": "amethyst",
-      "stats": {
-        "dodge": 4
-      }
-    },
-    {
-      "id": "sword3",
-      "name": "Faultline Axe",
-      "category": "Equipment",
-      "family": "sword",
-      "slot": "Blade",
-      "art": "item_sword3",
-      "wornArt": "sword",
-      "tier": 3,
-      "health": 0,
-      "power": 3,
-      "armor": 0,
-      "price": 25,
-      "detail": "Landed attacks and skills take 2 extra Break. Breaking grants 1 Focus.",
-      "effects": [
-        {
-          "trigger": "Strike",
-          "kind": "Stagger",
-          "amount": 2
-        },
-        {
-          "trigger": "Break",
-          "kind": "Focus",
-          "amount": 1
-        }
-      ],
-      "iconStyle": "faultline"
-    },
-    {
-      "id": "shield3",
-      "name": "Mirrorwood Aegis",
-      "category": "Equipment",
-      "family": "shield",
-      "slot": "Ward",
-      "art": "item_shield3",
-      "wornArt": "shield",
-      "tier": 3,
-      "health": 9,
-      "power": 0,
-      "armor": 2,
-      "price": 25,
-      "detail": "Guard grants 6 Ward and Resolve against the next ailment.",
-      "effects": [
-        {
-          "trigger": "Guard",
-          "kind": "Barrier",
-          "amount": 6
-        },
-        {
-          "trigger": "Guard",
-          "kind": "SelfStatus",
-          "amount": 1,
-          "status": "Resolve",
-          "rounds": 1
-        }
-      ],
-      "iconStyle": "mirror"
-    },
-    {
-      "id": "circlet3",
-      "name": "Marionette Knot",
-      "category": "Equipment",
-      "family": "circlet",
-      "slot": "Sigil",
-      "art": "item_circlet3",
-      "wornArt": "circlet",
-      "tier": 3,
-      "health": 2,
-      "power": 0,
-      "armor": 1,
-      "price": 25,
-      "detail": "Guard gives Haste 6 for 2 rounds. Start with 1 extra Focus.",
-      "effects": [
-        {
-          "trigger": "Guard",
-          "kind": "SelfStatus",
-          "amount": 6,
-          "status": "Haste",
-          "rounds": 2
-        },
-        {
-          "trigger": "BattleStart",
-          "kind": "Focus",
-          "amount": 1
-        }
-      ],
-      "iconStyle": "hourglass"
-    },
-    {
-      "id": "wand3",
-      "name": "Glassweaver Spindle",
-      "category": "Equipment",
-      "family": "wand",
-      "slot": "Blade",
-      "art": "item_wand3",
-      "wornArt": "wand",
-      "tier": 3,
-      "health": 1,
-      "power": 0,
-      "armor": 0,
-      "price": 25,
-      "detail": "Skills inflict Exposed, adding 5 damage to later hits for 2 rounds.",
-      "effects": [
-        {
-          "trigger": "Skill",
-          "kind": "Status",
-          "amount": 5,
-          "status": "Exposed",
-          "rounds": 2
-        }
-      ],
-      "iconStyle": "mirror",
-      "stats": {
-        "magic": 5
-      }
-    },
-    {
-      "id": "vulture",
-      "name": "Vulture's Promise",
-      "category": "Equipment",
-      "family": "sword",
-      "slot": "Blade",
-      "art": "item_vulture",
-      "wornArt": "sword",
-      "tier": 3,
-      "health": 0,
-      "power": 3,
-      "armor": 0,
-      "price": 25,
-      "detail": "Deal 7 more damage to foes below half HP.",
-      "effects": [
-        {
-          "trigger": "Strike",
-          "kind": "Execute",
-          "amount": 7
-        }
-      ],
-      "iconStyle": "bloodglass",
-      "stats": {
-        "crit": 10
-      }
-    },
-    {
-      "id": "mercy",
-      "name": "Mercy Bell",
-      "category": "Equipment",
-      "family": "circlet",
-      "slot": "Sigil",
-      "art": "item_mercy",
-      "wornArt": "circlet",
-      "tier": 3,
-      "health": 4,
-      "power": 0,
-      "armor": 0,
-      "price": 25,
-      "detail": "When damaged, recover 2 HP. Guard removes 2 ailments.",
-      "effects": [
-        {
-          "trigger": "Damaged",
-          "kind": "Heal",
-          "amount": 2
-        },
-        {
-          "trigger": "Guard",
-          "kind": "Cleanse",
-          "amount": 2
-        }
-      ],
-      "iconStyle": "bell",
-      "stats": {
-        "regen": 1
-      }
-    },
-    {
-      "id": "lodestone",
-      "name": "Lodestone Ward",
-      "category": "Equipment",
-      "family": "shield",
-      "slot": "Ward",
-      "art": "item_lodestone",
-      "wornArt": "shield",
-      "tier": 3,
-      "health": 6,
-      "power": 0,
-      "armor": 2,
-      "price": 25,
-      "detail": "Start each round with 3 more Ward.",
-      "effects": [
-        {
-          "trigger": "RoundStart",
-          "kind": "Barrier",
-          "amount": 3
-        }
-      ],
-      "iconStyle": "faultline"
-    },
-    {
-      "id": "nightmote",
-      "name": "Nightmote Lamp",
-      "category": "Equipment",
-      "family": "wand",
-      "slot": "Blade",
-      "art": "item_nightmote",
-      "wornArt": "wand",
-      "tier": 3,
-      "health": 0,
-      "power": 0,
-      "armor": 0,
-      "price": 25,
-      "detail": "Hits sap 4 enemy power for 1 round.",
-      "effects": [
-        {
-          "trigger": "Strike",
-          "kind": "Drain",
-          "amount": 4
-        }
-      ],
-      "iconStyle": "amethyst",
-      "stats": {
-        "magic": 5
-      }
-    },
-    {
-      "id": "sword4",
-      "name": "Violet Sundering",
-      "category": "Equipment",
-      "family": "sword",
-      "slot": "Blade",
-      "art": "item_sword4",
-      "wornArt": "sword",
-      "tier": 4,
-      "health": 0,
-      "power": 5,
-      "armor": 0,
-      "price": 34,
-      "detail": "Hit Broken or Exposed foes for 9 more. Skills take 2 extra Break.",
-      "effects": [
-        {
-          "trigger": "Strike",
-          "kind": "Exploit",
-          "amount": 9
-        },
-        {
-          "trigger": "Skill",
-          "kind": "Stagger",
-          "amount": 2
-        }
-      ],
-      "iconStyle": "faultline",
-      "stats": {
-        "damagePercent": 8
-      }
-    },
-    {
-      "id": "shield4",
-      "name": "Moonlit Bastion",
-      "category": "Equipment",
-      "family": "shield",
-      "slot": "Ward",
-      "art": "item_shield4",
-      "wornArt": "shield",
-      "tier": 4,
-      "health": 12,
-      "power": 0,
-      "armor": 2,
-      "price": 34,
-      "detail": "Start with 12 Ward. Guard restores 6 HP and removes 1 ailment.",
-      "effects": [
-        {
-          "trigger": "BattleStart",
-          "kind": "Barrier",
-          "amount": 12
-        },
-        {
-          "trigger": "Guard",
-          "kind": "Heal",
-          "amount": 6
-        },
-        {
-          "trigger": "Guard",
-          "kind": "Cleanse",
-          "amount": 1
-        }
-      ],
-      "iconStyle": "mirror"
-    },
-    {
-      "id": "circlet4",
-      "name": "Pilgrim's Second Breath",
-      "category": "Equipment",
-      "family": "circlet",
-      "slot": "Sigil",
-      "art": "item_circlet4",
-      "wornArt": "circlet",
-      "tier": 4,
-      "health": 6,
-      "power": 0,
-      "armor": 1,
-      "price": 34,
-      "detail": "Breaking a foe gives 1 Focus and Regen 4 for 2 rounds.",
-      "effects": [
-        {
-          "trigger": "Break",
-          "kind": "Focus",
-          "amount": 1
-        },
-        {
-          "trigger": "Break",
-          "kind": "SelfStatus",
-          "amount": 4,
-          "status": "Regen",
-          "rounds": 2
-        }
-      ],
-      "iconStyle": "bell"
-    },
-    {
-      "id": "wand4",
-      "name": "Coilstorm Scepter",
-      "category": "Equipment",
-      "family": "wand",
-      "slot": "Blade",
-      "art": "item_wand4",
-      "wornArt": "wand",
-      "tier": 4,
-      "health": 0,
-      "power": 0,
-      "armor": 0,
-      "price": 34,
-      "detail": "Skills Chill by 5 and Weaken by 4 for 2 rounds, and take 2 extra Break.",
-      "effects": [
-        {
-          "trigger": "Skill",
-          "kind": "Status",
-          "amount": 5,
-          "status": "Chill",
-          "rounds": 2
-        },
-        {
-          "trigger": "Skill",
-          "kind": "Status",
-          "amount": 4,
-          "status": "Weaken",
-          "rounds": 2
-        },
-        {
-          "trigger": "Skill",
-          "kind": "Stagger",
-          "amount": 2
-        }
-      ],
-      "iconStyle": "rime",
-      "stats": {
-        "magic": 6
-      }
-    },
-    {
-      "id": "fireheart",
-      "name": "Crown of Kindling",
-      "category": "Equipment",
-      "family": "circlet",
-      "slot": "Sigil",
-      "art": "item_fireheart",
-      "wornArt": "circlet",
-      "tier": 4,
-      "health": 4,
-      "power": 1,
-      "armor": 0,
-      "price": 34,
-      "detail": "Skills Burn for 6 per round for 2 rounds. Guard grants 5 Ward.",
-      "effects": [
-        {
-          "trigger": "Skill",
-          "kind": "Status",
-          "amount": 6,
-          "status": "Burn",
-          "rounds": 2
-        },
-        {
-          "trigger": "Guard",
-          "kind": "Barrier",
-          "amount": 5
-        }
-      ],
-      "iconStyle": "cinder"
-    },
-    {
-      "id": "tide",
-      "name": "Undertow Carapace",
-      "category": "Equipment",
-      "family": "shield",
-      "slot": "Ward",
-      "art": "item_tide",
-      "wornArt": "shield",
-      "tier": 4,
-      "health": 9,
-      "power": 0,
-      "armor": 3,
-      "price": 34,
-      "detail": "Start each round with 4 Ward. Guard gives Haste 5 for 2 rounds.",
-      "effects": [
-        {
-          "trigger": "RoundStart",
-          "kind": "Barrier",
-          "amount": 4
-        },
-        {
-          "trigger": "Guard",
-          "kind": "SelfStatus",
-          "amount": 5,
-          "status": "Haste",
-          "rounds": 2
-        }
-      ],
-      "iconStyle": "rime",
-      "stats": {
-        "dodge": 5
-      }
-    },
-    {
-      "id": "sunspike",
-      "name": "Solstice Verdict",
-      "category": "Equipment",
-      "family": "sword",
-      "slot": "Blade",
-      "art": "item_sunspike",
-      "wornArt": "sword",
-      "tier": 5,
-      "health": 0,
-      "power": 7,
-      "armor": 0,
-      "price": 49,
-      "detail": "Break hits grant Focus. Strike Broken or Exposed foes for 12 more.",
-      "effects": [
-        {
-          "trigger": "Strike",
-          "kind": "Exploit",
-          "amount": 12
-        },
-        {
-          "trigger": "Strike",
-          "kind": "Stagger",
-          "amount": 2
-        },
-        {
-          "trigger": "Break",
-          "kind": "Focus",
-          "amount": 1
-        }
-      ],
-      "iconStyle": "solstice",
-      "stats": {
-        "crit": 12
-      }
-    },
-    {
-      "id": "cinderheart",
-      "name": "Last Ember",
-      "category": "Equipment",
-      "family": "wand",
-      "slot": "Blade",
-      "art": "item_cinderheart",
-      "wornArt": "wand",
-      "tier": 5,
-      "health": 4,
-      "power": 0,
-      "armor": 0,
-      "price": 49,
-      "detail": "Skills Burn for 8 per round for 3 rounds and restore up to 5 HP.",
-      "effects": [
-        {
-          "trigger": "Skill",
-          "kind": "Status",
-          "amount": 8,
-          "status": "Burn",
-          "rounds": 3
-        },
-        {
-          "trigger": "Skill",
-          "kind": "Leech",
-          "amount": 5
-        }
-      ],
-      "iconStyle": "solstice",
-      "stats": {
-        "magic": 8
-      }
-    },
-    {
-      "id": "ivory",
-      "name": "Ward of the First Gate",
-      "category": "Equipment",
-      "family": "shield",
-      "slot": "Ward",
-      "art": "item_ivory",
-      "wornArt": "shield",
-      "tier": 5,
-      "health": 13,
-      "power": 0,
-      "armor": 4,
-      "price": 49,
-      "detail": "Start with 16 Ward. Guard grants 8 Ward and cleanses 2 ailments.",
-      "effects": [
-        {
-          "trigger": "BattleStart",
-          "kind": "Barrier",
-          "amount": 16
-        },
-        {
-          "trigger": "Guard",
-          "kind": "Barrier",
-          "amount": 8
-        },
-        {
-          "trigger": "Guard",
-          "kind": "Cleanse",
-          "amount": 2
-        }
-      ],
-      "iconStyle": "solstice"
-    },
-    {
-      "id": "chronicle",
-      "name": "Clock of the Returning Sun",
-      "category": "Equipment",
-      "family": "circlet",
-      "slot": "Sigil",
-      "art": "item_chronicle",
-      "wornArt": "circlet",
-      "tier": 5,
-      "health": 6,
-      "power": 0,
-      "armor": 1,
-      "price": 49,
-      "detail": "Start with Haste 7 and 1 Focus. Breaking grants 1 Focus and 7 Ward.",
-      "effects": [
-        {
-          "trigger": "BattleStart",
-          "kind": "SelfStatus",
-          "amount": 7,
-          "status": "Haste",
-          "rounds": 3
-        },
-        {
-          "trigger": "BattleStart",
-          "kind": "Focus",
-          "amount": 1
-        },
-        {
-          "trigger": "Break",
-          "kind": "Focus",
-          "amount": 1
-        },
-        {
-          "trigger": "Break",
-          "kind": "Barrier",
-          "amount": 7
-        }
-      ],
-      "iconStyle": "hourglass"
-    },
-    {
       "id": "low_cut",
       "name": "Low Cut",
       "category": "Skill",
@@ -1597,215 +634,1188 @@
       }
     },
     {
-      "id": "briar_accord",
-      "name": "Briar Accord",
+      "id": "ash_sword",
+      "name": "Ashwood Sword",
       "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_briar_accord",
-      "wornArt": "relic",
-      "iconStyle": "briar",
+      "family": "Blade",
+      "slot": "Blade",
+      "art": "item_ash_sword",
+      "wornArt": "sword",
+      "iconStyle": "ironleaf",
       "tier": 1,
-      "price": 13,
-      "detail": "Trade Magic for Melee across the active party.",
-      "aura": {
-        "melee": 2,
-        "magic": -2
+      "price": 10,
+      "detail": "Raises Melee.",
+      "stats": {
+        "melee": 2
       }
     },
     {
-      "id": "star_pact",
-      "name": "Star Pact",
+      "id": "lesson_stone",
+      "name": "Lesson Stone",
       "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_star_pact",
-      "wornArt": "relic",
+      "family": "Sigil",
+      "slot": "Sigil",
+      "art": "item_lesson_stone",
+      "wornArt": "circlet",
       "iconStyle": "amethyst",
       "tier": 1,
-      "price": 13,
-      "detail": "Trade Melee for Magic across the active party.",
-      "aura": {
-        "magic": 2,
-        "melee": -2
+      "price": 10,
+      "detail": "Raises Magic.",
+      "stats": {
+        "magic": 2
       }
     },
     {
-      "id": "glass_coin",
-      "name": "Glass Coin",
+      "id": "stout_buckler",
+      "name": "Stout Buckler",
       "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_glass_coin",
-      "wornArt": "relic",
+      "family": "Ward",
+      "slot": "Ward",
+      "art": "item_stout_buckler",
+      "wornArt": "shield",
+      "iconStyle": "oathwood",
+      "tier": 1,
+      "price": 10,
+      "detail": "Raises Armor.",
+      "stats": {
+        "armor": 2
+      }
+    },
+    {
+      "id": "padded_vest",
+      "name": "Padded Vest",
+      "category": "Equipment",
+      "family": "Ward",
+      "slot": "Ward",
+      "art": "item_padded_vest",
+      "wornArt": "shield",
+      "iconStyle": "briar",
+      "tier": 1,
+      "price": 10,
+      "detail": "Raises max HP.",
+      "stats": {
+        "health": 6
+      }
+    },
+    {
+      "id": "longview",
+      "name": "Longview Lens",
+      "category": "Equipment",
+      "family": "Sigil",
+      "slot": "Sigil",
+      "art": "item_longview",
+      "wornArt": "circlet",
       "iconStyle": "mirror",
       "tier": 1,
-      "price": 13,
-      "detail": "Better reward odds at the cost of maximum HP.",
-      "aura": {
-        "luck": 16,
-        "health": -5
+      "price": 10,
+      "detail": "Raises basic attack accuracy.",
+      "stats": {
+        "accuracy": 7
       }
     },
     {
-      "id": "wind_ring",
-      "name": "Wind Ring",
+      "id": "amber_thread",
+      "name": "Amber Thread",
       "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_wind_ring",
-      "wornArt": "relic",
+      "family": "Sigil",
+      "slot": "Sigil",
+      "art": "item_amber_thread",
+      "wornArt": "circlet",
+      "iconStyle": "sunseed",
+      "tier": 1,
+      "price": 10,
+      "detail": "Raises critical hit chance.",
+      "stats": {
+        "crit": 5
+      }
+    },
+    {
+      "id": "step_charm",
+      "name": "Step Charm",
+      "category": "Equipment",
+      "family": "Sigil",
+      "slot": "Sigil",
+      "art": "item_step_charm",
+      "wornArt": "circlet",
       "iconStyle": "rime",
+      "tier": 1,
+      "price": 10,
+      "detail": "Raises initiative.",
+      "stats": {
+        "speed": 2
+      }
+    },
+    {
+      "id": "wellspring",
+      "name": "Wellspring Bead",
+      "category": "Equipment",
+      "family": "Sigil",
+      "slot": "Sigil",
+      "art": "item_wellspring",
+      "wornArt": "circlet",
+      "iconStyle": "bell",
+      "tier": 1,
+      "price": 10,
+      "detail": "Restores HP each round.",
+      "stats": {
+        "regen": 1
+      }
+    },
+    {
+      "id": "lucky_cord",
+      "name": "Lucky Cord",
+      "category": "Equipment",
+      "family": "Sigil",
+      "slot": "Sigil",
+      "art": "item_lucky_cord",
+      "wornArt": "circlet",
+      "iconStyle": "hourglass",
+      "tier": 1,
+      "price": 10,
+      "detail": "Raises draft Luck.",
+      "stats": {
+        "luck": 8
+      }
+    },
+    {
+      "id": "woven_slippers",
+      "name": "Woven Slippers",
+      "category": "Equipment",
+      "family": "Ward",
+      "slot": "Ward",
+      "art": "item_woven_slippers",
+      "wornArt": "shield",
+      "iconStyle": "briar",
+      "tier": 1,
+      "price": 10,
+      "detail": "Raises the chance to dodge normal attacks.",
+      "stats": {
+        "dodge": 4
+      }
+    },
+    {
+      "id": "brightstone",
+      "name": "Brightstone",
+      "category": "Equipment",
+      "family": "Sigil",
+      "slot": "Sigil",
+      "art": "item_brightstone",
+      "wornArt": "circlet",
+      "iconStyle": "faultline",
+      "tier": 1,
+      "price": 10,
+      "detail": "Raises Melee and Magic damage by 6%.",
+      "stats": {
+        "damagePercent": 6
+      }
+    },
+    {
+      "id": "red_clasp",
+      "name": "Red Clasp",
+      "category": "Equipment",
+      "family": "Sigil",
+      "slot": "Sigil",
+      "art": "item_red_clasp",
+      "wornArt": "circlet",
+      "iconStyle": "bloodglass",
+      "tier": 1,
+      "price": 10,
+      "detail": "Returns 8% of damage dealt as HP.",
+      "stats": {
+        "lifeSteal": 8
+      }
+    },
+    {
+      "id": "leech_fang",
+      "name": "Marrowfang",
+      "category": "Equipment",
+      "family": "leech",
+      "slot": "Blade",
+      "art": "item_leech_fang",
+      "wornArt": "sword",
+      "iconStyle": "bloodglass",
       "tier": 2,
-      "price": 20,
-      "detail": "Quicker turns and more dodges. The party wears lighter armor.",
+      "price": 18,
+      "detail": "Skills leech up to 3 additional HP.",
+      "stats": {
+        "melee": 3,
+        "lifeSteal": 12
+      },
+      "build": "leech",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Leech",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "leech_vow",
+      "name": "Blood Vow",
+      "category": "Equipment",
+      "family": "leech",
+      "slot": "Relic",
+      "art": "item_leech_vow",
+      "wornArt": "relic",
+      "iconStyle": "bloodglass",
+      "tier": 2,
+      "price": 18,
+      "detail": "Party Life Steal rises at the cost of Armor.",
+      "stats": {},
+      "build": "leech",
       "aura": {
-        "speed": 3,
-        "dodge": 6,
+        "lifeSteal": 13,
         "armor": -2
       }
     },
     {
-      "id": "hearth_promise",
-      "name": "Hearth Promise",
+      "id": "fire_rod",
+      "name": "Kiln Rod",
       "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_hearth_promise",
-      "wornArt": "relic",
+      "family": "fire",
+      "slot": "Blade",
+      "art": "item_fire_rod",
+      "wornArt": "wand",
+      "iconStyle": "cinder",
+      "tier": 2,
+      "price": 18,
+      "detail": "Your Burn skills deal 3 more damage per tick.",
+      "stats": {
+        "magic": 3
+      },
+      "build": "fire",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Mastery",
+          "amount": 3,
+          "status": "Burn",
+          "rounds": 0
+        }
+      ]
+    },
+    {
+      "id": "fire_seal",
+      "name": "Wickkeeper Seal",
+      "category": "Equipment",
+      "family": "fire",
+      "slot": "Sigil",
+      "art": "item_fire_seal",
+      "wornArt": "circlet",
+      "iconStyle": "cinder",
+      "tier": 2,
+      "price": 18,
+      "detail": "Skills hit burning foes for +5 before scaling.",
+      "stats": {
+        "magic": 2
+      },
+      "build": "fire",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Exploit",
+          "amount": 5,
+          "status": "Burn",
+          "rounds": 0
+        }
+      ]
+    },
+    {
+      "id": "poison_wand",
+      "name": "Sporeglass Rod",
+      "category": "Equipment",
+      "family": "poison",
+      "slot": "Blade",
+      "art": "item_poison_wand",
+      "wornArt": "wand",
+      "iconStyle": "amethyst",
+      "tier": 2,
+      "price": 18,
+      "detail": "Your skills add 3 damage to Poison applications.",
+      "stats": {
+        "magic": 2
+      },
+      "build": "poison",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Mastery",
+          "amount": 3,
+          "status": "Poison",
+          "rounds": 0
+        }
+      ]
+    },
+    {
+      "id": "poison_ward",
+      "name": "Briar Vivarium",
+      "category": "Equipment",
+      "family": "poison",
+      "slot": "Ward",
+      "art": "item_poison_ward",
+      "wornArt": "shield",
+      "iconStyle": "briar",
+      "tier": 2,
+      "price": 18,
+      "detail": "Guard grants 5 Ward and Regen 2 for two rounds.",
+      "stats": {
+        "health": 5
+      },
+      "build": "poison",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Barrier",
+          "amount": 5
+        },
+        {
+          "trigger": "Guard",
+          "kind": "SelfStatus",
+          "amount": 2,
+          "status": "Regen",
+          "rounds": 2
+        }
+      ]
+    },
+    {
+      "id": "frost_rod",
+      "name": "Hoarfrost Rod",
+      "category": "Equipment",
+      "family": "frost",
+      "slot": "Blade",
+      "art": "item_frost_rod",
+      "wornArt": "wand",
+      "iconStyle": "rime",
+      "tier": 2,
+      "price": 18,
+      "detail": "Your skills Chill enemies 3 points harder.",
+      "stats": {
+        "magic": 2
+      },
+      "build": "frost",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Mastery",
+          "amount": 3,
+          "status": "Chill",
+          "rounds": 0
+        }
+      ]
+    },
+    {
+      "id": "frost_pin",
+      "name": "Whiteout Pin",
+      "category": "Equipment",
+      "family": "frost",
+      "slot": "Sigil",
+      "art": "item_frost_pin",
+      "wornArt": "circlet",
+      "iconStyle": "rime",
+      "tier": 2,
+      "price": 18,
+      "detail": "Skills strip 3 extra Break from Chilled enemies.",
+      "stats": {
+        "speed": 3
+      },
+      "build": "frost",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Stagger",
+          "amount": 3,
+          "status": "Chill",
+          "rounds": 0
+        }
+      ]
+    },
+    {
+      "id": "mark_mirror",
+      "name": "Fracture Mirror",
+      "category": "Equipment",
+      "family": "mark",
+      "slot": "Blade",
+      "art": "item_mark_mirror",
+      "wornArt": "wand",
+      "iconStyle": "mirror",
+      "tier": 2,
+      "price": 18,
+      "detail": "Skills apply Exposed 3 for two rounds.",
+      "stats": {
+        "magic": 3
+      },
+      "build": "mark",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Status",
+          "amount": 3,
+          "status": "Exposed",
+          "rounds": 2
+        }
+      ]
+    },
+    {
+      "id": "mark_ring",
+      "name": "Fracture Ring",
+      "category": "Equipment",
+      "family": "mark",
+      "slot": "Sigil",
+      "art": "item_mark_ring",
+      "wornArt": "circlet",
+      "iconStyle": "mirror",
+      "tier": 3,
+      "price": 27,
+      "detail": "Skills add 6 damage against Exposed targets.",
+      "stats": {
+        "melee": 2
+      },
+      "build": "mark",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Exploit",
+          "amount": 6,
+          "status": "Exposed",
+          "rounds": 0
+        }
+      ]
+    },
+    {
+      "id": "break_axe",
+      "name": "Faultline Cleaver",
+      "category": "Equipment",
+      "family": "break",
+      "slot": "Blade",
+      "art": "item_break_axe",
+      "wornArt": "sword",
+      "iconStyle": "faultline",
+      "tier": 2,
+      "price": 18,
+      "detail": "Skills take 3 extra Break.",
+      "stats": {
+        "melee": 2
+      },
+      "build": "break",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Stagger",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "break_knot",
+      "name": "Faultline Knot",
+      "category": "Equipment",
+      "family": "break",
+      "slot": "Sigil",
+      "art": "item_break_knot",
+      "wornArt": "circlet",
+      "iconStyle": "faultline",
+      "tier": 2,
+      "price": 18,
+      "detail": "Breaking an enemy restores 1 Focus and grants 4 Ward.",
+      "stats": {
+        "speed": 2
+      },
+      "build": "break",
+      "effects": [
+        {
+          "trigger": "Break",
+          "kind": "Focus",
+          "amount": 1
+        },
+        {
+          "trigger": "Break",
+          "kind": "Barrier",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "guard_shield",
+      "name": "Anchor Shield",
+      "category": "Equipment",
+      "family": "guard",
+      "slot": "Ward",
+      "art": "item_guard_shield",
+      "wornArt": "shield",
+      "iconStyle": "oathwood",
+      "tier": 2,
+      "price": 18,
+      "detail": "Guard grants 6 Ward.",
+      "stats": {
+        "armor": 2
+      },
+      "build": "guard",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Barrier",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "id": "guard_bell",
+      "name": "Watchkeeper Bell",
+      "category": "Equipment",
+      "family": "guard",
+      "slot": "Sigil",
+      "art": "item_guard_bell",
+      "wornArt": "circlet",
       "iconStyle": "bell",
       "tier": 2,
-      "price": 20,
-      "detail": "The party recovers every round but deals less damage.",
+      "price": 18,
+      "detail": "Guard restores 4 HP; skills add 3 damage.",
+      "stats": {
+        "melee": 2
+      },
+      "build": "guard",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Heal",
+          "amount": 4
+        },
+        {
+          "trigger": "Skill",
+          "kind": "Power",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "ward_shield",
+      "name": "Mirror Aegis",
+      "category": "Equipment",
+      "family": "ward",
+      "slot": "Ward",
+      "art": "item_ward_shield",
+      "wornArt": "shield",
+      "iconStyle": "mirror",
+      "tier": 2,
+      "price": 18,
+      "detail": "Start with 10 Ward. Each round adds 2 Ward.",
+      "stats": {
+        "armor": 2
+      },
+      "build": "ward",
+      "effects": [
+        {
+          "trigger": "BattleStart",
+          "kind": "Barrier",
+          "amount": 10
+        },
+        {
+          "trigger": "RoundStart",
+          "kind": "Barrier",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "ward_charm",
+      "name": "Aegis Sigil",
+      "category": "Equipment",
+      "family": "ward",
+      "slot": "Sigil",
+      "art": "item_ward_charm",
+      "wornArt": "circlet",
+      "iconStyle": "mirror",
+      "tier": 3,
+      "price": 27,
+      "detail": "Skills grant 4 Ward; Breaks grant another 4.",
+      "stats": {
+        "health": 4
+      },
+      "build": "ward",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Barrier",
+          "amount": 4
+        },
+        {
+          "trigger": "Break",
+          "kind": "Barrier",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "focus_coil",
+      "name": "Reservoir Coil",
+      "category": "Equipment",
+      "family": "focus",
+      "slot": "Sigil",
+      "art": "item_focus_coil",
+      "wornArt": "circlet",
+      "iconStyle": "hourglass",
+      "tier": 2,
+      "price": 18,
+      "detail": "Start with +1 Focus and recover +1 more on Guard.",
+      "stats": {
+        "speed": 2
+      },
+      "build": "focus",
+      "effects": [
+        {
+          "trigger": "BattleStart",
+          "kind": "Focus",
+          "amount": 1
+        },
+        {
+          "trigger": "Guard",
+          "kind": "Focus",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "focus_rod",
+      "name": "Reservoir Rod",
+      "category": "Equipment",
+      "family": "focus",
+      "slot": "Blade",
+      "art": "item_focus_rod",
+      "wornArt": "wand",
+      "iconStyle": "amethyst",
+      "tier": 2,
+      "price": 18,
+      "detail": "Breaking a foe restores 1 Focus.",
+      "stats": {
+        "magic": 3
+      },
+      "build": "focus",
+      "effects": [
+        {
+          "trigger": "Break",
+          "kind": "Focus",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "cleanse_ward",
+      "name": "Clearwater Buckler",
+      "category": "Equipment",
+      "family": "cleanse",
+      "slot": "Ward",
+      "art": "item_cleanse_ward",
+      "wornArt": "shield",
+      "iconStyle": "rime",
+      "tier": 2,
+      "price": 18,
+      "detail": "Guard removes two ailments.",
+      "stats": {
+        "health": 4
+      },
+      "build": "cleanse",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Cleanse",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "cleanse_bell",
+      "name": "Dawn Bell",
+      "category": "Equipment",
+      "family": "cleanse",
+      "slot": "Sigil",
+      "art": "item_cleanse_bell",
+      "wornArt": "circlet",
+      "iconStyle": "bell",
+      "tier": 2,
+      "price": 18,
+      "detail": "Guard grants Resolve and heals 3 HP.",
+      "stats": {
+        "magic": 3
+      },
+      "build": "cleanse",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "SelfStatus",
+          "amount": 1,
+          "status": "Resolve",
+          "rounds": 1
+        },
+        {
+          "trigger": "Guard",
+          "kind": "Heal",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "regen_ward",
+      "name": "Root Cellar",
+      "category": "Equipment",
+      "family": "regen",
+      "slot": "Ward",
+      "art": "item_regen_ward",
+      "wornArt": "shield",
+      "iconStyle": "briar",
+      "tier": 2,
+      "price": 18,
+      "detail": "Guard grants Regen 3 for two rounds.",
+      "stats": {
+        "regen": 2,
+        "health": 4
+      },
+      "build": "regen",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "SelfStatus",
+          "amount": 3,
+          "status": "Regen",
+          "rounds": 2
+        }
+      ]
+    },
+    {
+      "id": "regen_seed",
+      "name": "Renewal Seed",
+      "category": "Equipment",
+      "family": "regen",
+      "slot": "Relic",
+      "art": "item_regen_seed",
+      "wornArt": "relic",
+      "iconStyle": "briar",
+      "tier": 3,
+      "price": 27,
+      "detail": "The party regenerates more and deals less damage.",
+      "stats": {},
+      "build": "regen",
       "aura": {
         "regen": 2,
-        "damagePercent": -9
+        "damagePercent": -8
       }
     },
     {
-      "id": "iron_standard",
-      "name": "Iron Standard",
+      "id": "crit_blade",
+      "name": "Hawk Talon",
       "category": "Equipment",
-      "family": "relic",
+      "family": "crit",
+      "slot": "Blade",
+      "art": "item_crit_blade",
+      "wornArt": "sword",
+      "iconStyle": "ironleaf",
+      "tier": 2,
+      "price": 18,
+      "detail": "A critical attack or skill restores 1 Focus.",
+      "stats": {
+        "melee": 2,
+        "crit": 11
+      },
+      "build": "crit",
+      "effects": [
+        {
+          "trigger": "Critical",
+          "kind": "Focus",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "crit_oath",
+      "name": "Hawk Oath",
+      "category": "Equipment",
+      "family": "crit",
       "slot": "Relic",
-      "art": "item_iron_standard",
+      "art": "item_crit_oath",
+      "wornArt": "relic",
+      "iconStyle": "sunseed",
+      "tier": 4,
+      "price": 37,
+      "detail": "Party Crit rises at a maximum-HP cost.",
+      "stats": {},
+      "build": "crit",
+      "aura": {
+        "crit": 12,
+        "health": -5
+      }
+    },
+    {
+      "id": "dodge_wrap",
+      "name": "Miststep Wrap",
+      "category": "Equipment",
+      "family": "dodge",
+      "slot": "Ward",
+      "art": "item_dodge_wrap",
+      "wornArt": "shield",
+      "iconStyle": "mirror",
+      "tier": 2,
+      "price": 18,
+      "detail": "Dodging counters for 5 Melee damage.",
+      "stats": {
+        "dodge": 13
+      },
+      "build": "dodge",
+      "effects": [
+        {
+          "trigger": "Dodge",
+          "kind": "Riposte",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "dodge_charm",
+      "name": "Miststep Charm",
+      "category": "Equipment",
+      "family": "dodge",
+      "slot": "Sigil",
+      "art": "item_dodge_charm",
+      "wornArt": "circlet",
+      "iconStyle": "mirror",
+      "tier": 2,
+      "price": 18,
+      "detail": "Dodging restores 1 Focus.",
+      "stats": {
+        "dodge": 8
+      },
+      "build": "dodge",
+      "effects": [
+        {
+          "trigger": "Dodge",
+          "kind": "Focus",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "tempo_blade",
+      "name": "First Light Rapier",
+      "category": "Equipment",
+      "family": "tempo",
+      "slot": "Blade",
+      "art": "item_tempo_blade",
+      "wornArt": "sword",
+      "iconStyle": "ironleaf",
+      "tier": 2,
+      "price": 18,
+      "detail": "Skills grant Haste 4 for two rounds.",
+      "stats": {
+        "speed": 4,
+        "melee": 2
+      },
+      "build": "tempo",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "SelfStatus",
+          "amount": 4,
+          "status": "Haste",
+          "rounds": 2
+        }
+      ]
+    },
+    {
+      "id": "tempo_flag",
+      "name": "Swift Standard",
+      "category": "Equipment",
+      "family": "tempo",
+      "slot": "Relic",
+      "art": "item_tempo_flag",
+      "wornArt": "relic",
+      "iconStyle": "hourglass",
+      "tier": 3,
+      "price": 27,
+      "detail": "The party acts sooner at the cost of Armor.",
+      "stats": {},
+      "build": "tempo",
+      "aura": {
+        "speed": 3,
+        "armor": -2
+      }
+    },
+    {
+      "id": "execute_blade",
+      "name": "Vulture Blade",
+      "category": "Equipment",
+      "family": "execute",
+      "slot": "Blade",
+      "art": "item_execute_blade",
+      "wornArt": "sword",
+      "iconStyle": "bloodglass",
+      "tier": 2,
+      "price": 18,
+      "detail": "Gain +6 damage before armor against foes below half HP.",
+      "stats": {
+        "melee": 3
+      },
+      "build": "execute",
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "Execute",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "id": "execute_mark",
+      "name": "Vulture Mark",
+      "category": "Equipment",
+      "family": "execute",
+      "slot": "Sigil",
+      "art": "item_execute_mark",
+      "wornArt": "circlet",
+      "iconStyle": "bloodglass",
+      "tier": 2,
+      "price": 18,
+      "detail": "Skills add 4 damage to foes below half HP.",
+      "stats": {
+        "crit": 5
+      },
+      "build": "execute",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Execute",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "pierce_spear",
+      "name": "Gate-Splitter",
+      "category": "Equipment",
+      "family": "pierce",
+      "slot": "Blade",
+      "art": "item_pierce_spear",
+      "wornArt": "sword",
+      "iconStyle": "ironleaf",
+      "tier": 2,
+      "price": 18,
+      "detail": "Skills ignore 4 extra Armor.",
+      "stats": {
+        "melee": 3
+      },
+      "build": "pierce",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "ArmorPierce",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "pierce_pin",
+      "name": "Gate-Splitter Pin",
+      "category": "Equipment",
+      "family": "pierce",
+      "slot": "Sigil",
+      "art": "item_pierce_pin",
+      "wornArt": "circlet",
+      "iconStyle": "faultline",
+      "tier": 3,
+      "price": 27,
+      "detail": "Skills apply a small Exposed effect for two rounds.",
+      "stats": {
+        "melee": 2
+      },
+      "build": "pierce",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Status",
+          "amount": 2,
+          "status": "Exposed",
+          "rounds": 2
+        }
+      ]
+    },
+    {
+      "id": "flurry_blade",
+      "name": "Duet Blades",
+      "category": "Equipment",
+      "family": "flurry",
+      "slot": "Blade",
+      "art": "item_flurry_blade",
+      "wornArt": "sword",
+      "iconStyle": "ironleaf",
+      "tier": 2,
+      "price": 18,
+      "detail": "Multi-hit skills gain +6 damage.",
+      "stats": {
+        "melee": 2
+      },
+      "build": "flurry",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "FlurryPower",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "id": "flurry_token",
+      "name": "Duet Token",
+      "category": "Equipment",
+      "family": "flurry",
+      "slot": "Sigil",
+      "art": "item_flurry_token",
+      "wornArt": "circlet",
+      "iconStyle": "hourglass",
+      "tier": 2,
+      "price": 18,
+      "detail": "Multi-hit skills take 2 extra Break.",
+      "stats": {
+        "crit": 6
+      },
+      "build": "flurry",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "FlurryPressure",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "luck_coin",
+      "name": "Foxfire Coin",
+      "category": "Equipment",
+      "family": "luck",
+      "slot": "Relic",
+      "art": "item_luck_coin",
+      "wornArt": "relic",
+      "iconStyle": "solstice",
+      "tier": 2,
+      "price": 18,
+      "detail": "Raises party Luck and lowers max HP.",
+      "stats": {},
+      "build": "luck",
+      "aura": {
+        "luck": 21,
+        "health": -5
+      }
+    },
+    {
+      "id": "luck_charm",
+      "name": "Dealer Lens",
+      "category": "Equipment",
+      "family": "luck",
+      "slot": "Sigil",
+      "art": "item_luck_charm",
+      "wornArt": "circlet",
+      "iconStyle": "mirror",
+      "tier": 4,
+      "price": 37,
+      "detail": "Raises personal Luck at the cost of Melee and Magic.",
+      "stats": {
+        "luck": 18,
+        "melee": -1,
+        "magic": -1
+      },
+      "build": "luck"
+    },
+    {
+      "id": "secondary_flag",
+      "name": "Company Standard",
+      "category": "Equipment",
+      "family": "secondary",
+      "slot": "Relic",
+      "art": "item_secondary_flag",
       "wornArt": "relic",
       "iconStyle": "oathwood",
       "tier": 2,
-      "price": 20,
-      "detail": "The party gains Armor and loses initiative.",
+      "price": 18,
+      "detail": "Secondary characters gain Melee, Magic, and Speed. Party Armor falls.",
+      "stats": {},
+      "build": "secondary",
       "aura": {
-        "armor": 3,
-        "speed": -3
+        "armor": -1
+      },
+      "secondary": {
+        "melee": 2,
+        "magic": 2,
+        "speed": 2
       }
     },
     {
-      "id": "hawk_eye",
-      "name": "Hawk's Oath",
+      "id": "secondary_signet",
+      "name": "Captain Signet",
       "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_hawk_eye",
-      "wornArt": "relic",
+      "family": "secondary",
+      "slot": "Sigil",
+      "art": "item_secondary_signet",
+      "wornArt": "circlet",
       "iconStyle": "sunseed",
       "tier": 3,
-      "price": 28,
-      "detail": "More critical hits for the party at the cost of maximum HP.",
-      "aura": {
-        "crit": 12,
-        "health": -8
-      }
+      "price": 27,
+      "detail": "Guarding restores 1 Focus to each other secondary character.",
+      "stats": {
+        "armor": 1
+      },
+      "build": "secondary",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "SecondaryFocus",
+          "amount": 1
+        }
+      ]
     },
     {
-      "id": "blood_vow",
-      "name": "Blood Vow",
+      "id": "desperate_edge",
+      "name": "Redline Edge",
       "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_blood_vow",
-      "wornArt": "relic",
+      "family": "desperate",
+      "slot": "Blade",
+      "art": "item_desperate_edge",
+      "wornArt": "sword",
+      "iconStyle": "bloodglass",
+      "tier": 2,
+      "price": 18,
+      "detail": "While at half HP or less, skills add 7 damage.",
+      "stats": {
+        "melee": 2
+      },
+      "build": "desperate",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "LastStand",
+          "amount": 7
+        }
+      ]
+    },
+    {
+      "id": "desperate_ward",
+      "name": "Redline Mail",
+      "category": "Equipment",
+      "family": "desperate",
+      "slot": "Ward",
+      "art": "item_desperate_ward",
+      "wornArt": "shield",
       "iconStyle": "bloodglass",
       "tier": 3,
-      "price": 28,
-      "detail": "The party steals life on hits at the cost of armor and speed.",
-      "aura": {
-        "lifeSteal": 15,
-        "armor": -2,
-        "speed": -1
-      }
-    },
-    {
-      "id": "moon_license",
-      "name": "Moon License",
-      "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_moon_license",
-      "wornArt": "relic",
-      "iconStyle": "mirror",
-      "tier": 3,
-      "price": 28,
-      "detail": "More Magic at the expense of accuracy and critical chance.",
-      "aura": {
-        "magic": 5,
-        "accuracy": -7,
-        "crit": -6
-      }
-    },
-    {
-      "id": "cinder_standard",
-      "name": "Cinder Standard",
-      "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_cinder_standard",
-      "wornArt": "relic",
-      "iconStyle": "cinder",
-      "tier": 4,
-      "price": 37,
-      "detail": "All attacks hit harder, but the party loses armor and regeneration.",
-      "aura": {
-        "damagePercent": 20,
-        "armor": -3,
-        "regen": -2
-      }
-    },
-    {
-      "id": "stone_feast",
-      "name": "Stone Feast",
-      "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_stone_feast",
-      "wornArt": "relic",
-      "iconStyle": "faultline",
-      "tier": 4,
-      "price": 37,
-      "detail": "A larger health pool at the expense of damage and dodges.",
-      "aura": {
-        "health": 18,
-        "damagePercent": -13,
-        "dodge": -6
-      }
-    },
-    {
-      "id": "gold_covenant",
-      "name": "Gilded Covenant",
-      "category": "Equipment",
-      "family": "relic",
-      "slot": "Relic",
-      "art": "item_gold_covenant",
-      "wornArt": "relic",
-      "iconStyle": "solstice",
-      "tier": 5,
-      "price": 52,
-      "detail": "The party finds better rewards and hits harder, but loses armor and speed.",
-      "aura": {
-        "luck": 42,
-        "damagePercent": 7,
-        "armor": -5,
-        "speed": -3
-      }
+      "price": 27,
+      "detail": "Taking damage at half HP or less grants 4 Ward.",
+      "stats": {
+        "health": 6
+      },
+      "build": "desperate",
+      "effects": [
+        {
+          "trigger": "Damaged",
+          "kind": "LastWard",
+          "amount": 4
+        }
+      ]
     }
   ],
   "waves": [
@@ -2056,6 +2066,148 @@
       "encounterSize": 3,
       "entryX": 64,
       "entryY": 20
+    }
+  ],
+  "builds": [
+    {
+      "id": "leech",
+      "name": "Blood Drinker",
+      "plan": "Convert damage into recovery. Use a hard-hitting skill while wounded.",
+      "skills": "Cleave or Twin Thrust",
+      "lesson": "twin"
+    },
+    {
+      "id": "fire",
+      "name": "Cinder Mage",
+      "plan": "Cast Burn spells, build up their tick damage, then punish burning foes.",
+      "skills": "Hearth Spark",
+      "lesson": "spark"
+    },
+    {
+      "id": "poison",
+      "name": "Spore Alchemist",
+      "plan": "Make Poison your long-fight damage engine. Guard while it ticks.",
+      "skills": "Spore or Briar Grasp",
+      "lesson": "briarhand"
+    },
+    {
+      "id": "frost",
+      "name": "Winter Controller",
+      "plan": "Chill the fastest enemy, then act first and hammer its Break bar.",
+      "skills": "Frostbite or Riptide",
+      "lesson": "riptide"
+    },
+    {
+      "id": "mark",
+      "name": "Mark and Shatter",
+      "plan": "Expose targets with Magic before a second fighter unloads.",
+      "skills": "Mirror Mark",
+      "lesson": "mirror_mark"
+    },
+    {
+      "id": "break",
+      "name": "Stancebreaker",
+      "plan": "Spend Focus to interrupt dangerous turns and earn it back by Breaking enemies.",
+      "skills": "Low Cut, Pierce or Sunfall Arc",
+      "lesson": "low_cut"
+    },
+    {
+      "id": "guard",
+      "name": "Iron Counterguard",
+      "plan": "Guard a telegraphed strike, then spend the saved HP and Focus on a heavy skill.",
+      "skills": "Bulwark or Hold Fast",
+      "lesson": "grit"
+    },
+    {
+      "id": "ward",
+      "name": "Barrier Bastion",
+      "plan": "Layer timed wards and renew them between enemy specials.",
+      "skills": "Wardlight or Bulwark",
+      "lesson": "wardlight"
+    },
+    {
+      "id": "focus",
+      "name": "Focus Engine",
+      "plan": "Start with a full meter and fund expensive skills by Guarding and Breaking.",
+      "skills": "Twin Thrust, Sunfall Arc or Star Collapse",
+      "lesson": "twin"
+    },
+    {
+      "id": "cleanse",
+      "name": "Dawn Medic",
+      "plan": "Guard to cleanse and resist ailments, then heal the lowest-health secondary character.",
+      "skills": "Mend, Soothing Light or Wardlight",
+      "lesson": "soothe"
+    },
+    {
+      "id": "regen",
+      "name": "Green Renewal",
+      "plan": "Trade burst for health every round. Break and Guard keep you alive while Regen works.",
+      "skills": "Mend or Bulwark",
+      "lesson": "soothe"
+    },
+    {
+      "id": "crit",
+      "name": "Glassblade Crit",
+      "plan": "Crit skills hit hard and help fund the next turn, but this party is fragile.",
+      "skills": "Volley or Sunfall Arc",
+      "lesson": "sunfall_arc"
+    },
+    {
+      "id": "dodge",
+      "name": "Evasive Riposte",
+      "plan": "Dodge normal attacks to counter and build Focus. Still Guard boss specials.",
+      "skills": "Rally or Bulwark",
+      "lesson": "grit"
+    },
+    {
+      "id": "tempo",
+      "name": "Tempo Duelist",
+      "plan": "Act before enemy specials and convert initiative into early disruption.",
+      "skills": "Rally, Rallying Blow or Pierce",
+      "lesson": "rout"
+    },
+    {
+      "id": "execute",
+      "name": "Finisher",
+      "plan": "Have one fighter weaken a foe and let your finisher remove it before it can act.",
+      "skills": "Cleave, Pierce or Sunfall Arc",
+      "lesson": "low_cut"
+    },
+    {
+      "id": "pierce",
+      "name": "Armor Piercer",
+      "plan": "Use hard skills against high Armor and leave the target exposed for others.",
+      "skills": "Pierce or Twin Thrust",
+      "lesson": "twin"
+    },
+    {
+      "id": "flurry",
+      "name": "Flurry Breaker",
+      "plan": "Use multi-hit skills to trigger boosts and quickly wear down stability.",
+      "skills": "Volley or Twin Thrust",
+      "lesson": "twin"
+    },
+    {
+      "id": "luck",
+      "name": "Fortune Engine",
+      "plan": "Take Luck gear early and trade some raw strength for better drafts.",
+      "skills": "A low-cost base skill or Hearth Spark",
+      "lesson": "spark"
+    },
+    {
+      "id": "secondary",
+      "name": "Secondary Commander",
+      "plan": "Give Ren the standard and use Guard to fund the secondary characters' skills.",
+      "skills": "Mend, Bulwark or a varied set of secondary skills",
+      "lesson": "soothe"
+    },
+    {
+      "id": "desperate",
+      "name": "Last Stand",
+      "plan": "Fight near half HP and use emergency wards to stay in range of your damage bonus.",
+      "skills": "Low Cut, Cleave or Sunfall Arc",
+      "lesson": "low_cut"
     }
   ]
 }

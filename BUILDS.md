@@ -1,0 +1,28 @@
+# Glasswake build guide
+
+Open **Build guide** from the party pack, a reward screen, or camp. Track one build to get offers for its eligible gear and a recommended lesson. Higher-tier gear and lessons unlock later in the expedition.
+
+You can equip a blade, ward, sigil, and relic on each party member. Common equipment raises a single stat. Specialist pieces add combat effects or party-wide trade-offs. You can combine pieces from different builds.
+
+| Build | Core equipment | Skills | Game plan |
+| --- | --- | --- | --- |
+| Blood Drinker | Marrowfang + Blood Vow | Cleave or Twin Thrust | Convert damage into recovery. Use a hard-hitting skill while wounded. |
+| Cinder Mage | Kiln Rod + Wickkeeper Seal | Hearth Spark | Cast Burn spells, build up their tick damage, then punish burning foes. |
+| Spore Alchemist | Sporeglass Rod + Briar Vivarium | Spore or Briar Grasp | Make Poison your long-fight damage engine. Guard while it ticks. |
+| Winter Controller | Hoarfrost Rod + Whiteout Pin | Frostbite or Riptide | Chill the fastest enemy, then act first and hammer its Break bar. |
+| Mark and Shatter | Fracture Mirror + Fracture Ring | Mirror Mark | Expose targets with Magic before a second fighter unloads. |
+| Stancebreaker | Faultline Cleaver + Faultline Knot | Low Cut, Pierce or Sunfall Arc | Spend Focus to interrupt dangerous turns and earn it back by Breaking enemies. |
+| Iron Counterguard | Anchor Shield + Watchkeeper Bell | Bulwark or Hold Fast | Guard a telegraphed strike, then spend the saved HP and Focus on a heavy skill. |
+| Barrier Bastion | Mirror Aegis + Aegis Sigil | Wardlight or Bulwark | Layer timed wards and renew them between enemy specials. |
+| Focus Engine | Reservoir Coil + Reservoir Rod | Twin Thrust, Sunfall Arc or Star Collapse | Start with a full meter and fund expensive skills by Guarding and Breaking. |
+| Dawn Medic | Clearwater Buckler + Dawn Bell | Mend, Soothing Light or Wardlight | Guard to cleanse and resist ailments, then heal the lowest-health secondary character. |
+| Green Renewal | Root Cellar + Renewal Seed | Mend or Bulwark | Trade burst for health every round. Break and Guard keep you alive while Regen works. |
+| Glassblade Crit | Hawk Talon + Hawk Oath | Volley or Sunfall Arc | Crit skills hit hard and help fund the next turn, but this party is fragile. |
+| Evasive Riposte | Miststep Wrap + Miststep Charm | Rally or Bulwark | Dodge normal attacks to counter and build Focus. Still Guard boss specials. |
+| Tempo Duelist | First Light Rapier + Swift Standard | Rally, Rallying Blow or Pierce | Act before enemy specials and convert initiative into early disruption. |
+| Finisher | Vulture Blade + Vulture Mark | Cleave, Pierce or Sunfall Arc | Have one fighter weaken a foe and let your finisher remove it before it can act. |
+| Armor Piercer | Gate-Splitter + Gate-Splitter Pin | Pierce or Twin Thrust | Use hard skills against high Armor and leave the target exposed for others. |
+| Flurry Breaker | Duet Blades + Duet Token | Volley or Twin Thrust | Use multi-hit skills to trigger boosts and quickly wear down stability. |
+| Fortune Engine | Foxfire Coin + Dealer Lens | A low-cost base skill or Hearth Spark | Take Luck gear early and trade some raw strength for better drafts. |
+| Secondary Commander | Company Standard + Captain Signet | Mend, Bulwark or a varied set of secondary skills | Give Ren the standard and use Guard to fund the secondary characters' skills. |
+| Last Stand | Redline Edge + Redline Mail | Low Cut, Cleave or Sunfall Arc | Fight near half HP and use emergency wards to stay in range of your damage bonus. |

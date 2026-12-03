@@ -939,7 +939,8 @@ namespace Glasswake
         private void DrawDraft()
         {
             Header("VICTORY   /   BATTLE SPOILS", "Choose one reward", run.Gold + " gold in purse");
-            ui.Label(report, 33, 108, 874, 45, 23, Mint);
+            ui.Label(report, 33, 108, 665, 45, 21, Mint);
+            DrawBuildButton(713, 111);
             DrawOfferRecipient();
             DrawOffers(177, false);
         }
@@ -947,7 +948,8 @@ namespace Glasswake
         private void DrawCamp()
         {
             Header("GATE CLEARED", "Waystone camp", run.Gold + " gold in purse");
-            ui.Label("Spend gold on equipment before leaving camp.", 33, 110, 858, 46, 21, Muted);
+            ui.Label("Spend gold on equipment before leaving camp.", 33, 110, 670, 46, 21, Muted);
+            DrawBuildButton(713, 111);
             DrawOfferRecipient();
             DrawOffers(166, true);
             if (!string.IsNullOrEmpty(fieldNotice))
@@ -988,7 +990,9 @@ namespace Glasswake
                 Color rarity = TierColor(reward.tier);
                 ui.Frame(x, y, 290, 405, reward.tier == 1 ? Rule : rarity, Panel);
                 if (reward.tier > 1) ui.Box(x + 3, y + 3, 284, 4, rarity);
-                string tag = TierName(reward.tier) + "  /  " + (reward.Recruit ? "Recruit" : reward.Lesson ? "Skill" : reward.slot);
+                var build = reward.Equipment ? run.Catalog.FindBuild(reward.build) : null;
+                string tag = TierName(reward.tier) + "  /  " + (reward.Recruit ? "Secondary character" :
+                    reward.Lesson ? "Skill" : build?.name ?? reward.slot);
                 ui.Label(tag, x + 14, y + 11, 262, 28, 16, reward.tier == 1 ? Muted : rarity, bold: true);
                 ui.Box(x + 14, y + 47, 262, 113, Ink);
                 ui.Picture(reward.art, x + 96, y + 48, 98, 110);
@@ -1124,7 +1128,7 @@ namespace Glasswake
                 {
                     DrawFigure(member, x + 13, y + 5, 50, 62);
                     int slot = run.Active.IndexOf(member);
-                    info = (slot == 0 ? "Main character" : "Secondary " + slot) +
+                    info = (slot == 0 ? "Main character" : "Secondary character " + slot) +
                         "  /  Rank " + member.Rank + "  /  " + member.Health + " HP  /  SPD " + member.Speed(run.Level);
                     action = slot == 0 ? "Main" : slot == formationSlot ? "In slot" : "Swap";
                     available = slot != 0 && slot != formationSlot;
@@ -1133,8 +1137,9 @@ namespace Glasswake
                 {
                     ui.Picture(reward.art, x + 12, y + 5, 61, 62);
                     var wearer = run.Members.Find(x => x.Gear.TryGetValue(reward.slot, out var gear) && gear == reward);
-                    info = reward.slot + "  /  " + TierName(reward.tier) + (wearer == null ? "" : "  /  " + wearer.Name);
-                    ui.Label(reward.Relic ? "Party: " + reward.aura.Changes() : reward.detail,
+                    info = reward.slot + "  /  " + (run.Catalog.FindBuild(reward.build)?.name ?? TierName(reward.tier)) +
+                        (wearer == null ? "" : "  /  " + wearer.Name);
+                    ui.Label(reward.detail,
                         x + 82, y + 60, 485, 31, 14, Cream, TextAnchor.UpperLeft);
                     action = wearer == gearRecipient ? "Equipped" : "Equip";
                     available = wearer != gearRecipient;
@@ -1158,7 +1163,51 @@ namespace Glasswake
             ui.Label((packPage + 1) + " / " + pages, 181, 616, 85, 55, 18, Muted, TextAnchor.MiddleCenter);
             var next = ui.Action("Next", 276, 616, 140, 55, () => { packPage++; Open(Phase.Pack); });
             next.interactable = packPage + 1 < pages;
+            DrawBuildButton(456, 623);
             ui.Action("Return to field", 944, 616, 290, 55, () => Open(Phase.Field), true);
+        }
+
+        private void DrawBuildButton(float x, float y)
+        {
+            string title = run.TrackedBuild == null ? "Build guide" : "Builds  /  " + run.TrackedBuild.name;
+            ui.Action(title, x, y, 218, 40, () => ShowBuildGuide(0));
+        }
+
+        private void ShowBuildGuide(int page)
+        {
+            CloseBattleHelp();
+            var scrim = ui.Box(0, 0, 1280, 720, new Color(.07f, .06f, .10f, .92f));
+            scrim.raycastTarget = true;
+            rulesOverlay = scrim.gameObject;
+            var parent = scrim.transform;
+            const int pageSize = 5;
+            int pages = (run.Catalog.builds.Length + pageSize - 1) / pageSize;
+            ui.Frame(79, 46, 1122, 629, Gold, Panel, parent);
+            ui.Label("Build guide", 111, 62, 540, 50, 32, Cream, bold: true, parent: parent);
+            ui.Label("Track a build to find its gear and recommended lesson in future rewards.",
+                112, 111, 1048, 32, 18, Muted, parent: parent);
+            int index = 0;
+            foreach (var build in run.Catalog.builds.Skip(page * pageSize).Take(pageSize))
+            {
+                int y = 149 + index++ * 89;
+                bool tracked = run.TrackedBuild == build;
+                ui.Frame(108, y, 1064, 81, tracked ? Gold : Rule, Ink, parent);
+                ui.Label(build.name, 125, y + 4, 811, 27, 20, tracked ? Gold : Cream, bold: true, parent: parent);
+                ui.Label(build.plan, 125, y + 31, 810, 21, 15, Cream, parent: parent);
+                string gear = string.Join(" + ", run.Catalog.rewards.Where(x => x.Equipment && x.build == build.id).Select(x => x.name));
+                ui.Label(gear + "   /   " + build.skills, 125, y + 53, 810, 24, 15, Mint, parent: parent);
+                ui.Action(tracked ? "Untrack" : "Track build", 962, y + 21, 186, 39, () =>
+                {
+                    run.TrackedBuild = tracked ? null : build;
+                    CloseBattleHelp();
+                    Open(phase);
+                    ShowBuildGuide(page);
+                }, tracked, parent);
+            }
+            ui.Action("Previous", 111, 612, 141, 43, () => ShowBuildGuide(page - 1), parent: parent).interactable = page > 0;
+            ui.Label((page + 1) + " / " + pages, 256, 612, 88, 43, 18, Muted, TextAnchor.MiddleCenter, parent: parent);
+            ui.Action("Next", 350, 612, 136, 43, () => ShowBuildGuide(page + 1), parent: parent).interactable = page + 1 < pages;
+            ui.Action("Close", 995, 612, 177, 43, CloseBattleHelp, true, parent);
         }
 
         private void ShowStats()
