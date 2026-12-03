@@ -9,16 +9,19 @@ namespace Glasswake
     public sealed class RewardDefinition
     {
         public string id, name, category, family, art, detail, slot, skill;
+        public string wornArt;
+        public GearEffectDefinition[] effects;
         public int tier, health, power, armor, price, speed, accuracy;
         public bool fixedPose;
         public bool Recruit => category == "Recruit";
+        public string WornArt => string.IsNullOrEmpty(wornArt) ? art : wornArt;
     }
 
     [Serializable]
     public sealed class FoeDefinition
     {
-        public string name, art, arrival, attack, special, specialEffect;
-        public int health, power, armor, xp, gold, specialEvery, speed, evasion;
+        public string name, art, arrival, attack, special, specialEffect, specialStatus;
+        public int health, power, armor, xp, gold, specialEvery, speed, evasion, stability, statusRounds;
     }
 
     [Serializable]
@@ -54,7 +57,7 @@ namespace Glasswake
                 waves == null || waves.Length == 0 || rewards == null)
                 throw new InvalidOperationException("Configure the starter, rewards, and timed waves in the catalog.");
             var all = rewards.Append(starter).ToArray();
-            if (all.Any(x => x == null || string.IsNullOrWhiteSpace(x.id) || x.tier < 1 || x.tier > 4 ||
+            if (all.Any(x => x == null || string.IsNullOrWhiteSpace(x.id) || x.tier < 1 || x.tier > 5 ||
                 (x.category != "Recruit" && x.category != "Equipment") ||
                 (!x.Recruit && x.slot != "Blade" && x.slot != "Ward" && x.slot != "Sigil")) ||
                 all.Select(x => x.id).Distinct().Count() != all.Length ||
@@ -63,6 +66,13 @@ namespace Glasswake
             if (waves.Any(w => w == null || w.boss == null || w.boss.health <= 0 ||
                 w.encounters == null || w.encounters.Length == 0 || w.encounters.Any(e => e == null || e.health <= 0)))
                 throw new InvalidOperationException("Every wave needs a boss and at least one regular encounter.");
+            foreach (var entry in all)
+                foreach (var effect in entry.effects ?? Array.Empty<GearEffectDefinition>())
+                    effect.Validate(entry.id);
+            foreach (var foe in waves.SelectMany(w => w.encounters.Append(w.boss)))
+                if (!string.IsNullOrEmpty(foe.specialStatus) &&
+                    (!Enum.TryParse(foe.specialStatus, out CombatStatus status) || !CombatState.IsHarmful(status) || foe.statusRounds <= 0))
+                    throw new InvalidOperationException("Invalid special status for " + foe.name);
         }
     }
 
@@ -226,6 +236,11 @@ namespace Glasswake
                 var pool = candidates.Where(x => x.tier <= tier).ToList();
                 int availableTier = pool.Count > 0 ? pool.Max(x => x.tier) : candidates.Min(x => x.tier);
                 pool = candidates.Where(x => x.tier == availableTier).ToList();
+                if (!recruit)
+                {
+                    var unowned = pool.Where(x => !run.OwnedEquipment.Contains(x)).ToList();
+                    if (unowned.Count > 0) pool = unowned;
+                }
                 double familyRoll = random.NextDouble();
                 if (recruit && familyRoll < ClassCutoff(stage))
                 {
@@ -236,6 +251,11 @@ namespace Glasswake
                         pool = matching;
                 }
                 offers.Add(pool[random.Next(pool.Count)]);
+            }
+            for (int i = offers.Count - 1; i > 0; i--)
+            {
+                int other = random.Next(i + 1);
+                (offers[i], offers[other]) = (offers[other], offers[i]);
             }
             return offers.ToArray();
         }
@@ -251,9 +271,10 @@ namespace Glasswake
 
         public static int RollTier(int stage, double roll)
         {
-            if (roll < Math.Min(.08, Math.Max(0, stage - 7) * .0023)) return 4;
-            if (roll < Math.Min(.25, Math.Max(0, stage - 3) * .02)) return 3;
-            if (roll < Math.Min(.60, Math.Max(0, stage - 1) * .06)) return 2;
+            if (roll < Math.Clamp((stage - 5) * .009, 0, .065)) return 5;
+            if (roll < Math.Min(.24, .035 + (stage - 1) * .017)) return 4;
+            if (roll < Math.Min(.46, .10 + (stage - 1) * .032)) return 3;
+            if (roll < Math.Min(.75, .28 + (stage - 1) * .05)) return 2;
             return 1;
         }
     }

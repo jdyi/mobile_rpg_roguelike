@@ -171,17 +171,21 @@ def stamp_at_feet(canvas, asset, x, y, mirror=False):
     canvas.stamp(asset,x-asset.w//2,y-asset.h,mirror)
 
 
-PARTY_WIDTH, PARTY_HEIGHT = 48, 60
-SOURCE_CAST_WIDTH, SOURCE_CAST_HEIGHT = 56, 70
-DIRECTIONS = ("front", "back", "side")
+def reduce_colors(raster, step=16):
+    for at in range(0,len(raster.data),4):
+        if not raster.data[at+3]: continue
+        for channel in range(3):
+            value=raster.data[at+channel]
+            raster.data[at+channel]=min(255,round(value/step)*step)
+    return raster
 
-def source_party_sprite(name):
-    original=Raster.load(SOURCE/(name+".png"))
-    canvas=Raster(SOURCE_CAST_WIDTH,SOURCE_CAST_HEIGHT)
-    if original.w>canvas.w or original.h>canvas.h-2:
-        raise ValueError(f"{name} exceeds the {canvas.w} by {canvas.h-2} source-pose area.")
-    canvas.stamp(original,(canvas.w-original.w)//2,canvas.h-original.h-2)
-    canvas.save(name)
+def pixel_blocks(raster):
+    low=reduce_colors(resample(raster,(0,0,raster.w,raster.h),raster.w//2,raster.h//2,solid=True))
+    output=Raster(raster.w,raster.h)
+    for y in range(low.h):
+        for x in range(low.w):
+            output.box(x*2,y*2,2,2,low.sample(x,y)[:3].hex())
+    return output
 
 def house_key():
     p=Raster(20,20)
@@ -198,86 +202,9 @@ GEAR_PALETTES = (
     ("425777","7ba6c1","d0e6e5","a58061","73bac8"),
     ("584b80","aa93ca","ead9ef","ad896c","bf81cc"),
     ("80506a","d3a562","fff0b0","b98055","d77280"),
+    ("8f4b4b","f28b4a","fff1b3","d5a05d","ff685e"),
 )
 
-def worn_gear(style, tier, facing, stepping=False):
-    p=Raster(PARTY_WIDTH,PARTY_HEIGHT)
-    edge,main,shine,handle,jewel=GEAR_PALETTES[tier-1]
-    side=facing=="side"
-    back=facing=="back"
-    stride=1 if stepping else 0
-    # All poses share the same baseline and the hand/waist band.
-    x,y=(14,38) if side else (13,38)
-    if style=="sword":
-        length=18+tier
-        if back:
-            # Field rear view shows the blade sheathed across the back.
-            p.shape([(16,43),(14,41),(28,18),(31,14),(34,16),(32,19),
-                     (29,22),(19,42)],edge)
-            p.line(19,37,30,19,main)
-            p.line(29,18,32,15,handle)
-            p.box(30,15,3,1,shine)
-        else:
-            x-=stride
-            p.shape([(x-2,y+1),(x-4,y-1),(x-3,y-4),(x-8,y-length),(x-8,y-length-3),
-                     (x-5,y-length-2),(x+1,y-4),(x+4,y-3),(x+4,y),
-                     (x+2,y+1),(x,y+4)],edge)
-            p.poly([(x-7,y-length-1),(x-5,y-length),(x-3,y-12),(x,y-5),
-                    (x-2,y-4),(x-5,y-12)],main)
-            p.line(x-7,y-length-1,x-2,y-6,shine)
-            p.line(x-3,y-2,x+3,y-3,handle)
-            p.box(x-1,y+1,2,2,handle)
-            if tier>=3: p.box(x+1,y-3,2,1,jewel)
-    elif style=="wand":
-        ox,oy=x-5,y-17-tier
-        p.line(x+2,y+5,ox,oy,INK)
-        p.line(x+1,y+4,ox,oy,handle)
-        p.line(x-1,y-2,x-3,y-10,main)
-        radius=3+(tier>=3)
-        p.shape([(ox,oy-radius),(ox+radius,oy-2),(ox+radius,oy+2),
-                 (ox,oy+radius),(ox-radius,oy+2),(ox-radius,oy-2)],edge)
-        p.poly([(ox-2,oy-1),(ox,oy-3),(ox+2,oy-1),(ox+2,oy+1),
-                (ox,oy+2),(ox-2,oy+1)],jewel)
-        p.box(ox-1,oy-1,2,1,shine)
-    elif style=="shield":
-        if tier>=3:
-            cloak="654865" if tier==3 else "813a4e"
-            lining="a87191" if tier==3 else "c07d6d"
-            if side:
-                p.shape([(29,24),(34,25),(35,34),(36,40),(40,50),(37,54),
-                         (32,53),(30,47),(30,39)],cloak)
-                p.line(34,35,37,49,lining)
-                p.line(33,45,35,51,lining)
-            else:
-                p.shape([(28,25),(33,25),(34,33),(35,46),(38,51),(34,53),
-                         (29,51),(28,44)],cloak)
-                p.line(32,35,35,49,lining)
-        if not back:
-            p.shape([(18,26),(22,24),(27,25),(30,28),(29,34),(26,38),(20,37),(18,34)],edge)
-            p.poly([(19,28),(23,26),(27,27),(28,30),(25,35),(21,34),(19,32)],main)
-            p.line(21,28,25,27,shine)
-            p.line(21,33,24,34,edge)
-        x,y=(27,29) if side else (30,31)
-        span=11+(tier>=3)
-        p.shape([(x,y+1),(x+span-3,y),(x+span,y+3),(x+span-1,y+10),
-                 (x+span//2,y+15),(x+1,y+11),(x-1,y+6)],edge)
-        p.poly([(x+1,y+2),(x+span-3,y+2),(x+span-2,y+4),(x+span-3,y+9),
-                (x+span//2,y+12),(x+2,y+9)],main)
-        p.line(x+2,y+2,x+span-4,y+2,shine)
-        p.line(x+1,y+5,x+3,y+9,shine)
-        p.box(x+span//2-1,y+5,2,3,jewel)
-        p.box(x+span//2-1,y+5,1,1,shine)
-    elif style=="circlet":
-        p.poly([(17,13),(20,12),(24,12),(29,12),(30,14),(27,14),
-                (23,14),(19,14),(17,15)],edge)
-        p.line(18,13,28,13,main)
-        p.box(18,13,2,1,shine)
-        if not back:
-            x=20 if side else 23
-            p.box(x,12,2,2,jewel)
-            if tier>=2: p.box(x,11,1,1,shine)
-            if tier>=3: p.box(x+4,12,2,1,shine)
-    return p
 def ambience(kind, frame):
     p=Raster(7,5)
     if kind=="butterfly":
@@ -444,6 +371,7 @@ def make_map(index, region):
         scenery.append((22*TILE,x*TILE+6,fountain,False))
     for py,px,asset,mirror in sorted(scenery,key=lambda placement:placement[0]):
         stamp_at_feet(p,asset,px,py,mirror)
+    p=pixel_blocks(p)
     p.save(name)
     (OUT/(name+"_terrain.txt")).write_text("\n".join("".join(row) for row in terrain), encoding="ascii")
     return p
@@ -452,81 +380,297 @@ def arena(index):
     sheet=atlas("arenas")
     left,top,right,bottom=cell(sheet,index%2,index//2,2,2)
     bounds=(left,top+70,right,bottom-105)
-    resample(sheet,bounds,480,160,solid=True).save("arena"+str(index))
+    reduce_colors(resample(sheet,bounds,320,104,solid=True)).save("arena"+str(index))
 
 
-CAST_ORDER=("wayfarer","lancer","healer","archer","warden","duelist","seer","hunt","sentinel")
+CAST = {
+    # Headpiece, hair or metal, clothes, shade, highlight, signature weapon.
+    "wayfarer": ("hair","202844","354e9c","26345d","70b6ed","sword"),
+    "lancer":   ("tail","e3a553","bc4449","6c2846","ffd16d","lance"),
+    "healer":   ("veil","c4b9ed","7b5eb6","493870","f1dcff","moon"),
+    "archer":   ("hood","9daf58","60843b","374a36","c5d872","bow"),
+    "warden":   ("helm","357a62","467451","234737","e5ae55","mace"),
+    "duelist":  ("plume","c3447c","a73969","502843","f17f9a","sword"),
+    "seer":     ("veil","e2ad57","b57436","69402e","ffe39a","sun"),
+    "hunt":     ("hood","eecdb0","467889","2e4761","9de0e5","bow"),
+    "sentinel": ("horns","e1ac57","ad7b40","5a4038","fff1a2","axe"),
+}
+CREATURES = {
+    "pip": ("slime","58bd83","28675e","b9ee97"),
+    "shooth": ("stump","a97147","684434","96c365"),
+    "wispwing": ("moth","9e78be","554077","ffd383"),
+    "rumble": ("stone","939ab9","4f577b","ded5c4"),
+    "button": ("shroom","d26781","6e415d","ffe4b8"),
+    "tinder": ("beast","df8854","883e4a","ffc769"),
+    "rill": ("beast","63bbca","3a6589","bcf1da"),
+    "flint": ("beast","c5bda7","77718b","fff2bf"),
+    "sunbird": ("moth","f09c48","a54a46","fff6af"),
+}
 ENEMY_ORDER=("slime","beetle","bat","ghost","stag","knight","wyvern","phoenix")
 ITEM_ORDER=("sword","shield","circlet","wand")
-MOTIONS=("down","up","side","attack","skill","guard","hit","fallen")
+MOTIONS=("down","up","side","attack","skill","guard","hit","fallen","idle")
+FRAME_COUNT=8
+ACTOR_WIDTH, ACTOR_HEIGHT=28,35
+SKIN, SKIN_SHADE, BOOT = "f3b986","bc795f","553748"
 
-def directional_pose(name, facing):
-    if facing=="down" or name not in CAST_ORDER:
-        return Raster.load(OUT/(name+".png"))
-    sheet=atlas("rear" if facing=="up" else "side")
-    index=CAST_ORDER.index(name)
-    sprite=cutout(sheet,cell(sheet,index%3,index//3,3,3),52,58)
-    result=Raster(SOURCE_CAST_WIDTH,SOURCE_CAST_HEIGHT)
-    stamp_at_feet(result,sprite,result.w//2,result.h-2)
-    return result
+def pose_layout(action, frame):
+    step=(0,2,3,1,0,-2,-3,-1)[frame] if action in MOTIONS[:3] else 0
+    if action in MOTIONS[:3]:
+        return (0, (0,-1,-2,-1,0,-1,-2,-1)[frame], step)
+    if action=="idle":
+        return (0,-1 if frame in (2,3) else 0,0)
+    shift,sink={
+        "attack": ((0,2,-4,-1),(1,2,-1,1)),
+        "skill": ((0,1,-2,0),(0,1,-3,0)),
+        "guard": ((0,0,-1,0),(0,2,3,1)),
+        "hit": ((0,3,2,0),(0,-1,1,0)),
+        "fallen": ((0,0,0,0),(4,7,11,11)),
+    }[action]
+    return shift[frame%4],sink[frame%4],0
 
-def deform(source, action, frame):
-    if action in ("down","up","side") and frame==0:
-        return source
-    target=Raster(source.w,source.h)
-    center=source.w//2
-    for y in range(source.h):
-        for x in range(source.w):
-            r,g,b,alpha=source.sample(x,y)
-            if not alpha: continue
-            dx=dy=0
-            leg=max(0,min(1,(y-source.h*.60)/(source.h*.32)))
-            upper=max(0,min(1,(source.h*.62-y)/(source.h*.5)))
-            wing=-1 if x<center else 1
-            if action in ("down","up","side"):
-                swing=(0,1,0,-1)[frame]
-                if action=="side":
-                    dx=round(wing*leg*swing*4)
-                    dy=-round(max(0,wing*swing)*leg*3)
-                else:
-                    dy=-round(max(0,wing*swing)*leg*5)
-                    dx=round(wing*leg*abs(swing)*1)
-                if frame in (1,3) and y<source.h*.64:
-                    dx=round(upper*swing)
-                    dy=-1
-            elif action=="attack":
-                shoulder=(0,4,-6,-2)[frame]
-                weapon=(0,-7,6,2)[frame]
-                dx=round(upper*shoulder)-round(leg*wing*(frame==2)*4)
-                if x<center-6 and y>source.h*.23:
-                    dy+=weapon
-                    dx+=(-1 if frame==2 else 1)
-            elif action=="skill":
-                dy=-(0,3,5,2)[frame]
-                dx=round((x-center)*upper*(0,.04,.09,.03)[frame])
-            elif action=="guard":
-                dy=round(upper*(1,5,6,3)[frame])
-                dx=round(upper*(-1,-3,-4,-2)[frame])
-            elif action=="hit":
-                dx=round(upper*(2,7,4,1)[frame])
-                dy=round(upper*(0,-2,2,1)[frame])
-                if frame==1:
-                    r,g,b=(r*2+255)//3,(g*2+168)//3,(b*2+176)//3
-            elif action=="fallen":
-                dy=round(upper*(2,4,7,10)[frame])
-                r,g,b=r*3//4,g*3//4,b*3//4
-            if 0<=x+dx<target.w and 0<=y+dy<target.h:
-                target.pixel(x+dx,y+dy,(r,g,b,alpha))
-    return target
+def weapon(p, kind, hand, tip, accent):
+    x,y=hand
+    tx,ty=tip
+    p.line(x,y,tx,ty,INK)
+    p.line(x+1,y,tx+1,ty,"916142")
+    if kind=="bow":
+        p.line(tx,ty,tx-3,ty+3,accent)
+        p.line(tx-3,ty+3,tx-3,ty+7,accent)
+        p.line(tx-3,ty+7,tx,ty+10,accent)
+        p.line(tx,ty,tx,ty+10,"dfc99f")
+    elif kind in ("moon","sun","wand","mace"):
+        p.box(tx-2,ty-1,5,4,INK)
+        p.box(tx-1,ty,3,2,accent)
+        p.box(tx-1,ty-1,1,1,"fff3cb")
+        if kind=="moon":
+            p.box(tx+1,ty,2,1,INK)
+    elif kind=="axe":
+        p.shape([(tx,ty-1),(tx+4,ty-2),(tx+4,ty+2),(tx+2,ty+3),(tx,ty+2)],accent)
+    else:
+        p.line(tx,ty,x,y-1,"b0b8cf")
+        p.line(tx+1,ty,x+1,y-2,"fff2cc")
+        if kind=="sword":
+            p.box(x-2,y-1,5,1,accent)
 
-def motion_atlas(name):
-    originals={facing:directional_pose(name,facing) for facing in ("down","up","side")}
-    sheet=Raster(SOURCE_CAST_WIDTH*4,SOURCE_CAST_HEIGHT*len(MOTIONS))
+def draw_actor(style, action, frame, gear=None):
+    p=Raster(ACTOR_WIDTH,ACTOR_HEIGHT)
+    dx,dy,step=pose_layout(action,frame)
+    x,y=14+dx,dy
+    side=action not in ("up","down")
+    back=action=="up"
+    palm=(x-5,min(30,24+y+(1 if step<0 else 0)))
+    if action=="attack" and frame%4==2:
+        palm=(x-4,21+y)
+    if action=="guard" and frame%4 in (1,2):
+        palm=(x-5,19+y)
+    tip=(max(2,palm[0]-3),max(3,palm[1]-12))
+    if action=="attack":
+        tip=((17,25),(23,11),(1,19),(3,27))[frame%4]
+    elif action=="skill" and frame%4==2:
+        tip=(max(2,palm[0]-3),5)
+    elif back:
+        tip=(x-6,11+y)
+
+    if gear is not None:
+        kind,tier=gear
+        edge,base,light,_,jewel=GEAR_PALETTES[tier-1]
+        if action=="fallen":
+            if kind in ("sword","wand"):
+                weapon(p,kind,(11,32),(4,32),light)
+            elif kind=="shield":
+                p.box(6,28,6,4,edge)
+                p.box(7,28,3,2,base)
+            else:
+                p.box(20,27,4,1,light)
+            return p
+        if kind in ("sword","wand"):
+            weapon(p,kind,palm,tip,light)
+        elif kind=="shield":
+            sx=x+(3 if back else -8)
+            sy=min(27,20+y)
+            p.shape([(sx,sy),(sx+6,sy),(sx+6,sy+6),(sx+3,sy+8),(sx,sy+6)],base)
+            p.box(sx+1,sy+1,4,1,light)
+            p.box(sx+2,sy+3,2,2,jewel)
+        elif kind=="circlet":
+            sx=x-5
+            p.line(sx,11+y,sx+8,11+y,edge)
+            p.line(sx+1,11+y,sx+7,11+y,light)
+            p.box(sx+3,10+y,2,2,jewel)
+        return p
+
+    head,hair,cloth,shade,accent,tool=style
+    if tool=="sword" and action not in ("attack", "skill", "guard"):
+        tip=(max(2,palm[0]-6),min(31,palm[1]+6))
+    robe=head=="veil"
+    boot_y=31
+    if action=="fallen":
+        # A flat silhouette with the fallen sword and face facing the camera.
+        p.shape([(4,27),(10,26),(17,27),(23,28),(25,30),(24,32),(5,32)],shade)
+        p.box(6,28,5,3,cloth)
+        p.box(18,27,5,4,hair)
+        p.box(18,29,3,2,SKIN)
+        p.box(18,29,1,1,INK)
+        p.box(10,32,9,1,accent)
+        return p
+
+    for sign in (-1,1):
+        foot=x+sign*3+(step*sign if side else (1 if step*sign>0 else 0))
+        lift=2 if step*sign<0 else 0
+        p.box(foot-2,boot_y-5-lift,5,7,INK)
+        p.box(foot-1,boot_y-5-lift,3,4,shade)
+        p.box(foot-2,boot_y-lift,4,1,BOOT)
+
+    # The cape reads behind the body when facing across the screen.
+    hem=31 if robe else 29
+    flap=1 if step<0 else -1 if step>0 else 0
+    p.shape([(x-5,18+y),(x+4,17+y),(x+9+flap,hem-2),(x+7,hem),(x-5,hem)],shade)
+    p.line(x+3,20+y,x+7+flap,hem-2,cloth)
+    p.line(x+7,hem-1,x+3,hem-1,accent)
+    p.shape([(x-5,18+y),(x+4,18+y),(x+6,25+y),(x+4,28+y),(x-5,27+y),(x-6,22+y)],cloth)
+    p.box(x-4,23+y,9,2,shade)
+    p.box(x-1,23+y,2,2,accent)
+    p.box(x-3,19+y,4,1,accent)
+    if robe:
+        p.poly([(x-4,25+y),(x-1,24+y),(x+2,25+y),(x+4,hem),(x-6,hem)],cloth)
+        p.line(x-2,25+y,x-3,hem-1,accent)
+
+    # Distinct headpieces and a deliberately large face keep the cast readable at field size.
+    p.shape([(x-5,8+y),(x+3,8+y),(x+6,11+y),(x+6,16+y),(x+3,19+y),
+             (x-4,19+y),(x-7,16+y),(x-7,11+y)],hair)
+    if not back and head not in ("helm","horns"):
+        p.box(x-6,13+y,8 if side else 11,4,SKIN)
+        p.box(x-5,17+y,6 if side else 9,1,SKIN_SHADE)
+        eyes=(x-5,) if side else (x-4,x+2)
+        blink=action in ("idle","down","side") and frame==7
+        for eye in eyes:
+            p.box(eye,14+y,1,1 if blink else 2,INK)
+        p.box(x-2 if side else x-1,16+y,1,1,SKIN_SHADE)
+    if head=="hair":
+        p.shape([(x-7,11+y),(x-8,9+y),(x-4,9+y),(x-2,6+y),(x+2,7+y),
+                 (x+4,6+y),(x+6,11+y),(x+4,13+y),(x-1,11+y)],hair)
+        p.box(x-4,9+y,6,1,cloth)
+    elif head in ("tail","plume"):
+        curl=x+5+flap
+        p.shape([(x+2,9+y),(x+6,7+y),(curl+4,9+y),(curl+3,13+y),(curl+5,18+y),
+                 (curl+2,18+y),(x+5,13+y)],hair)
+        p.line(x+4,9+y,curl+2,10+y,accent)
+    elif head in ("helm","horns"):
+        p.box(x-5,12+y,10,4,shade)
+        p.box(x-5,12+y,9,1,accent)
+        if not back:
+            p.box(x-5,14+y,6 if side else 10,1,INK)
+            p.box(x-4,14+y,2,1,accent)
+        if head=="horns":
+            p.shape([(x-5,10+y),(x-9,6+y),(x-9,10+y),(x-5,12+y)],accent)
+            p.shape([(x+4,9+y),(x+8,5+y),(x+8,9+y),(x+5,12+y)],accent)
+        else:
+            p.box(x-1,7+y,3,4,cloth)
+    else:
+        p.line(x-6,11+y,x-2,8+y,accent)
+        p.line(x-2,8+y,x+3,9+y,accent)
+        p.line(x+3,9+y,x+5,13+y,accent)
+        if head=="veil":
+            p.line(x+5,13+y,x+6,20+y,hair)
+        if back:
+            p.line(x,11+y,x+1,17+y,cloth)
+
+    p.box(palm[0]-1,palm[1]-2,4,4,INK)
+    p.box(palm[0],palm[1]-1,2,2,accent)
+    weapon(p,tool,palm,tip,accent)
+    return p
+
+def draw_creature(style, action, frame):
+    kind,base,shade,light=style
+    p=Raster(ACTOR_WIDTH,ACTOR_HEIGHT)
+    dx,dy,step=pose_layout(action,frame)
+    x=14+dx
+    back=action=="up"
+    side=action not in ("up","down")
+    crest=17+dy if action!="fallen" else 26
+    edge=8 if kind=="slime" or action=="fallen" else 7
+    for sign in (-1,1):
+        offset=sign*(3 + abs(step)//2)
+        if kind not in ("slime","moth") and action!="fallen":
+            lift=2 if sign*step<0 else 0
+            p.box(x+offset-2,29-lift,5,4,INK)
+            p.box(x+offset-1,30-lift,3,2,shade)
+    if kind=="moth" and action!="fallen":
+        wing=4 + abs(step)//2 if action in MOTIONS[:3] else 4 + frame%3
+        p.shape([(x-3,crest+2),(x-wing-4,crest-3),(x-wing-6,crest+3),(x-wing-2,crest+9),(x,crest+8)],base)
+        p.shape([(x+2,crest+2),(x+wing+3,crest-3),(x+wing+5,crest+3),(x+wing+1,crest+9),(x,crest+8)],base)
+        p.box(x-wing-2,crest+1,3,1,light); p.box(x+wing,crest+1,3,1,light)
+        edge=5
+    p.shape([(x-edge,crest+5),(x-edge+2,crest+1),(x-3,crest),(x+4,crest),
+             (x+edge,crest+4),(x+edge,30),(x+edge-2,32),(x-edge+2,32),(x-edge,30)],base)
+    p.box(x-edge+2,29,edge*2-3,2,shade)
+    p.line(x-edge+2,crest+3,x-1,crest+1,light)
+    if kind=="stump" and action!="fallen":
+        p.line(x+4,crest+2,x+8,crest-5,INK)
+        p.box(x+7,crest-5,4,2,light)
+        p.line(x-5,crest+6,x-4,28,shade); p.line(x+4,crest+4,x+3,28,shade)
+    elif kind=="shroom" and action!="fallen":
+        p.shape([(x-9,crest+2),(x-7,crest-3),(x-2,crest-6),(x+4,crest-6),
+                 (x+8,crest-2),(x+9,crest+2)],base)
+        p.box(x-5,crest-3,3,2,light); p.box(x+2,crest-4,2,2,light)
+        p.box(x-5,crest+4,10,6,light)
+    elif kind in ("slime","beast") and action!="fallen":
+        p.box(x-5,crest-2,3,3,base); p.box(x+4,crest-2,3,3,base)
+        p.box(x-5,crest-2,2,1,light)
+    if not back:
+        left=x-4 if side else x-3
+        for eye in ((left,left+4) if side else (left,left+6)):
+            p.box(eye,crest+6,1 if side else 2,1 if frame==7 else 2,INK)
+        p.box(x-1 if side else x,crest+9,2,1,shade)
+        if kind=="slime": p.box(x-edge+2,crest+8,2,1,"efb59f")
+    return p
+
+def draw_sheet(draw):
+    sheet=Raster(ACTOR_WIDTH*FRAME_COUNT,ACTOR_HEIGHT*len(MOTIONS))
     for row,action in enumerate(MOTIONS):
-        source=originals[action] if action in originals else originals["down"]
-        for frame in range(4):
-            sheet.stamp(deform(source,action,frame),frame*source.w,row*source.h)
-    sheet.save("motion_"+name)
+        for frame in range(FRAME_COUNT):
+            sheet.stamp(draw(action,frame),frame*ACTOR_WIDTH,row*ACTOR_HEIGHT)
+    return sheet
+
+def animated_foe(name, sprite):
+    # Keep every pose anchored to the same ground line. Stretch by whole source pixels.
+    frame_w,frame_h=sprite.w+8,sprite.h+9
+    sheet=Raster(frame_w*5,frame_h)
+    for index,(width,height) in enumerate(((sprite.w,sprite.h),(sprite.w-1,sprite.h+1),
+                                          (sprite.w+4,sprite.h-4),(sprite.w-2,sprite.h+3),
+                                          (sprite.w+3,sprite.h-3))):
+        pose=resample(sprite,(0,0,sprite.w,sprite.h),width,height)
+        lift=3 if name in ("bat","ghost","wyvern","phoenix") and index==1 else 0
+        sheet.stamp(pose,index*frame_w+(frame_w-width)//2,frame_h-height-2-lift)
+    sheet.save("foe_"+name)
+    art=Raster(frame_w,frame_h)
+    stamp_at_feet(art,sprite,frame_w//2,frame_h-2)
+    art.save(name)
+
+def bramble_slime():
+    p=Raster(29,24)
+    p.shape([(2,18),(3,14),(6,13),(7,9),(11,7),(18,7),(23,10),(25,15),(27,17),
+             (27,21),(23,22),(5,22),(1,20)],"50bb83")
+    p.poly([(2,18),(5,18),(8,20),(24,19),(26,17),(27,20),(24,21),(5,21)],"2d785f")
+    p.line(7,12,11,9,"a5ed9e")
+    p.box(9,15,2,3,INK); p.box(18,15,2,3,INK); p.box(14,18,2,1,INK)
+    p.box(6,17,2,1,"eea2a1"); p.box(21,17,2,1,"eea2a1")
+    p.line(14,9,13,4,"386c43")
+    p.shape([(13,0),(15,2),(18,2),(17,5),(14,7),(11,6),(9,3),(12,2)],"ffedb0")
+    p.box(13,3,2,2,"e49d5d")
+    return p
+
+def copperback():
+    p=Raster(31,25)
+    for x,y,tx,ty in ((7,14,1,15),(9,18,3,21),(12,19,8,23),(22,14,29,15),(21,18,27,22),(18,20,20,24)):
+        p.line(x,y,tx,ty,INK)
+        p.line(x,y-1,tx,ty-1,"ad5640")
+    p.shape([(4,15),(7,9),(12,8),(14,6),(21,7),(25,10),(27,14),(24,18),(18,20),(8,19)],"c47648")
+    p.poly([(11,10),(15,7),(21,8),(25,11),(25,15),(19,15),(18,11)],"edaa63")
+    p.line(14,8,13,13,INK); p.line(13,13,19,18,INK)
+    p.box(6,13,2,2,"ffed9e"); p.box(9,14,1,1,"ffed9e")
+    p.line(8,12,5,7,"ad5640"); p.line(5,7,1,7,INK)
+    p.line(11,11,12,6,"ad5640"); p.line(12,6,15,4,INK)
+    return p
 
 def combat_effect(kind):
     p=Raster(44,36)
@@ -562,36 +706,97 @@ def combat_effect(kind):
             p.line(x-half+2,y,x+half-2,y,shine)
     return p
 
+def effect_sheet(kind):
+    impact=combat_effect(kind)
+    sheet=Raster(impact.w*4,impact.h)
+    for frame,(wide,tall) in enumerate(((22,18),(44,36),(39,32),(26,22))):
+        pose=resample(impact,(0,0,impact.w,impact.h),wide,tall)
+        sheet.stamp(pose,frame*impact.w+(impact.w-wide)//2,(impact.h-tall)//2)
+    sheet.save("burst_"+kind)
+    impact.save("fx_"+kind)
+
+def draw_dust():
+    trail=Raster(40,8)
+    for frame in range(4):
+        x=frame*10
+        trail.box(x+max(0,3-frame),5-frame,3 if frame==1 else 2,1,"dac6a0")
+        trail.box(x+6+min(frame,2),6-frame,2 if frame<2 else 1,1,"a8937b")
+        if frame<2: trail.box(x+4,6-frame,3,1,"eee0c3")
+    trail.save("walk_dust")
+
+ICON_PALETTES = {
+    "ironleaf": ("69758a","b8cbe5","f3e9bc"), "oathwood": ("76534b","be8954","ffe8ae"),
+    "sunseed": ("a2574e","efa64f","ffec92"), "amethyst": ("5d3a76","af78cc","f4caee"),
+    "cinder": ("9d3d49","ef6f42","ffe07b"), "briar": ("325c4d","7ac36a","d9ed96"),
+    "hourglass": ("574377","ce9a65","f9e9a1"), "rime": ("3e5f96","71cbdd","e6faff"),
+    "bloodglass": ("6a3254","dc6796","ffd1c4"), "faultline": ("593d68","997abe","ecbeed"),
+    "mirror": ("49658c","af9edb","f7e6fc"), "bell": ("694a66","cf986f","fff0b7"),
+    "solstice": ("934557","ff9c59","fff3a5"),
+}
+
+def draw_item_icon(item):
+    p=Raster(24,24)
+    shade,base,light=ICON_PALETTES[item["iconStyle"]]
+    variant=sum(map(ord,item["id"]))%3
+    kind=item["wornArt"]
+    if kind=="sword":
+        p.shape([(4,18),(8,14),(8,12),(16+variant,5),(21,3),(20,9),(12,17),(9,17),(6,21)],base)
+        p.line(9,15,19,5,light); p.line(7,13,12,18,shade); p.box(4,18,3,2,light)
+    elif kind=="shield":
+        p.shape([(5,4),(12,3+variant),(19,4),(19,14),(17,18),(12,21),(7,18),(5,14)],shade)
+        p.shape([(7,6),(12,5+variant),(17,6),(17,15),(12,19),(7,15)],base)
+        p.line(7,8,12,6,light); p.box(11-variant//2,10,3,4,light)
+    elif kind=="wand":
+        p.line(5,20,17,7,INK); p.line(6,20,18,7,shade); p.line(7,18,17,8,base)
+        p.shape([(16,2),(20,3+variant),(22,7),(20,12),(15,12),(12,8),(13,4)],base)
+        p.poly([(16,4),(19,5),(19,8),(16,10),(14,7)],light)
+    else:
+        p.shape([(6,5),(17,5),(20,8),(19,17),(16,20),(7,20),(4,17),(4,9)],shade)
+        p.shape([(7,6),(16,6),(18,9),(17,16),(15,18),(8,18),(6,16),(6,10)],base)
+        p.shape([(12,7),(15+variant,11),(13,16),(9,14),(8,10)],light)
+    return p
+
 def draw_party_and_enemies():
     catalog=json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))
     recruits=[catalog["starter"],*(entry for entry in catalog["rewards"] if entry["category"]=="Recruit")]
     for name in sorted({entry["art"] for entry in recruits if entry.get("fixedPose")}):
-        source_party_sprite(name)
-        motion_atlas(name)
+        style=CAST.get(name)
+        draw=draw_actor if style is not None else draw_creature
+        style=style or CREATURES.get(name)
+        if style is None:
+            Raster.load(SOURCE/(name+".png")).save(name)
+            continue
+        draw(style,"idle",0).save(name)
+        draw_sheet(lambda action,frame: draw(style,action,frame)).save("motion_"+name)
     enemies=atlas("monsters")
     for index,name in enumerate(ENEMY_ORDER):
         # The two rows leave asymmetric gutters around the broad bosses.
         columns=[0,423,889,1335,1774] if index<4 else [0,417,830,1328,1774]
         top,bottom=(0,411) if index<4 else (411,887)
         col=index%4
-        cutout(enemies,(columns[col],top,columns[col+1],bottom),
-               112 if index>=4 else 82,112 if index>=4 else 68).save(name)
+        if name=="slime":
+            sprite=bramble_slime()
+        elif name=="beetle":
+            sprite=copperback()
+        else:
+            sprite=reduce_colors(cutout(enemies,(columns[col],top,columns[col+1],bottom),
+                                       54 if index>=4 else 34,48 if index>=4 else 26),24)
+        animated_foe(name,sprite)
     extra={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["boss"]]}
     for name in sorted(extra.difference(ENEMY_ORDER)):
         (OUT/(name+".png")).write_bytes((SOURCE/(name+".png")).read_bytes())
     items=atlas("items")
     for index,item in enumerate(ITEM_ORDER):
-        cutout(items,cell(items,index%2,index//2,2,2),44,44).save(item)
+        reduce_colors(cutout(items,cell(items,index%2,index//2,2,2),22,22)).save(item)
+    for item in (entry for entry in catalog["rewards"] if entry.get("iconStyle")):
+        draw_item_icon(item).save(item["art"])
     for effect in ("slash","cleave","claw","ward","pierce","volley","heal","omen"):
-        combat_effect(effect).save("fx_"+effect)
+        effect_sheet(effect)
     for name in ("sword","shield","circlet","wand"):
-        for tier in range(1,5):
-            poses=Raster(PARTY_WIDTH*len(DIRECTIONS)*2,PARTY_HEIGHT)
-            for index,facing in enumerate(DIRECTIONS):
-                for step in range(2):
-                    poses.stamp(worn_gear(name,tier,facing,step!=0),PARTY_WIDTH*(2*index+step),0)
-            poses.save(f"gear_{name}_{tier}")
+        for tier in range(1,len(GEAR_PALETTES)+1):
+            draw_sheet(lambda action,frame: draw_actor(None,action,frame,gear=(name,tier))).save(f"gear_{name}_{tier}")
     house_key().save("house_key")
+    draw_dust()
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)

@@ -1,633 +1,1492 @@
-﻿{
-    "waveSeconds":  180,
-    "starter":  {
-                    "id":  "wayfarer",
-                    "name":  "Ren, the Wayfarer",
-                    "category":  "Recruit",
-                    "fixedPose":  true,
-                    "family":  "Vanguard",
-                    "art":  "wayfarer",
-                    "detail":  "A traveler from beyond the gate.",
-                    "tier":  1,
-                    "health":  4,
-                    "power":  1,
-                    "armor":  0,
-                    "price":  0,
-                    "slot":  "",
-                    "skill":  "Cleave",
-                    "speed":  10,
-                    "accuracy":  20
-                },
-    "rewards":  [
-                    {
-                        "id":  "lancer",
-                        "name":  "Iona, the Lantern",
-                        "category":  "Recruit",
-                        "fixedPose":  true,
-                        "family":  "Vanguard",
-                        "art":  "lancer",
-                        "detail":  "A spear guard with a piercing strike.",
-                        "tier":  1,
-                        "health":  5,
-                        "power":  1,
-                        "armor":  1,
-                        "price":  0,
-                        "slot":  "",
-                        "skill":  "Pierce",
-                        "speed":  8,
-                        "accuracy":  18
-                    },
-                    {
-                        "id":  "healer",
-                        "name":  "Sable, the Moonsinger",
-                        "category":  "Recruit",
-                        "fixedPose":  true,
-                        "family":  "Mystic",
-                        "art":  "healer",
-                        "detail":  "Moonlight mends wounds in battle.",
-                        "tier":  1,
-                        "health":  0,
-                        "power":  2,
-                        "armor":  0,
-                        "price":  0,
-                        "slot":  "",
-                        "skill":  "Mend",
-                        "speed":  9,
-                        "accuracy":  19
-                    },
-                    {
-                        "id":  "archer",
-                        "name":  "Orrin, the Greenward",
-                        "category":  "Recruit",
-                        "fixedPose":  true,
-                        "family":  "Wild",
-                        "art":  "archer",
-                        "detail":  "A ranger who lands two quick blows.",
-                        "tier":  1,
-                        "health":  2,
-                        "power":  3,
-                        "armor":  0,
-                        "price":  0,
-                        "slot":  "",
-                        "skill":  "Volley",
-                        "speed":  15,
-                        "accuracy":  25
-                    },
-                    {
-                        "id":  "warden",
-                        "name":  "Tern, the Gateward",
-                        "category":  "Recruit",
-                        "fixedPose":  true,
-                        "family":  "Vanguard",
-                        "art":  "warden",
-                        "detail":  "A patient fighter with fortified armor.",
-                        "tier":  1,
-                        "health":  8,
-                        "power":  0,
-                        "armor":  2,
-                        "price":  0,
-                        "slot":  "",
-                        "skill":  "Bulwark",
-                        "speed":  6,
-                        "accuracy":  16
-                    },
-                    {
-                        "id":  "duelist",
-                        "name":  "Vesper, the Duellist",
-                        "category":  "Recruit",
-                        "fixedPose":  true,
-                        "family":  "Vanguard",
-                        "art":  "duelist",
-                        "detail":  "A quick duellist who cuts twice.",
-                        "tier":  2,
-                        "health":  4,
-                        "power":  5,
-                        "armor":  0,
-                        "price":  0,
-                        "slot":  "",
-                        "skill":  "Volley",
-                        "speed":  16,
-                        "accuracy":  26
-                    },
-                    {
-                        "id":  "seer",
-                        "name":  "Naia, the Star Seer",
-                        "category":  "Recruit",
-                        "fixedPose":  true,
-                        "family":  "Mystic",
-                        "art":  "seer",
-                        "detail":  "Starlight strengthens restorative magic.",
-                        "tier":  2,
-                        "health":  6,
-                        "power":  3,
-                        "armor":  1,
-                        "price":  0,
-                        "slot":  "",
-                        "skill":  "Mend",
-                        "speed":  11,
-                        "accuracy":  21
-                    },
-                    {
-                        "id":  "hunt",
-                        "name":  "Sorrel, the Frosthunter",
-                        "category":  "Recruit",
-                        "fixedPose":  true,
-                        "family":  "Wild",
-                        "art":  "hunt",
-                        "detail":  "An archer who pierces heavy armor.",
-                        "tier":  3,
-                        "health":  7,
-                        "power":  6,
-                        "armor":  1,
-                        "price":  0,
-                        "slot":  "",
-                        "skill":  "Pierce",
-                        "speed":  13,
-                        "accuracy":  23
-                    },
-                    {
-                        "id":  "sentinel",
-                        "name":  "Aster, the Dawn Saint",
-                        "category":  "Recruit",
-                        "fixedPose":  true,
-                        "family":  "Vanguard",
-                        "art":  "sentinel",
-                        "detail":  "A champion sworn to shield the party.",
-                        "tier":  4,
-                        "health":  14,
-                        "power":  8,
-                        "armor":  3,
-                        "price":  0,
-                        "slot":  "",
-                        "skill":  "Bulwark",
-                        "speed":  8,
-                        "accuracy":  18
-                    },
-                    {
-                        "id":  "sword1",
-                        "name":  "Ironleaf Edge",
-                        "category":  "Equipment",
-                        "family":  "sword",
-                        "art":  "sword",
-                        "detail":  "Blade for the party leader.",
-                        "tier":  1,
-                        "health":  0,
-                        "power":  3,
-                        "armor":  0,
-                        "price":  12,
-                        "slot":  "Blade",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "shield1",
-                        "name":  "Oathwood Shield",
-                        "category":  "Equipment",
-                        "family":  "shield",
-                        "art":  "shield",
-                        "detail":  "Ward for the party leader.",
-                        "tier":  1,
-                        "health":  3,
-                        "power":  0,
-                        "armor":  2,
-                        "price":  12,
-                        "slot":  "Ward",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "circlet1",
-                        "name":  "Sunseed Circlet",
-                        "category":  "Equipment",
-                        "family":  "circlet",
-                        "art":  "circlet",
-                        "detail":  "Sigil for the party leader.",
-                        "tier":  1,
-                        "health":  6,
-                        "power":  0,
-                        "armor":  0,
-                        "price":  12,
-                        "slot":  "Sigil",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "wand1",
-                        "name":  "Amethyst Rod",
-                        "category":  "Equipment",
-                        "family":  "wand",
-                        "art":  "wand",
-                        "detail":  "Blade for the party leader.",
-                        "tier":  1,
-                        "health":  1,
-                        "power":  2,
-                        "armor":  0,
-                        "price":  12,
-                        "slot":  "Blade",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "sword2",
-                        "name":  "Runed Ironleaf Edge",
-                        "category":  "Equipment",
-                        "family":  "sword",
-                        "art":  "sword",
-                        "detail":  "Blade for the party leader.",
-                        "tier":  2,
-                        "health":  0,
-                        "power":  5,
-                        "armor":  0,
-                        "price":  19,
-                        "slot":  "Blade",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "shield2",
-                        "name":  "Runed Oathwood Shield",
-                        "category":  "Equipment",
-                        "family":  "shield",
-                        "art":  "shield",
-                        "detail":  "Ward for the party leader.",
-                        "tier":  2,
-                        "health":  5,
-                        "power":  0,
-                        "armor":  3,
-                        "price":  19,
-                        "slot":  "Ward",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "circlet2",
-                        "name":  "Runed Sunseed Circlet",
-                        "category":  "Equipment",
-                        "family":  "circlet",
-                        "art":  "circlet",
-                        "detail":  "Sigil for the party leader.",
-                        "tier":  2,
-                        "health":  8,
-                        "power":  0,
-                        "armor":  0,
-                        "price":  19,
-                        "slot":  "Sigil",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "wand2",
-                        "name":  "Runed Amethyst Rod",
-                        "category":  "Equipment",
-                        "family":  "wand",
-                        "art":  "wand",
-                        "detail":  "Blade for the party leader.",
-                        "tier":  2,
-                        "health":  3,
-                        "power":  4,
-                        "armor":  0,
-                        "price":  19,
-                        "slot":  "Blade",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "sword3",
-                        "name":  "Astral Ironleaf Edge",
-                        "category":  "Equipment",
-                        "family":  "sword",
-                        "art":  "sword",
-                        "detail":  "Blade for the party leader.",
-                        "tier":  3,
-                        "health":  0,
-                        "power":  7,
-                        "armor":  0,
-                        "price":  26,
-                        "slot":  "Blade",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "shield3",
-                        "name":  "Astral Oathwood Shield",
-                        "category":  "Equipment",
-                        "family":  "shield",
-                        "art":  "shield",
-                        "detail":  "Ward for the party leader.",
-                        "tier":  3,
-                        "health":  7,
-                        "power":  0,
-                        "armor":  4,
-                        "price":  26,
-                        "slot":  "Ward",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "circlet3",
-                        "name":  "Astral Sunseed Circlet",
-                        "category":  "Equipment",
-                        "family":  "circlet",
-                        "art":  "circlet",
-                        "detail":  "Sigil for the party leader.",
-                        "tier":  3,
-                        "health":  10,
-                        "power":  0,
-                        "armor":  0,
-                        "price":  26,
-                        "slot":  "Sigil",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "wand3",
-                        "name":  "Astral Amethyst Rod",
-                        "category":  "Equipment",
-                        "family":  "wand",
-                        "art":  "wand",
-                        "detail":  "Blade for the party leader.",
-                        "tier":  3,
-                        "health":  5,
-                        "power":  6,
-                        "armor":  0,
-                        "price":  26,
-                        "slot":  "Blade",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "sword4",
-                        "name":  "Sovereign Ironleaf Edge",
-                        "category":  "Equipment",
-                        "family":  "sword",
-                        "art":  "sword",
-                        "detail":  "Blade for the party leader.",
-                        "tier":  4,
-                        "health":  0,
-                        "power":  9,
-                        "armor":  0,
-                        "price":  33,
-                        "slot":  "Blade",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "shield4",
-                        "name":  "Sovereign Oathwood Shield",
-                        "category":  "Equipment",
-                        "family":  "shield",
-                        "art":  "shield",
-                        "detail":  "Ward for the party leader.",
-                        "tier":  4,
-                        "health":  9,
-                        "power":  0,
-                        "armor":  5,
-                        "price":  33,
-                        "slot":  "Ward",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "circlet4",
-                        "name":  "Sovereign Sunseed Circlet",
-                        "category":  "Equipment",
-                        "family":  "circlet",
-                        "art":  "circlet",
-                        "detail":  "Sigil for the party leader.",
-                        "tier":  4,
-                        "health":  12,
-                        "power":  0,
-                        "armor":  0,
-                        "price":  33,
-                        "slot":  "Sigil",
-                        "skill":  ""
-                    },
-                    {
-                        "id":  "wand4",
-                        "name":  "Sovereign Amethyst Rod",
-                        "category":  "Equipment",
-                        "family":  "wand",
-                        "art":  "wand",
-                        "detail":  "Blade for the party leader.",
-                        "tier":  4,
-                        "health":  7,
-                        "power":  8,
-                        "armor":  0,
-                        "price":  33,
-                        "slot":  "Blade",
-                        "skill":  ""
-                    }
-                ],
-    "waves":  [
-                  {
-                      "region":  "Castle Green",
-                      "encounters":  [
-                                         {
-                                             "name":  "Bramble Slime",
-                                             "art":  "slime",
-                                             "health":  20,
-                                             "power":  5,
-                                             "armor":  0,
-                                             "xp":  7,
-                                             "gold":  5,
-                                             "attack":  "Lashing Vine",
-                                             "special":  "",
-                                             "specialEvery":  0,
-                                             "arrival":  "",
-                                             "speed":  5,
-                                             "evasion":  8
-                                         },
-                                         {
-                                             "name":  "Copperback",
-                                             "art":  "beetle",
-                                             "health":  24,
-                                             "power":  6,
-                                             "armor":  1,
-                                             "xp":  9,
-                                             "gold":  7,
-                                             "attack":  "Shell Rush",
-                                             "special":  "",
-                                             "specialEvery":  0,
-                                             "arrival":  "",
-                                             "speed":  8,
-                                             "evasion":  11
-                                         }
-                                     ],
-                      "boss":  {
-                                   "name":  "The Hollowhart",
-                                   "art":  "stag",
-                                   "health":  65,
-                                   "power":  8,
-                                   "armor":  2,
-                                   "xp":  20,
-                                   "gold":  24,
-                                   "attack":  "Antler Sweep",
-                                   "special":  "Rootbreaker",
-                                   "specialEvery":  3,
-                                   "arrival":  "The old road buckles as a crown of branches rises.",
-                                   "specialEffect":  "",
-                                   "speed":  10,
-                                   "evasion":  13
-                               },
-                      "mapArt":  "overworld",
-                      "arenaArt":  "arena0",
-                      "encounterSize":  2,
-                      "entryX":  64,
-                      "entryY":  20
-                  },
-                  {
-                      "region":  "Copperwood",
-                      "encounters":  [
-                                         {
-                                             "name":  "Duskwing",
-                                             "art":  "bat",
-                                             "health":  33,
-                                             "power":  9,
-                                             "armor":  1,
-                                             "xp":  12,
-                                             "gold":  8,
-                                             "attack":  "Wing Snare",
-                                             "special":  "",
-                                             "specialEvery":  0,
-                                             "arrival":  "",
-                                             "speed":  16,
-                                             "evasion":  19
-                                         },
-                                         {
-                                             "name":  "Amber Wisp",
-                                             "art":  "ghost",
-                                             "health":  30,
-                                             "power":  10,
-                                             "armor":  1,
-                                             "xp":  12,
-                                             "gold":  9,
-                                             "attack":  "Cinder Touch",
-                                             "special":  "",
-                                             "specialEvery":  0,
-                                             "arrival":  "",
-                                             "speed":  12,
-                                             "evasion":  15
-                                         }
-                                     ],
-                      "boss":  {
-                                   "name":  "The Red Gatekeeper",
-                                   "art":  "knight",
-                                   "health":  96,
-                                   "power":  13,
-                                   "armor":  3,
-                                   "xp":  28,
-                                   "gold":  33,
-                                   "attack":  "Gateblade",
-                                   "special":  "Crimson Oath",
-                                   "specialEvery":  3,
-                                   "arrival":  "A mailed figure steps through the seal and raises its blade.",
-                                   "specialEffect":  "Ward",
-                                   "speed":  12,
-                                   "evasion":  15
-                               },
-                      "mapArt":  "copperwood",
-                      "arenaArt":  "arena1",
-                      "encounterSize":  2,
-                      "entryX":  64,
-                      "entryY":  20
-                  },
-                  {
-                      "region":  "Frostmere",
-                      "encounters":  [
-                                         {
-                                             "name":  "Glacier Duskwing",
-                                             "art":  "bat",
-                                             "health":  47,
-                                             "power":  13,
-                                             "armor":  2,
-                                             "xp":  16,
-                                             "gold":  11,
-                                             "attack":  "Frost Dive",
-                                             "special":  "",
-                                             "specialEvery":  0,
-                                             "arrival":  "",
-                                             "speed":  16,
-                                             "evasion":  19
-                                         },
-                                         {
-                                             "name":  "Rimeback",
-                                             "art":  "beetle",
-                                             "health":  54,
-                                             "power":  12,
-                                             "armor":  3,
-                                             "xp":  18,
-                                             "gold":  12,
-                                             "attack":  "Ice Ram",
-                                             "special":  "",
-                                             "specialEvery":  0,
-                                             "arrival":  "",
-                                             "speed":  8,
-                                             "evasion":  11
-                                         }
-                                     ],
-                      "boss":  {
-                                   "name":  "The Glass Wyvern",
-                                   "art":  "wyvern",
-                                   "health":  125,
-                                   "power":  17,
-                                   "armor":  4,
-                                   "xp":  37,
-                                   "gold":  44,
-                                   "attack":  "Shard Claw",
-                                   "special":  "Whiteout",
-                                   "specialEvery":  3,
-                                   "arrival":  "The air turns to glass beneath two beating wings.",
-                                   "specialEffect":  "Drain",
-                                   "speed":  14,
-                                   "evasion":  17
-                               },
-                      "mapArt":  "frostmere",
-                      "arenaArt":  "arena2",
-                      "encounterSize":  3,
-                      "entryX":  64,
-                      "entryY":  20
-                  },
-                  {
-                      "region":  "The Sunfall",
-                      "encounters":  [
-                                         {
-                                             "name":  "Crown Wisp",
-                                             "art":  "ghost",
-                                             "health":  63,
-                                             "power":  17,
-                                             "armor":  2,
-                                             "xp":  23,
-                                             "gold":  15,
-                                             "attack":  "Crownfire",
-                                             "special":  "",
-                                             "specialEvery":  0,
-                                             "arrival":  "",
-                                             "speed":  12,
-                                             "evasion":  15
-                                         },
-                                         {
-                                             "name":  "Sunthorn Slime",
-                                             "art":  "slime",
-                                             "health":  67,
-                                             "power":  15,
-                                             "armor":  4,
-                                             "xp":  24,
-                                             "gold":  16,
-                                             "attack":  "Scorch Vine",
-                                             "special":  "",
-                                             "specialEvery":  0,
-                                             "arrival":  "",
-                                             "speed":  5,
-                                             "evasion":  8
-                                         }
-                                     ],
-                      "boss":  {
-                                   "name":  "The Midnight Sun",
-                                   "art":  "phoenix",
-                                   "health":  157,
-                                   "power":  21,
-                                   "armor":  5,
-                                   "xp":  50,
-                                   "gold":  57,
-                                   "attack":  "Solar Talon",
-                                   "special":  "Total Eclipse",
-                                   "specialEvery":  3,
-                                   "arrival":  "A black sun unfolds and the road home burns into view.",
-                                   "specialEffect":  "Renew",
-                                   "speed":  16,
-                                   "evasion":  19
-                               },
-                      "mapArt":  "sunfall",
-                      "arenaArt":  "arena3",
-                      "encounterSize":  3,
-                      "entryX":  64,
-                      "entryY":  20
-                  }
-              ]
+{
+  "waveSeconds": 180,
+  "starter": {
+    "id": "wayfarer",
+    "name": "Ren, the Wayfarer",
+    "category": "Recruit",
+    "fixedPose": true,
+    "family": "Vanguard",
+    "art": "wayfarer",
+    "detail": "A traveler from beyond the gate.",
+    "tier": 4,
+    "health": 4,
+    "power": 1,
+    "armor": 0,
+    "price": 0,
+    "slot": "",
+    "skill": "Cleave",
+    "speed": 10,
+    "accuracy": 20
+  },
+  "rewards": [
+    {
+      "id": "lancer",
+      "name": "Iona, the Lantern",
+      "category": "Recruit",
+      "fixedPose": true,
+      "family": "Vanguard",
+      "art": "lancer",
+      "detail": "A spear guard with a piercing strike.",
+      "tier": 4,
+      "health": 5,
+      "power": 1,
+      "armor": 1,
+      "price": 0,
+      "slot": "",
+      "skill": "Pierce",
+      "speed": 8,
+      "accuracy": 18
+    },
+    {
+      "id": "healer",
+      "name": "Sable, the Moonsinger",
+      "category": "Recruit",
+      "fixedPose": true,
+      "family": "Mystic",
+      "art": "healer",
+      "detail": "Moonlight mends wounds in battle.",
+      "tier": 4,
+      "health": 0,
+      "power": 2,
+      "armor": 0,
+      "price": 0,
+      "slot": "",
+      "skill": "Mend",
+      "speed": 9,
+      "accuracy": 19
+    },
+    {
+      "id": "archer",
+      "name": "Orrin, the Greenward",
+      "category": "Recruit",
+      "fixedPose": true,
+      "family": "Wild",
+      "art": "archer",
+      "detail": "A ranger who lands two quick blows.",
+      "tier": 4,
+      "health": 2,
+      "power": 3,
+      "armor": 0,
+      "price": 0,
+      "slot": "",
+      "skill": "Volley",
+      "speed": 15,
+      "accuracy": 25
+    },
+    {
+      "id": "warden",
+      "name": "Tern, the Gateward",
+      "category": "Recruit",
+      "fixedPose": true,
+      "family": "Vanguard",
+      "art": "warden",
+      "detail": "A patient fighter with fortified armor.",
+      "tier": 4,
+      "health": 8,
+      "power": 0,
+      "armor": 2,
+      "price": 0,
+      "slot": "",
+      "skill": "Bulwark",
+      "speed": 6,
+      "accuracy": 16
+    },
+    {
+      "id": "duelist",
+      "name": "Vesper, the Duellist",
+      "category": "Recruit",
+      "fixedPose": true,
+      "family": "Vanguard",
+      "art": "duelist",
+      "detail": "A quick duellist who cuts twice.",
+      "tier": 4,
+      "health": 4,
+      "power": 5,
+      "armor": 0,
+      "price": 0,
+      "slot": "",
+      "skill": "Volley",
+      "speed": 16,
+      "accuracy": 26
+    },
+    {
+      "id": "seer",
+      "name": "Naia, the Star Seer",
+      "category": "Recruit",
+      "fixedPose": true,
+      "family": "Mystic",
+      "art": "seer",
+      "detail": "Starlight strengthens restorative magic.",
+      "tier": 4,
+      "health": 6,
+      "power": 3,
+      "armor": 1,
+      "price": 0,
+      "slot": "",
+      "skill": "Mend",
+      "speed": 11,
+      "accuracy": 21
+    },
+    {
+      "id": "hunt",
+      "name": "Sorrel, the Frosthunter",
+      "category": "Recruit",
+      "fixedPose": true,
+      "family": "Wild",
+      "art": "hunt",
+      "detail": "An archer who pierces heavy armor.",
+      "tier": 4,
+      "health": 7,
+      "power": 6,
+      "armor": 1,
+      "price": 0,
+      "slot": "",
+      "skill": "Pierce",
+      "speed": 13,
+      "accuracy": 23
+    },
+    {
+      "id": "sentinel",
+      "name": "Aster, the Dawn Saint",
+      "category": "Recruit",
+      "fixedPose": true,
+      "family": "Vanguard",
+      "art": "sentinel",
+      "detail": "A champion sworn to shield the party.",
+      "tier": 4,
+      "health": 14,
+      "power": 8,
+      "armor": 3,
+      "price": 0,
+      "slot": "",
+      "skill": "Bulwark",
+      "speed": 8,
+      "accuracy": 18
+    },
+    {
+      "id": "pip",
+      "name": "Pip, the Bramble Slime",
+      "category": "Recruit",
+      "family": "Bramble",
+      "art": "pip",
+      "tier": 1,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Mend",
+      "health": 4,
+      "power": 0,
+      "armor": 0,
+      "speed": 7,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Mend patches up the weakest ally and bumps the foe."
+    },
+    {
+      "id": "shooth",
+      "name": "Shooth, the Walking Stump",
+      "category": "Recruit",
+      "family": "Bramble",
+      "art": "shooth",
+      "tier": 1,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Sap",
+      "health": 8,
+      "power": 0,
+      "armor": 1,
+      "speed": 5,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Sap weakens the foe for 2 rounds and chips extra Break."
+    },
+    {
+      "id": "wispwing",
+      "name": "Wispwing, the Lantern Moth",
+      "category": "Recruit",
+      "family": "Glimmer",
+      "art": "wispwing",
+      "tier": 1,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Rally",
+      "health": 1,
+      "power": 1,
+      "armor": 0,
+      "speed": 11,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Rally strikes and gives Wispwing Haste for 2 rounds."
+    },
+    {
+      "id": "rumble",
+      "name": "Rumble, the Pocket Boulder",
+      "category": "Recruit",
+      "family": "Stone",
+      "art": "rumble",
+      "tier": 1,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Bulwark",
+      "health": 7,
+      "power": 0,
+      "armor": 2,
+      "speed": 4,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Bulwark hits and Guards Rumble for the round."
+    },
+    {
+      "id": "button",
+      "name": "Button, the Spore Scout",
+      "category": "Recruit",
+      "family": "Bramble",
+      "art": "button",
+      "tier": 1,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Spore",
+      "health": 3,
+      "power": 1,
+      "armor": 0,
+      "speed": 8,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Spore poisons the foe for 3 damage per round."
+    },
+    {
+      "id": "tinder",
+      "name": "Tinder, the Ember Cub",
+      "category": "Recruit",
+      "family": "Glimmer",
+      "art": "tinder",
+      "tier": 2,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Cleave",
+      "health": 4,
+      "power": 3,
+      "armor": 0,
+      "speed": 9,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Cleave delivers a heavy blow and extra Break."
+    },
+    {
+      "id": "rill",
+      "name": "Rill, the Brook Newt",
+      "category": "Recruit",
+      "family": "Glimmer",
+      "art": "rill",
+      "tier": 2,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Frostbite",
+      "health": 6,
+      "power": 1,
+      "armor": 1,
+      "speed": 9,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Frostbite slows the foe for 2 rounds and chips extra Break."
+    },
+    {
+      "id": "flint",
+      "name": "Flint, the Marble Hatchling",
+      "category": "Recruit",
+      "family": "Stone",
+      "art": "flint",
+      "tier": 3,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Pierce",
+      "health": 7,
+      "power": 3,
+      "armor": 1,
+      "speed": 7,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Pierce ignores armor and takes extra Break."
+    },
+    {
+      "id": "sunbird",
+      "name": "Daybreak, the Candlebird",
+      "category": "Recruit",
+      "family": "Glimmer",
+      "art": "sunbird",
+      "tier": 5,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Rally",
+      "health": 9,
+      "power": 6,
+      "armor": 1,
+      "speed": 12,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Rally gives Daybreak Haste after a powerful hit."
+    },
+    {
+      "id": "sword1",
+      "name": "Ironleaf Edge",
+      "category": "Equipment",
+      "family": "sword",
+      "slot": "Blade",
+      "art": "item_sword1",
+      "wornArt": "sword",
+      "tier": 1,
+      "health": 0,
+      "power": 1,
+      "armor": 0,
+      "price": 10,
+      "detail": "Attack takes 1 extra Break.",
+      "effects": [
+        {
+          "trigger": "Attack",
+          "kind": "Stagger",
+          "amount": 1
+        }
+      ],
+      "iconStyle": "ironleaf"
+    },
+    {
+      "id": "shield1",
+      "name": "Oathwood Shield",
+      "category": "Equipment",
+      "family": "shield",
+      "slot": "Ward",
+      "art": "item_shield1",
+      "wornArt": "shield",
+      "tier": 1,
+      "health": 5,
+      "power": 0,
+      "armor": 1,
+      "price": 10,
+      "detail": "Guard grants 3 Ward.",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Barrier",
+          "amount": 3
+        }
+      ],
+      "iconStyle": "oathwood"
+    },
+    {
+      "id": "circlet1",
+      "name": "Sunseed Circlet",
+      "category": "Equipment",
+      "family": "circlet",
+      "slot": "Sigil",
+      "art": "item_circlet1",
+      "wornArt": "circlet",
+      "tier": 1,
+      "health": 3,
+      "power": 0,
+      "armor": 0,
+      "price": 10,
+      "detail": "Start each fight with 1 extra Focus.",
+      "effects": [
+        {
+          "trigger": "BattleStart",
+          "kind": "Focus",
+          "amount": 1
+        }
+      ],
+      "iconStyle": "sunseed"
+    },
+    {
+      "id": "wand1",
+      "name": "Amethyst Rod",
+      "category": "Equipment",
+      "family": "wand",
+      "slot": "Blade",
+      "art": "item_wand1",
+      "wornArt": "wand",
+      "tier": 1,
+      "health": 1,
+      "power": 1,
+      "armor": 0,
+      "price": 10,
+      "detail": "Skills deal 2 extra damage.",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Power",
+          "amount": 2
+        }
+      ],
+      "iconStyle": "amethyst"
+    },
+    {
+      "id": "willow",
+      "name": "Willow Buckler",
+      "category": "Equipment",
+      "family": "shield",
+      "slot": "Ward",
+      "art": "item_willow",
+      "wornArt": "shield",
+      "tier": 1,
+      "health": 4,
+      "power": 0,
+      "armor": 1,
+      "price": 10,
+      "detail": "Guard restores 3 HP.",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Heal",
+          "amount": 3
+        }
+      ],
+      "iconStyle": "oathwood"
+    },
+    {
+      "id": "bark",
+      "name": "Barkskin Pin",
+      "category": "Equipment",
+      "family": "circlet",
+      "slot": "Sigil",
+      "art": "item_bark",
+      "wornArt": "circlet",
+      "tier": 1,
+      "health": 4,
+      "power": 0,
+      "armor": 0,
+      "price": 10,
+      "detail": "Start each fight with 5 Ward.",
+      "effects": [
+        {
+          "trigger": "BattleStart",
+          "kind": "Barrier",
+          "amount": 5
+        }
+      ],
+      "iconStyle": "briar"
+    },
+    {
+      "id": "flint_knife",
+      "name": "Flint Knife",
+      "category": "Equipment",
+      "family": "sword",
+      "slot": "Blade",
+      "art": "item_flint_knife",
+      "wornArt": "sword",
+      "tier": 1,
+      "health": 0,
+      "power": 1,
+      "armor": 0,
+      "price": 10,
+      "detail": "Deal 3 extra damage to foes below half HP.",
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "Execute",
+          "amount": 3
+        }
+      ],
+      "iconStyle": "ironleaf"
+    },
+    {
+      "id": "dewdrop",
+      "name": "Dewdrop Pendant",
+      "category": "Equipment",
+      "family": "circlet",
+      "slot": "Sigil",
+      "art": "item_dewdrop",
+      "wornArt": "circlet",
+      "tier": 1,
+      "health": 2,
+      "power": 0,
+      "armor": 0,
+      "price": 10,
+      "detail": "Guard removes 1 ailment.",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Cleanse",
+          "amount": 1
+        }
+      ],
+      "iconStyle": "sunseed"
+    },
+    {
+      "id": "sword2",
+      "name": "Cinder Sabre",
+      "category": "Equipment",
+      "family": "sword",
+      "slot": "Blade",
+      "art": "item_sword2",
+      "wornArt": "sword",
+      "tier": 2,
+      "health": 0,
+      "power": 2,
+      "armor": 0,
+      "price": 17,
+      "detail": "Attacks Burn for 3 damage per round for 2 rounds.",
+      "effects": [
+        {
+          "trigger": "Attack",
+          "kind": "Status",
+          "amount": 3,
+          "status": "Burn",
+          "rounds": 2
+        }
+      ],
+      "iconStyle": "cinder"
+    },
+    {
+      "id": "shield2",
+      "name": "Mossheart Buckler",
+      "category": "Equipment",
+      "family": "shield",
+      "slot": "Ward",
+      "art": "item_shield2",
+      "wornArt": "shield",
+      "tier": 2,
+      "health": 7,
+      "power": 0,
+      "armor": 1,
+      "price": 17,
+      "detail": "Guard gives Regen 3 for 2 rounds.",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "SelfStatus",
+          "amount": 3,
+          "status": "Regen",
+          "rounds": 2
+        }
+      ],
+      "iconStyle": "briar"
+    },
+    {
+      "id": "circlet2",
+      "name": "Quartz Hourglass",
+      "category": "Equipment",
+      "family": "circlet",
+      "slot": "Sigil",
+      "art": "item_circlet2",
+      "wornArt": "circlet",
+      "tier": 2,
+      "health": 2,
+      "power": 0,
+      "armor": 0,
+      "price": 17,
+      "detail": "Begin with Haste 5 for 2 rounds.",
+      "effects": [
+        {
+          "trigger": "BattleStart",
+          "kind": "SelfStatus",
+          "amount": 5,
+          "status": "Haste",
+          "rounds": 2
+        }
+      ],
+      "iconStyle": "hourglass"
+    },
+    {
+      "id": "wand2",
+      "name": "Rimeglass Rod",
+      "category": "Equipment",
+      "family": "wand",
+      "slot": "Blade",
+      "art": "item_wand2",
+      "wornArt": "wand",
+      "tier": 2,
+      "health": 0,
+      "power": 2,
+      "armor": 0,
+      "price": 17,
+      "detail": "Skills Chill the foe, reducing speed by 5 for 2 rounds.",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Status",
+          "amount": 5,
+          "status": "Chill",
+          "rounds": 2
+        }
+      ],
+      "iconStyle": "rime"
+    },
+    {
+      "id": "thorn",
+      "name": "Nightbriar Dirk",
+      "category": "Equipment",
+      "family": "sword",
+      "slot": "Blade",
+      "art": "item_thorn",
+      "wornArt": "sword",
+      "tier": 2,
+      "health": 0,
+      "power": 2,
+      "armor": 0,
+      "price": 17,
+      "detail": "Attacks Poison for 3 damage per round for 3 rounds.",
+      "effects": [
+        {
+          "trigger": "Attack",
+          "kind": "Status",
+          "amount": 3,
+          "status": "Poison",
+          "rounds": 3
+        }
+      ],
+      "iconStyle": "briar"
+    },
+    {
+      "id": "bloodglass",
+      "name": "Bloodglass Fang",
+      "category": "Equipment",
+      "family": "sword",
+      "slot": "Blade",
+      "art": "item_bloodglass",
+      "wornArt": "sword",
+      "tier": 2,
+      "health": 0,
+      "power": 2,
+      "armor": 0,
+      "price": 17,
+      "detail": "Restore up to 3 HP when a hit deals damage.",
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "Leech",
+          "amount": 3
+        }
+      ],
+      "iconStyle": "bloodglass"
+    },
+    {
+      "id": "brace",
+      "name": "Stonebrace",
+      "category": "Equipment",
+      "family": "shield",
+      "slot": "Ward",
+      "art": "item_brace",
+      "wornArt": "shield",
+      "tier": 2,
+      "health": 6,
+      "power": 0,
+      "armor": 2,
+      "price": 17,
+      "detail": "Start each fight with 9 Ward.",
+      "effects": [
+        {
+          "trigger": "BattleStart",
+          "kind": "Barrier",
+          "amount": 9
+        }
+      ],
+      "iconStyle": "oathwood"
+    },
+    {
+      "id": "clearmind",
+      "name": "Clearmind Loop",
+      "category": "Equipment",
+      "family": "circlet",
+      "slot": "Sigil",
+      "art": "item_clearmind",
+      "wornArt": "circlet",
+      "tier": 2,
+      "health": 2,
+      "power": 0,
+      "armor": 0,
+      "price": 17,
+      "detail": "Guard removes 1 ailment and grants 2 Ward.",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Cleanse",
+          "amount": 1
+        },
+        {
+          "trigger": "Guard",
+          "kind": "Barrier",
+          "amount": 2
+        }
+      ],
+      "iconStyle": "amethyst"
+    },
+    {
+      "id": "sword3",
+      "name": "Faultline Axe",
+      "category": "Equipment",
+      "family": "sword",
+      "slot": "Blade",
+      "art": "item_sword3",
+      "wornArt": "sword",
+      "tier": 3,
+      "health": 0,
+      "power": 3,
+      "armor": 0,
+      "price": 25,
+      "detail": "Landed attacks and skills take 2 extra Break. Breaking grants 1 Focus.",
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "Stagger",
+          "amount": 2
+        },
+        {
+          "trigger": "Break",
+          "kind": "Focus",
+          "amount": 1
+        }
+      ],
+      "iconStyle": "faultline"
+    },
+    {
+      "id": "shield3",
+      "name": "Mirrorwood Aegis",
+      "category": "Equipment",
+      "family": "shield",
+      "slot": "Ward",
+      "art": "item_shield3",
+      "wornArt": "shield",
+      "tier": 3,
+      "health": 9,
+      "power": 0,
+      "armor": 2,
+      "price": 25,
+      "detail": "Guard grants 6 Ward and Resolve against the next ailment.",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Barrier",
+          "amount": 6
+        },
+        {
+          "trigger": "Guard",
+          "kind": "SelfStatus",
+          "amount": 1,
+          "status": "Resolve",
+          "rounds": 1
+        }
+      ],
+      "iconStyle": "mirror"
+    },
+    {
+      "id": "circlet3",
+      "name": "Marionette Knot",
+      "category": "Equipment",
+      "family": "circlet",
+      "slot": "Sigil",
+      "art": "item_circlet3",
+      "wornArt": "circlet",
+      "tier": 3,
+      "health": 2,
+      "power": 0,
+      "armor": 1,
+      "price": 25,
+      "detail": "Guard gives Haste 6 for 2 rounds. Start with 1 extra Focus.",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "SelfStatus",
+          "amount": 6,
+          "status": "Haste",
+          "rounds": 2
+        },
+        {
+          "trigger": "BattleStart",
+          "kind": "Focus",
+          "amount": 1
+        }
+      ],
+      "iconStyle": "hourglass"
+    },
+    {
+      "id": "wand3",
+      "name": "Glassweaver Spindle",
+      "category": "Equipment",
+      "family": "wand",
+      "slot": "Blade",
+      "art": "item_wand3",
+      "wornArt": "wand",
+      "tier": 3,
+      "health": 1,
+      "power": 3,
+      "armor": 0,
+      "price": 25,
+      "detail": "Skills inflict Exposed, adding 5 damage to later hits for 2 rounds.",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Status",
+          "amount": 5,
+          "status": "Exposed",
+          "rounds": 2
+        }
+      ],
+      "iconStyle": "mirror"
+    },
+    {
+      "id": "vulture",
+      "name": "Vulture's Promise",
+      "category": "Equipment",
+      "family": "sword",
+      "slot": "Blade",
+      "art": "item_vulture",
+      "wornArt": "sword",
+      "tier": 3,
+      "health": 0,
+      "power": 3,
+      "armor": 0,
+      "price": 25,
+      "detail": "Deal 7 more damage to foes below half HP.",
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "Execute",
+          "amount": 7
+        }
+      ],
+      "iconStyle": "bloodglass"
+    },
+    {
+      "id": "mercy",
+      "name": "Mercy Bell",
+      "category": "Equipment",
+      "family": "circlet",
+      "slot": "Sigil",
+      "art": "item_mercy",
+      "wornArt": "circlet",
+      "tier": 3,
+      "health": 4,
+      "power": 0,
+      "armor": 0,
+      "price": 25,
+      "detail": "When damaged, recover 2 HP. Guard removes 2 ailments.",
+      "effects": [
+        {
+          "trigger": "Damaged",
+          "kind": "Heal",
+          "amount": 2
+        },
+        {
+          "trigger": "Guard",
+          "kind": "Cleanse",
+          "amount": 2
+        }
+      ],
+      "iconStyle": "bell"
+    },
+    {
+      "id": "lodestone",
+      "name": "Lodestone Ward",
+      "category": "Equipment",
+      "family": "shield",
+      "slot": "Ward",
+      "art": "item_lodestone",
+      "wornArt": "shield",
+      "tier": 3,
+      "health": 6,
+      "power": 0,
+      "armor": 2,
+      "price": 25,
+      "detail": "Start each round with 3 more Ward.",
+      "effects": [
+        {
+          "trigger": "RoundStart",
+          "kind": "Barrier",
+          "amount": 3
+        }
+      ],
+      "iconStyle": "faultline"
+    },
+    {
+      "id": "nightmote",
+      "name": "Nightmote Lamp",
+      "category": "Equipment",
+      "family": "wand",
+      "slot": "Blade",
+      "art": "item_nightmote",
+      "wornArt": "wand",
+      "tier": 3,
+      "health": 0,
+      "power": 3,
+      "armor": 0,
+      "price": 25,
+      "detail": "Hits sap 4 enemy power for 1 round.",
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "Drain",
+          "amount": 4
+        }
+      ],
+      "iconStyle": "amethyst"
+    },
+    {
+      "id": "sword4",
+      "name": "Violet Sundering",
+      "category": "Equipment",
+      "family": "sword",
+      "slot": "Blade",
+      "art": "item_sword4",
+      "wornArt": "sword",
+      "tier": 4,
+      "health": 0,
+      "power": 5,
+      "armor": 0,
+      "price": 34,
+      "detail": "Hit Broken or Exposed foes for 9 more. Skills take 2 extra Break.",
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "Exploit",
+          "amount": 9
+        },
+        {
+          "trigger": "Skill",
+          "kind": "Stagger",
+          "amount": 2
+        }
+      ],
+      "iconStyle": "faultline"
+    },
+    {
+      "id": "shield4",
+      "name": "Moonlit Bastion",
+      "category": "Equipment",
+      "family": "shield",
+      "slot": "Ward",
+      "art": "item_shield4",
+      "wornArt": "shield",
+      "tier": 4,
+      "health": 12,
+      "power": 0,
+      "armor": 2,
+      "price": 34,
+      "detail": "Start with 12 Ward. Guard restores 6 HP and removes 1 ailment.",
+      "effects": [
+        {
+          "trigger": "BattleStart",
+          "kind": "Barrier",
+          "amount": 12
+        },
+        {
+          "trigger": "Guard",
+          "kind": "Heal",
+          "amount": 6
+        },
+        {
+          "trigger": "Guard",
+          "kind": "Cleanse",
+          "amount": 1
+        }
+      ],
+      "iconStyle": "mirror"
+    },
+    {
+      "id": "circlet4",
+      "name": "Pilgrim's Second Breath",
+      "category": "Equipment",
+      "family": "circlet",
+      "slot": "Sigil",
+      "art": "item_circlet4",
+      "wornArt": "circlet",
+      "tier": 4,
+      "health": 6,
+      "power": 0,
+      "armor": 1,
+      "price": 34,
+      "detail": "Breaking a foe gives 1 Focus and Regen 4 for 2 rounds.",
+      "effects": [
+        {
+          "trigger": "Break",
+          "kind": "Focus",
+          "amount": 1
+        },
+        {
+          "trigger": "Break",
+          "kind": "SelfStatus",
+          "amount": 4,
+          "status": "Regen",
+          "rounds": 2
+        }
+      ],
+      "iconStyle": "bell"
+    },
+    {
+      "id": "wand4",
+      "name": "Coilstorm Scepter",
+      "category": "Equipment",
+      "family": "wand",
+      "slot": "Blade",
+      "art": "item_wand4",
+      "wornArt": "wand",
+      "tier": 4,
+      "health": 0,
+      "power": 4,
+      "armor": 0,
+      "price": 34,
+      "detail": "Skills Chill by 5 and Weaken by 4 for 2 rounds, and take 2 extra Break.",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Status",
+          "amount": 5,
+          "status": "Chill",
+          "rounds": 2
+        },
+        {
+          "trigger": "Skill",
+          "kind": "Status",
+          "amount": 4,
+          "status": "Weaken",
+          "rounds": 2
+        },
+        {
+          "trigger": "Skill",
+          "kind": "Stagger",
+          "amount": 2
+        }
+      ],
+      "iconStyle": "rime"
+    },
+    {
+      "id": "fireheart",
+      "name": "Crown of Kindling",
+      "category": "Equipment",
+      "family": "circlet",
+      "slot": "Sigil",
+      "art": "item_fireheart",
+      "wornArt": "circlet",
+      "tier": 4,
+      "health": 4,
+      "power": 1,
+      "armor": 0,
+      "price": 34,
+      "detail": "Skills Burn for 6 per round for 2 rounds. Guard grants 5 Ward.",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Status",
+          "amount": 6,
+          "status": "Burn",
+          "rounds": 2
+        },
+        {
+          "trigger": "Guard",
+          "kind": "Barrier",
+          "amount": 5
+        }
+      ],
+      "iconStyle": "cinder"
+    },
+    {
+      "id": "tide",
+      "name": "Undertow Carapace",
+      "category": "Equipment",
+      "family": "shield",
+      "slot": "Ward",
+      "art": "item_tide",
+      "wornArt": "shield",
+      "tier": 4,
+      "health": 9,
+      "power": 0,
+      "armor": 3,
+      "price": 34,
+      "detail": "Start each round with 4 Ward. Guard gives Haste 5 for 2 rounds.",
+      "effects": [
+        {
+          "trigger": "RoundStart",
+          "kind": "Barrier",
+          "amount": 4
+        },
+        {
+          "trigger": "Guard",
+          "kind": "SelfStatus",
+          "amount": 5,
+          "status": "Haste",
+          "rounds": 2
+        }
+      ],
+      "iconStyle": "rime"
+    },
+    {
+      "id": "sunspike",
+      "name": "Solstice Verdict",
+      "category": "Equipment",
+      "family": "sword",
+      "slot": "Blade",
+      "art": "item_sunspike",
+      "wornArt": "sword",
+      "tier": 5,
+      "health": 0,
+      "power": 7,
+      "armor": 0,
+      "price": 49,
+      "detail": "Break hits grant Focus. Strike Broken or Exposed foes for 12 more.",
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "Exploit",
+          "amount": 12
+        },
+        {
+          "trigger": "Strike",
+          "kind": "Stagger",
+          "amount": 2
+        },
+        {
+          "trigger": "Break",
+          "kind": "Focus",
+          "amount": 1
+        }
+      ],
+      "iconStyle": "solstice"
+    },
+    {
+      "id": "cinderheart",
+      "name": "Last Ember",
+      "category": "Equipment",
+      "family": "wand",
+      "slot": "Blade",
+      "art": "item_cinderheart",
+      "wornArt": "wand",
+      "tier": 5,
+      "health": 4,
+      "power": 6,
+      "armor": 0,
+      "price": 49,
+      "detail": "Skills Burn for 8 per round for 3 rounds and restore up to 5 HP.",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Status",
+          "amount": 8,
+          "status": "Burn",
+          "rounds": 3
+        },
+        {
+          "trigger": "Skill",
+          "kind": "Leech",
+          "amount": 5
+        }
+      ],
+      "iconStyle": "solstice"
+    },
+    {
+      "id": "ivory",
+      "name": "Ward of the First Gate",
+      "category": "Equipment",
+      "family": "shield",
+      "slot": "Ward",
+      "art": "item_ivory",
+      "wornArt": "shield",
+      "tier": 5,
+      "health": 13,
+      "power": 0,
+      "armor": 4,
+      "price": 49,
+      "detail": "Start with 16 Ward. Guard grants 8 Ward and cleanses 2 ailments.",
+      "effects": [
+        {
+          "trigger": "BattleStart",
+          "kind": "Barrier",
+          "amount": 16
+        },
+        {
+          "trigger": "Guard",
+          "kind": "Barrier",
+          "amount": 8
+        },
+        {
+          "trigger": "Guard",
+          "kind": "Cleanse",
+          "amount": 2
+        }
+      ],
+      "iconStyle": "solstice"
+    },
+    {
+      "id": "chronicle",
+      "name": "Clock of the Returning Sun",
+      "category": "Equipment",
+      "family": "circlet",
+      "slot": "Sigil",
+      "art": "item_chronicle",
+      "wornArt": "circlet",
+      "tier": 5,
+      "health": 6,
+      "power": 0,
+      "armor": 1,
+      "price": 49,
+      "detail": "Start with Haste 7 and 1 Focus. Breaking grants 1 Focus and 7 Ward.",
+      "effects": [
+        {
+          "trigger": "BattleStart",
+          "kind": "SelfStatus",
+          "amount": 7,
+          "status": "Haste",
+          "rounds": 3
+        },
+        {
+          "trigger": "BattleStart",
+          "kind": "Focus",
+          "amount": 1
+        },
+        {
+          "trigger": "Break",
+          "kind": "Focus",
+          "amount": 1
+        },
+        {
+          "trigger": "Break",
+          "kind": "Barrier",
+          "amount": 7
+        }
+      ],
+      "iconStyle": "hourglass"
+    }
+  ],
+  "waves": [
+    {
+      "region": "Castle Green",
+      "encounters": [
+        {
+          "name": "Bramble Slime",
+          "art": "slime",
+          "health": 20,
+          "power": 5,
+          "armor": 0,
+          "xp": 7,
+          "gold": 5,
+          "attack": "Lashing Vine",
+          "special": "",
+          "specialEvery": 0,
+          "arrival": "",
+          "speed": 5,
+          "evasion": 8,
+          "stability": 4
+        },
+        {
+          "name": "Copperback",
+          "art": "beetle",
+          "health": 24,
+          "power": 6,
+          "armor": 1,
+          "xp": 9,
+          "gold": 7,
+          "attack": "Shell Rush",
+          "special": "",
+          "specialEvery": 0,
+          "arrival": "",
+          "speed": 8,
+          "evasion": 11,
+          "stability": 4
+        }
+      ],
+      "boss": {
+        "name": "The Hollowhart",
+        "art": "stag",
+        "health": 65,
+        "power": 8,
+        "armor": 2,
+        "xp": 20,
+        "gold": 24,
+        "attack": "Antler Sweep",
+        "special": "Rootbreaker",
+        "specialEvery": 3,
+        "arrival": "The old road buckles as a crown of branches rises.",
+        "specialEffect": "",
+        "speed": 10,
+        "evasion": 13,
+        "stability": 6,
+        "specialStatus": "Weaken",
+        "statusRounds": 2
+      },
+      "mapArt": "overworld",
+      "arenaArt": "arena0",
+      "encounterSize": 2,
+      "entryX": 64,
+      "entryY": 20
+    },
+    {
+      "region": "Copperwood",
+      "encounters": [
+        {
+          "name": "Duskwing",
+          "art": "bat",
+          "health": 33,
+          "power": 9,
+          "armor": 1,
+          "xp": 12,
+          "gold": 8,
+          "attack": "Wing Snare",
+          "special": "",
+          "specialEvery": 0,
+          "arrival": "",
+          "speed": 16,
+          "evasion": 19,
+          "stability": 4
+        },
+        {
+          "name": "Amber Wisp",
+          "art": "ghost",
+          "health": 30,
+          "power": 10,
+          "armor": 1,
+          "xp": 12,
+          "gold": 9,
+          "attack": "Cinder Touch",
+          "special": "",
+          "specialEvery": 0,
+          "arrival": "",
+          "speed": 12,
+          "evasion": 15,
+          "stability": 4
+        }
+      ],
+      "boss": {
+        "name": "The Red Gatekeeper",
+        "art": "knight",
+        "health": 96,
+        "power": 13,
+        "armor": 3,
+        "xp": 28,
+        "gold": 33,
+        "attack": "Gateblade",
+        "special": "Crimson Oath",
+        "specialEvery": 3,
+        "arrival": "A mailed figure steps through the seal and raises its blade.",
+        "specialEffect": "Ward",
+        "speed": 12,
+        "evasion": 15,
+        "stability": 8,
+        "specialStatus": "Exposed",
+        "statusRounds": 2
+      },
+      "mapArt": "copperwood",
+      "arenaArt": "arena1",
+      "encounterSize": 2,
+      "entryX": 64,
+      "entryY": 20
+    },
+    {
+      "region": "Frostmere",
+      "encounters": [
+        {
+          "name": "Glacier Duskwing",
+          "art": "bat",
+          "health": 47,
+          "power": 13,
+          "armor": 2,
+          "xp": 16,
+          "gold": 11,
+          "attack": "Frost Dive",
+          "special": "",
+          "specialEvery": 0,
+          "arrival": "",
+          "speed": 16,
+          "evasion": 19,
+          "stability": 5
+        },
+        {
+          "name": "Rimeback",
+          "art": "beetle",
+          "health": 54,
+          "power": 12,
+          "armor": 3,
+          "xp": 18,
+          "gold": 12,
+          "attack": "Ice Ram",
+          "special": "",
+          "specialEvery": 0,
+          "arrival": "",
+          "speed": 8,
+          "evasion": 11,
+          "stability": 5
+        }
+      ],
+      "boss": {
+        "name": "The Glass Wyvern",
+        "art": "wyvern",
+        "health": 125,
+        "power": 17,
+        "armor": 4,
+        "xp": 37,
+        "gold": 44,
+        "attack": "Shard Claw",
+        "special": "Whiteout",
+        "specialEvery": 3,
+        "arrival": "The air turns to glass beneath two beating wings.",
+        "specialEffect": "Drain",
+        "speed": 14,
+        "evasion": 17,
+        "stability": 9,
+        "specialStatus": "Chill",
+        "statusRounds": 2
+      },
+      "mapArt": "frostmere",
+      "arenaArt": "arena2",
+      "encounterSize": 3,
+      "entryX": 64,
+      "entryY": 20
+    },
+    {
+      "region": "The Sunfall",
+      "encounters": [
+        {
+          "name": "Crown Wisp",
+          "art": "ghost",
+          "health": 63,
+          "power": 17,
+          "armor": 2,
+          "xp": 23,
+          "gold": 15,
+          "attack": "Crownfire",
+          "special": "",
+          "specialEvery": 0,
+          "arrival": "",
+          "speed": 12,
+          "evasion": 15,
+          "stability": 5
+        },
+        {
+          "name": "Sunthorn Slime",
+          "art": "slime",
+          "health": 67,
+          "power": 15,
+          "armor": 4,
+          "xp": 24,
+          "gold": 16,
+          "attack": "Scorch Vine",
+          "special": "",
+          "specialEvery": 0,
+          "arrival": "",
+          "speed": 5,
+          "evasion": 8,
+          "stability": 5
+        }
+      ],
+      "boss": {
+        "name": "The Midnight Sun",
+        "art": "phoenix",
+        "health": 157,
+        "power": 21,
+        "armor": 5,
+        "xp": 50,
+        "gold": 57,
+        "attack": "Solar Talon",
+        "special": "Total Eclipse",
+        "specialEvery": 3,
+        "arrival": "A black sun unfolds and the road home burns into view.",
+        "specialEffect": "Renew",
+        "speed": 16,
+        "evasion": 19,
+        "stability": 10,
+        "specialStatus": "Burn",
+        "statusRounds": 2
+      },
+      "mapArt": "sunfall",
+      "arenaArt": "arena3",
+      "encounterSize": 3,
+      "entryX": 64,
+      "entryY": 20
+    }
+  ]
 }

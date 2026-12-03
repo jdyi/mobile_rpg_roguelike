@@ -169,35 +169,25 @@ namespace Glasswake
             return sprite;
         }
 
-        public Sprite GearFrame(string id, int tier, int facing, bool stepping)
-        {
-            string atlasId = "gear_" + id + "_" + tier;
-            int frame = facing * 2 + (stepping ? 1 : 0);
-            string key = atlasId + "/" + frame;
-            if (art.TryGetValue(key, out Sprite sprite)) return sprite;
+        public const int PartyFrames = 8;
+        private const int PartyRows = 9;
 
-            var texture = PixelTexture(atlasId);
-            if (texture != null && texture.width % 6 == 0)
-            {
-                int width = texture.width / 6;
-                sprite = Sprite.Create(texture, new Rect(frame * width, 0, width, texture.height),
-                    Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
-            }
-            art.Add(key, sprite);
-            return sprite;
-        }
+        public Sprite GearFrame(string id, int tier, MotionPose pose, int frame) =>
+            AtlasFrame("gear_" + id + "_" + tier, PartyFrames, PartyRows, (int)pose, frame);
 
-        public Sprite MotionFrame(string id, MotionPose pose, int frame)
+        public Sprite MotionFrame(string id, MotionPose pose, int frame) =>
+            AtlasFrame("motion_" + id, PartyFrames, PartyRows, (int)pose, frame);
+
+        public Sprite AtlasFrame(string id, int columns, int rows, int row, int frame)
         {
-            const int columns = 4, rows = 8;
-            if ((int)pose >= rows) return null;
-            string key = "motion_" + id + "/" + (int)pose + "/" + frame;
+            if (row < 0 || row >= rows || frame < 0 || frame >= columns) return null;
+            string key = id + "/" + row + "/" + frame;
             if (art.TryGetValue(key, out Sprite sprite)) return sprite;
-            var texture = PixelTexture("motion_" + id);
+            var texture = PixelTexture(id);
             if (texture != null && texture.width % columns == 0 && texture.height % rows == 0)
             {
                 int width = texture.width / columns, height = texture.height / rows;
-                sprite = Sprite.Create(texture, new Rect(frame * width, (rows - 1 - (int)pose) * height, width, height),
+                sprite = Sprite.Create(texture, new Rect(frame * width, (rows - 1 - row) * height, width, height),
                     Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
             }
             art.Add(key, sprite);

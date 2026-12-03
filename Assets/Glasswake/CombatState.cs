@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Glasswake
+{
+    public enum CombatStatus { Burn = 1, Poison, Chill, Weaken, Exposed, Regen, Haste, Resolve }
+    public enum GearTrigger { BattleStart = 1, RoundStart, Attack, Strike, Skill, Guard, Break, Damaged }
+    public enum GearEffect { Status = 1, SelfStatus, Power, Execute, Exploit, Stagger, Focus, Barrier, Heal, Leech, Cleanse, Drain }
+
+    [Serializable]
+    public sealed class GearEffectDefinition
+    {
+        public string trigger, kind, status;
+        public int amount, rounds;
+        [NonSerialized] public GearTrigger Trigger;
+        [NonSerialized] public GearEffect Kind;
+        [NonSerialized] public CombatStatus Status;
+
+        public void Validate(string item)
+        {
+            if (!Enum.TryParse(trigger, out Trigger) || !Enum.IsDefined(typeof(GearTrigger), Trigger) ||
+                !Enum.TryParse(kind, out Kind) || !Enum.IsDefined(typeof(GearEffect), Kind) || amount <= 0 ||
+                ((Kind is GearEffect.Status or GearEffect.SelfStatus) &&
+                 (!Enum.TryParse(status, out Status) || !Enum.IsDefined(typeof(CombatStatus), Status) || rounds <= 0 ||
+                    CombatState.IsHarmful(Status) != (Kind == GearEffect.Status))) ||
+                ((Kind is GearEffect.Power or GearEffect.Execute or GearEffect.Exploit or GearEffect.Stagger or GearEffect.Status or GearEffect.Drain or GearEffect.Leech) &&
+                 Trigger is not (GearTrigger.Attack or GearTrigger.Strike or GearTrigger.Skill)))
+                throw new InvalidOperationException("Invalid gear effect for " + item + ": " + trigger + "/" + kind);
+        }
+    }
+
+    internal sealed class CombatState
+    {
+        private readonly Dictionary<CombatStatus, (int Strength, int Through)> statuses = new();
+        public readonly int MaxStability;
+        public int Stability, Barrier;
+        public bool Broken => Stability == 0;
+
+        public CombatState(int stability) => MaxStability = Stability = stability;
+
+        public int Strength(CombatStatus status) => statuses.TryGetValue(status, out var effect) ? effect.Strength : 0;
+
+        public bool Apply(CombatStatus status, int strength, int rounds, int round)
+        {
+            if (IsHarmful(status) && Strength(CombatStatus.Resolve) > 0)
+            {
+                statuses.Remove(CombatStatus.Resolve);
+                return false;
+            }
+            statuses.TryGetValue(status, out var old);
+            statuses[status] = (Math.Max(old.Strength, strength), Math.Max(old.Through, round + rounds));
+            return true;
+        }
+
+        public void Expire(int round)
+        {
+            foreach (var status in statuses.Where(x => x.Value.Through < round).Select(x => x.Key).ToArray())
+                statuses.Remove(status);
+        }
+
+        public int Cleanse(int count)
+        {
+            var harmful = statuses.Keys.Where(IsHarmful).Take(count).ToArray();
+            foreach (var status in harmful) statuses.Remove(status);
+            return harmful.Length;
+        }
+
+        public bool Stagger(int damage)
+        {
+            if (Broken) return false;
+            Stability = Math.Max(0, Stability - damage);
+            return Broken;
+        }
+
+        public int Absorb(int damage)
+        {
+            int absorbed = Math.Min(damage, Barrier);
+            Barrier -= absorbed;
+            return damage - absorbed;
+        }
+
+        public string Summary()
+        {
+            string posture = Broken ? "BROKEN" : "Break " + Stability + "/" + MaxStability;
+            string suffix = string.Join(" ", statuses.Keys.OrderBy(x => x));
+            if (Barrier > 0) suffix = "Ward " + Barrier + " " + suffix;
+            return suffix.Length == 0 ? posture : posture + "  " + suffix.TrimEnd();
+        }
+
+        public static bool IsHarmful(CombatStatus status) => status is CombatStatus.Burn or CombatStatus.Poison or
+            CombatStatus.Chill or CombatStatus.Weaken or CombatStatus.Exposed;
+    }
+}

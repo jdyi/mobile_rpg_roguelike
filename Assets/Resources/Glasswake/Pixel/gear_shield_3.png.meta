@@ -1,25 +1,7 @@
 fileFormatVersion: 2
 guid: 26df8b75ef95281449daf6ba54baa82f
 TextureImporter:
-  internalIDToNameTable:
-  - first:
-      213: -375828290790124763
-    second: gear_shield_3_0
-  - first:
-      213: 7896368658855702593
-    second: gear_shield_3_1
-  - first:
-      213: 9156004308374635164
-    second: gear_shield_3_2
-  - first:
-      213: -2193595181398960489
-    second: gear_shield_3_3
-  - first:
-      213: 3356178043858288273
-    second: gear_shield_3_4
-  - first:
-      213: -2709460313560570155
-    second: gear_shield_3_5
+  internalIDToNameTable: []
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -61,7 +43,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 0
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -72,7 +54,7 @@ TextureImporter:
   alphaUsage: 1
   alphaIsTransparency: 1
   spriteTessellationDetail: -1
-  textureType: 8
+  textureType: 0
   textureShape: 1
   singleChannelComponent: 0
   flipbookRows: 1
@@ -113,161 +95,10 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
-    sprites:
-    - serializedVersion: 2
-      name: gear_shield_3_0
-      rect:
-        serializedVersion: 2
-        x: 8
-        y: 8
-        width: 23
-        height: 18
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 52399e6292ac8caf0800000000000000
-      internalID: -375828290790124763
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_shield_3_1
-      rect:
-        serializedVersion: 2
-        x: 40
-        y: 8
-        width: 23
-        height: 18
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 1403f9e5579859d60800000000000000
-      internalID: 7896368658855702593
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_shield_3_2
-      rect:
-        serializedVersion: 2
-        x: 72
-        y: 8
-        width: 23
-        height: 18
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: c92cd9a6869a01f70800000000000000
-      internalID: 9156004308374635164
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_shield_3_3
-      rect:
-        serializedVersion: 2
-        x: 104
-        y: 8
-        width: 23
-        height: 18
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 796d4bffdc8ce81e0800000000000000
-      internalID: -2193595181398960489
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_shield_3_4
-      rect:
-        serializedVersion: 2
-        x: 136
-        y: 8
-        width: 21
-        height: 18
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 19e732b262a839e20800000000000000
-      internalID: 3356178043858288273
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_shield_3_5
-      rect:
-        serializedVersion: 2
-        x: 168
-        y: 8
-        width: 21
-        height: 18
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 5d6243d3330166ad0800000000000000
-      internalID: -2709460313560570155
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    outline: []
-    customData: 
-    physicsShape: []
-    bones: []
-    spriteID: 
-    internalID: 0
-    vertices: []
-    indices: 
-    edges: []
-    weights: []
-    secondaryTextures: []
-    spriteCustomMetadata:
-      entries: []
-    nameFileIdTable:
-      gear_shield_3_0: -375828290790124763
-      gear_shield_3_1: 7896368658855702593
-      gear_shield_3_2: 9156004308374635164
-      gear_shield_3_3: -2193595181398960489
-      gear_shield_3_4: 3356178043858288273
-      gear_shield_3_5: -2709460313560570155
-  mipmapLimitGroupName: 
+    sprites: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName:
   pSDRemoveMatte: 0
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+  userData:
+  assetBundleName:
+  assetBundleVariant:

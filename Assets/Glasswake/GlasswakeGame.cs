@@ -19,7 +19,7 @@ namespace Glasswake
         private const float FieldHeight = 596;
         private const float FieldFigureWidth = 64;
         private const float FieldFigureHeight = 80;
-        private const float WalkPixelsPerFrame = 6;
+        private const float WalkPixelsPerFrame = 3.5f;
         private const float OmenDuration = 4.2f;
 
         private GlasswakeView ui;
@@ -38,9 +38,13 @@ namespace Glasswake
         private readonly PartyTrail trail = new();
         private readonly List<Figure> fieldParty = new();
         private readonly List<Figure> fieldDepth = new(Expedition.PartyLimit);
+        private readonly (Image Image, Vector2 Point, float Starts)[] stepDust = new (Image, Vector2, float)[6];
+        private int dustIndex;
         private readonly Dictionary<object, Figure> figures = new();
         private readonly List<Button> targets = new();
+        private readonly List<Text> targetStates = new();
         private readonly List<Text> partyRows = new();
+        private readonly List<Text> partyStates = new();
         private RawImage mapImage;
         private RectTransform mapMarker, omenPortrait;
         private DirectionPad pad;
@@ -48,10 +52,13 @@ namespace Glasswake
         private Image omenVeil, omenKey, impactSprite;
         private Text impactAmount, recoverAmount;
         private Button attackButton, skillButton, guardButton, backButton;
+        private GameObject rulesOverlay;
         private string report, fieldNotice;
         private Order? choosingTarget;
         private object lastActor, lastTarget;
-        private const float ActionSeconds = .54f;
+        private const float ActionSeconds = .50f;
+        private const float ContactBeat = .35f;
+        private const float RecoveryBeat = .59f;
         private float actionStarted;
         private BattleImpact actionImpact;
         private int packPage, formationSlot = 1;
@@ -70,6 +77,7 @@ namespace Glasswake
             public Vector2 Home;
             public float FieldY;
             public MotionPose FieldFacing = MotionPose.Up;
+            public float Tempo;
             public bool FixedPose;
             public int Pose = -1;
         }
@@ -145,7 +153,8 @@ namespace Glasswake
         private IEnumerator WarmEncounter(WaveDefinition wave)
         {
             var artwork = wave.encounters.Select(foe => foe.art)
-                .Concat(new[] { wave.arenaArt, wave.boss.art, "fx_slash", "fx_claw", "fx_ward" })
+                .Concat(wave.encounters.Select(foe => "foe_" + foe.art))
+                .Concat(new[] { wave.arenaArt, wave.boss.art, "burst_slash", "burst_claw", "burst_ward" })
                 .Concat(run.Catalog.rewards.Select(reward => reward.art));
             foreach (string id in artwork.Distinct())
             {
@@ -161,7 +170,7 @@ namespace Glasswake
             ui.Resize();
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
             ui.TickTransition(dt);
-            if (phase == Phase.Field || (phase == Phase.Battle && !boss))
+            if (phase == Phase.Field || (phase == Phase.Battle && !boss && rulesOverlay == null))
             {
                 remaining = Mathf.Max(0, remaining - dt);
                 UpdateClock();
@@ -201,6 +210,13 @@ namespace Glasswake
             float traveled = Vector2.Distance(previous, position);
             if (traveled > .01f)
             {
+                const float dustInterval = WalkPixelsPerFrame * 3;
+                if (Mathf.FloorToInt(walkDistance / dustInterval) != Mathf.FloorToInt((walkDistance + traveled) / dustInterval))
+                {
+                    var dustImage = stepDust[dustIndex].Image;
+                    stepDust[dustIndex] = (dustImage, previous, Time.unscaledTime);
+                    dustIndex = (dustIndex + 1) % stepDust.Length;
+                }
                 facing = position - previous;
                 trail.Walk(position);
                 distance += traveled;
@@ -208,6 +224,7 @@ namespace Glasswake
             }
             RenderField(traveled > .01f, dt);
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
+            DrawStepDust();
             if (distance < encounterAt || !region.CanEncounter(position)) return;
 
             var choices = run.CurrentWave.encounters;
@@ -227,6 +244,7 @@ namespace Glasswake
         {
             var previous = phase;
             phase = screen;
+            rulesOverlay = null;
             ui.Clear();
             displayedSeconds = -1;
             switch (screen)
@@ -278,6 +296,13 @@ namespace Glasswake
             mapImage.raycastTarget = false;
             atmosphere = new FieldAtmosphere(ui, viewport, region, run.CurrentWave.mapArt,
                 new Vector2(FieldWidth, FieldHeight), FieldScale);
+            dustIndex = 0;
+            for (int i = 0; i < stepDust.Length; i++)
+            {
+                var dust = ui.Picture("walk_dust", 0, 0, 21, 17, viewport);
+                dust.enabled = false;
+                stepDust[i] = (dust, Vector2.zero, -1);
+            }
             fieldParty.Clear();
             foreach (var member in run.Active)
                 fieldParty.Add(DrawFigure(member, 0, 0, FieldFigureWidth, FieldFigureHeight, viewport));
@@ -313,6 +338,19 @@ namespace Glasswake
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
         }
 
+        private void DrawStepDust()
+        {
+            foreach (var (image, point, starts) in stepDust)
+            {
+                int frame = Mathf.FloorToInt((Time.unscaledTime - starts) / .055f);
+                image.enabled = starts >= 0 && frame < 4;
+                if (!image.enabled) continue;
+                var feet = ui.SnapToScreenPixel((point - fieldOrigin) * FieldScale);
+                image.rectTransform.anchoredPosition = new Vector2(feet.x - 10, -feet.y + 10);
+                image.sprite = ui.AtlasFrame("walk_dust", 4, 1, 0, frame);
+            }
+        }
+
         private void RenderField(bool moving, float dt)
         {
             var view = new Vector2(FieldWidth, FieldHeight) / FieldScale;
@@ -342,7 +380,7 @@ namespace Glasswake
                     bool sideways = figure.FieldFacing == MotionPose.Side ? x > y * .8f : x > y * 1.2f;
                     figure.FieldFacing = sideways ? MotionPose.Side : direction.y >= 0 ? MotionPose.Down : MotionPose.Up;
                 }
-                int frame = moving ? (Mathf.FloorToInt(walkDistance / WalkPixelsPerFrame) + i * 2) % 4 : 0;
+                int frame = moving ? (Mathf.FloorToInt(walkDistance / WalkPixelsPerFrame) + i * 3) % PartyFrames : 0;
                 SetAnimationPose(figure, run.Active[i].Character.art, figure.FieldFacing, frame,
                     figure.FieldFacing == MotionPose.Side && direction.x > 0);
                 var feet = ui.SnapToScreenPixel((point - fieldOrigin) * FieldScale);
@@ -380,7 +418,7 @@ namespace Glasswake
 
         private void SetAnimationPose(Figure figure, string id, MotionPose pose, int frameNumber, bool mirror)
         {
-            int frameIndex = (int)pose * 8 + frameNumber * 2 + (mirror ? 1 : 0);
+            int frameIndex = (int)pose * PartyFrames * 2 + frameNumber * 2 + (mirror ? 1 : 0);
             if (figure.Pose == frameIndex) return;
             figure.Pose = frameIndex;
             var motion = ui.MotionFrame(id, pose, frameNumber);
@@ -402,16 +440,16 @@ namespace Glasswake
                 figure.Sprite.sprite = ui.SpriteFor(id + "_" + facing + suffix) ?? ui.SpriteFor(id);
             }
             figure.Outfit.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
-            figure.Outfit.localRotation = pose == MotionPose.Fallen ? Quaternion.Euler(0, 0, -90) : Quaternion.identity;
-            if (motion != null || (int)pose >= (int)MotionPose.Attack)
+            bool legacyFall = motion == null && pose == MotionPose.Fallen;
+            figure.Outfit.localRotation = legacyFall ? Quaternion.Euler(0, 0, -90) : Quaternion.identity;
+            if (motion != null || legacyFall)
             {
-                float sink = pose == MotionPose.Fallen ? size.y * .36f : 0;
+                float sink = legacyFall ? size.y * .36f : 0;
                 figure.Outfit.anchoredPosition = new Vector2(size.x / 2, -size.y / 2 - sink);
             }
             foreach (var (item, layer) in figure.Gear)
             {
-                var frame = ui.GearFrame(item.art, item.tier, motion != null || !figure.FixedPose ? direction : 2,
-                    stepping && pose != MotionPose.Fallen);
+                var frame = ui.GearFrame(item.WornArt, item.tier, pose, frameNumber);
                 layer.sprite = frame != null ? frame : ui.SpriteFor(item.art);
                 layer.enabled = layer.sprite != null;
                 if (frame != null) continue;
@@ -460,6 +498,7 @@ namespace Glasswake
         private void DrawBattle()
         {
             Header(boss ? "BOSS ENCOUNTER" : "WILD ENCOUNTER", boss ? battle.Enemies[0].Definition.name : run.CurrentWave.region, "");
+            ui.Action("Battle help", 705, 35, 142, 38, ShowBattleHelp);
             roundLabel = ui.Label("", 851, 24, 220, 54, 20, Gold, TextAnchor.MiddleRight, true);
             if (!boss)
             {
@@ -471,7 +510,9 @@ namespace Glasswake
             ui.Picture(Arena, 26, 100, 1227, 403, preserveAspect: false);
             figures.Clear();
             targets.Clear();
+            targetStates.Clear();
             partyRows.Clear();
+            partyStates.Clear();
 
             for (int i = 0; i < battle.Enemies.Length; i++)
             {
@@ -482,13 +523,15 @@ namespace Glasswake
                 var frame = ui.RectAt(enemy.Definition.name + " sprite", x, y, size, size);
                 DrawShadow(size, size, frame);
                 var sprite = ui.Picture(enemy.Definition.art, 0, 0, size, size, frame);
-                figures.Add(enemy, new Figure { Frame = frame, Sprite = sprite, Home = frame.anchoredPosition });
+                figures.Add(enemy, new Figure { Frame = frame, Sprite = sprite, Home = frame.anchoredPosition, Tempo = i * .37f });
             }
 
             for (int i = 0; i < run.Active.Count; i++)
             {
                 var member = run.Active[i];
-                figures.Add(member, DrawFigure(member, 803 + i * 77, 203 + i * 51, 111, 120));
+                var figure = DrawFigure(member, 803 + i * 77, 203 + i * 51, 111, 120);
+                figure.Tempo = i * .31f;
+                figures.Add(member, figure);
             }
 
             impactSprite = ui.Picture("fx_slash", 0, 0, 150, 124);
@@ -501,13 +544,17 @@ namespace Glasswake
             for (int i = 0; i < battle.Enemies.Length; i++)
             {
                 var enemy = battle.Enemies[i];
-                var button = ui.Action("", 34, 535 + i * 48, 333, 43, () => ChooseTarget(enemy));
-                ui.Label("", 10, 0, 313, 43, 17, Cream, parent: button.transform);
+                var button = ui.Action("", 34, 528 + i * 53, 333, 48, () => ChooseTarget(enemy));
+                ui.Label("", 10, 0, 313, 25, 17, Cream, parent: button.transform);
+                targetStates.Add(ui.Label("", 10, 22, 313, 23, 14, Muted, parent: button.transform));
                 targets.Add(button);
             }
-            combatLog = ui.Label("", 406, 526, 830, 30, 18, Cream);
+            combatLog = ui.Label("", 406, 525, 830, 40, 17, Cream);
             for (int i = 0; i < run.Active.Count; i++)
-                partyRows.Add(ui.Label("", 408, 560 + i * 28, 409, 27, 17, Cream));
+            {
+                partyRows.Add(ui.Label("", 408, 570 + i * 27, 215, 25, 16, Cream));
+                partyStates.Add(ui.Label("", 620, 570 + i * 27, 199, 25, 13, Muted));
+            }
             commandHint = ui.Label("", 818, 552, 421, 38, 17, Mint, TextAnchor.MiddleCenter, true);
             attackButton = ui.Action("1  Attack", 819, 595, 128, 44, () => QueueOrder(Order.Attack), true);
             skillButton = ui.Action("", 955, 595, 135, 44, () => QueueOrder(Order.Skill));
@@ -557,6 +604,11 @@ namespace Glasswake
         private void UpdateBattle()
         {
             RenderBattleAnimation();
+            if (rulesOverlay != null)
+            {
+                if (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false) CloseBattleHelp();
+                return;
+            }
             if (battle.Resolving && Time.unscaledTime >= responseAt)
             {
                 if (battle.ResolveNext(out lastActor, out lastTarget, out var result, out actionImpact))
@@ -590,6 +642,33 @@ namespace Glasswake
             else if (keys.digit3Key.wasPressedThisFrame) QueueOrder(Order.Guard);
         }
 
+        private void ShowBattleHelp()
+        {
+            if (battle.Resolving || rulesOverlay != null) return;
+            var scrim = ui.Box(0, 0, 1280, 720, new Color(.07f, .06f, .10f, .88f));
+            scrim.raycastTarget = true;
+            rulesOverlay = scrim.gameObject;
+            var parent = scrim.transform;
+            ui.Frame(251, 99, 778, 522, Gold, Panel, parent);
+            ui.Label("Battle help", 283, 119, 694, 61, 36, Cream, bold: true, parent: parent);
+            ui.Label("BREAK", 285, 196, 650, 22, 16, Gold, bold: true, parent: parent);
+            ui.Label("Hits lower stability. At zero, a fighter takes about a third more damage and loses their next turn. Guard restores 2 stability and blocks special ailments.",
+                285, 222, 705, 69, 19, Cream, TextAnchor.UpperLeft, parent: parent);
+            ui.Label("STATUSES", 285, 301, 650, 22, 16, Gold, bold: true, parent: parent);
+            ui.Label("Burn and Poison deal damage each round. Chill slows turns, Weaken cuts attack, and Exposed adds damage taken from later hits.",
+                285, 326, 705, 61, 19, Cream, TextAnchor.UpperLeft, parent: parent);
+            ui.Label("Regen restores HP, Haste improves initiative, Resolve blocks the next ailment, and Ward absorbs damage. Pink text telegraphs a boss's special.",
+                285, 402, 705, 75, 19, Cream, TextAnchor.UpperLeft, parent: parent);
+            ui.Action("Back to battle", 795, 547, 198, 45, CloseBattleHelp, true, parent);
+        }
+
+        private void CloseBattleHelp()
+        {
+            if (rulesOverlay == null) return;
+            Destroy(rulesOverlay);
+            rulesOverlay = null;
+        }
+
         private Text DrawFloatingNumber()
         {
             var text = ui.Label("", 0, 0, 106, 36, 25, Cream, TextAnchor.MiddleCenter, true);
@@ -604,10 +683,10 @@ namespace Glasswake
         {
             float progress = lastActor == null ? 1 : Mathf.Clamp01((Time.unscaledTime - actionStarted) / ActionSeconds);
             // Hold each pose until the next beat, with the sprite and effect landing together.
-            int frame = progress < .15f ? 0 : progress < .32f ? 1 : progress < .63f ? 2 : 3;
-            bool impact = progress >= .32f && progress < 1 && lastTarget != null;
+            int frame = progress < .14f ? 0 : progress < ContactBeat ? 1 : progress < RecoveryBeat ? 2 : 3;
+            bool impact = progress >= ContactBeat && progress < 1 && lastTarget != null;
             bool contact = impact && frame == 2;
-            if (!impactPresented && progress >= .32f)
+            if (!impactPresented && progress >= ContactBeat)
             {
                 impactPresented = true;
                 sounds.Impact(actionImpact);
@@ -620,27 +699,36 @@ namespace Glasswake
                 bool acting = progress < 1 && unit == lastActor;
                 bool struck = impact && actionImpact.Damage > 0 && unit == lastTarget;
                 int advance = acting && actionImpact.Pose == MotionPose.Attack
-                    ? frame switch { 1 => -6, 2 => 24, 3 => 6, _ => 0 }
-                    : acting && actionImpact.Pose == MotionPose.Skill && frame == 2 ? 6 : 0;
-                int recoil = struck && contact ? 8 : 0;
+                    ? frame switch { 1 => -9, 2 => 31, 3 => 8, _ => 0 }
+                    : acting && actionImpact.Pose == MotionPose.Skill && frame == 2 ? 12 : 0;
+                int recoil = struck ? contact ? 14 : 4 : 0;
                 figure.Frame.anchoredPosition = figure.Home + new Vector2(forward * (advance - recoil), 0);
                 if (member != null)
                 {
                     bool falling = unit == lastTarget && actionImpact.Damage > 0 && frame < 3;
                     var pose = member.Health <= 0 && !falling ? MotionPose.Fallen
                         : acting ? actionImpact.Pose : struck ? MotionPose.Hit : MotionPose.BattleIdle;
-                    int poseFrame = pose switch { MotionPose.BattleIdle => 0, MotionPose.Hit => contact ? 1 : 3, _ => frame };
+                    int poseFrame = pose switch
+                    {
+                        MotionPose.BattleIdle => Mathf.FloorToInt((Time.unscaledTime + figure.Tempo) * 5) % PartyFrames,
+                        MotionPose.Hit => contact ? 1 : 3,
+                        _ => frame
+                    };
                     SetAnimationPose(figure, member.Character.art, pose, poseFrame, false);
                 }
                 else if (unit is EnemySlot enemy)
                 {
-                    bool takingHit = unit == lastTarget && actionImpact.Damage > 0 && progress < .63f;
+                    bool takingHit = unit == lastTarget && actionImpact.Damage > 0 && progress < RecoveryBeat;
                     figure.Frame.gameObject.SetActive(enemy.Health > 0 || takingHit);
-                    figure.Sprite.color = struck && contact && progress < .46f ? Hex("FFA8B0") : Color.white;
+                    int idleFrame = Mathf.FloorToInt((Time.unscaledTime + figure.Tempo) * 4) % 4 == 1 ? 1 : 0;
+                    int enemyFrame = struck ? 4 : acting ? frame switch { 1 => 2, 2 => 3, _ => 0 } : idleFrame;
+                    figure.Sprite.sprite = ui.AtlasFrame("foe_" + enemy.Definition.art, 5, 1, 0, enemyFrame)
+                        ?? ui.SpriteFor(enemy.Definition.art);
+                    figure.Sprite.color = struck && contact && progress < .47f ? Hex("FFA8B0") : Color.white;
                 }
             }
 
-            impactSprite.enabled = contact && actionImpact.Effect != "miss";
+            impactSprite.enabled = impact && progress < .83f && actionImpact.Effect != "miss";
             impactAmount.enabled = impact && (actionImpact.Damage > 0 || actionImpact.Effect == "miss");
             recoverAmount.enabled = impact && actionImpact.Recovery > 0 && actionImpact.Healed != null;
             if (!impact) return;
@@ -649,12 +737,14 @@ namespace Glasswake
             var center = target.Home + new Vector2(target.Frame.sizeDelta.x * .5f, -target.Frame.sizeDelta.y * .51f);
             if (impactSprite.enabled)
             {
-                var effectTarget = actionImpact.Healed != null ? figures[actionImpact.Healed]
+                var effectTarget = actionImpact.Effect == "heal" && actionImpact.Healed != null ? figures[actionImpact.Healed]
                     : actionImpact.Effect == "ward" && actionImpact.Pose == MotionPose.Skill && lastActor is PartyMember
                         ? figures[lastActor] : target;
                 var effectCenter = effectTarget.Home +
                     new Vector2(effectTarget.Frame.sizeDelta.x * .5f, -effectTarget.Frame.sizeDelta.y * .51f);
-                impactSprite.sprite = ui.SpriteFor("fx_" + actionImpact.Effect);
+                int burstFrame = progress < .40f ? 0 : progress < .53f ? 1 : progress < .67f ? 2 : 3;
+                impactSprite.sprite = ui.AtlasFrame("burst_" + actionImpact.Effect, 4, 1, 0, burstFrame)
+                    ?? ui.SpriteFor("fx_" + actionImpact.Effect);
                 impactSprite.rectTransform.anchoredPosition = effectCenter + new Vector2(-75, 62);
             }
             if (impactAmount.enabled)
@@ -695,8 +785,12 @@ namespace Glasswake
                 targets[i].interactable = choosingTarget.HasValue && enemy.Health > 0;
                 var label = targets[i].GetComponentInChildren<Text>();
                 bool special = battle.SpecialThisRound(enemy);
-                label.text = (i + 1) + "  " + enemy.Definition.name + "   " + enemy.Health + " HP" + (special ? "  !" : "");
+                label.text = (i + 1) + "  " + enemy.Definition.name + "   " + enemy.Health + " HP" + (special && !battle.Broken(enemy) ? "  !" : "");
                 label.color = enemy.Health <= 0 ? Muted : special ? Rose : Cream;
+                string warning = special && !battle.Broken(enemy) && !string.IsNullOrEmpty(enemy.Definition.specialStatus)
+                    ? "  → " + enemy.Definition.specialStatus : "";
+                targetStates[i].text = enemy.Health > 0 ? battle.StateText(enemy) + warning : "Defeated";
+                targetStates[i].color = battle.Broken(enemy) ? Gold : special ? Rose : Muted;
             }
             for (int i = 0; i < run.Active.Count; i++)
             {
@@ -704,6 +798,7 @@ namespace Glasswake
                 partyRows[i].text = (ally == member ? "> " : "  ") + ally.Name + "   " + ally.Health + "/" + ally.MaxHealth(run.Level) +
                     " HP   " + (ally.Health > 0 ? battle.Planned(ally)?.ToString() ?? "" : "Fallen");
                 partyRows[i].color = ally == member ? Gold : ally.Health > 0 ? Cream : Rose;
+                partyStates[i].text = ally.Health > 0 ? battle.StateText(ally) : "";
                 figures[ally].Sprite.color = ally.Health > 0 ? Color.white : Muted * .68f + new Color(0, 0, 0, .32f);
             }
         }
@@ -751,17 +846,16 @@ namespace Glasswake
         {
             Header("VICTORY   /   BATTLE SPOILS", "Choose one reward", run.Gold + " gold in purse");
             ui.Label(report, 33, 108, 1210, 45, 23, Mint);
-            DrawOfferSection(true, 174, false);
-            DrawOfferSection(false, 422, false);
+            DrawOffers(177, false);
         }
 
         private void DrawCamp()
         {
             Header("GATE CLEARED", "Waystone camp", run.Gold + " gold in purse");
             ui.Label("Spend gold on equipment before leaving camp.", 33, 110, 1180, 46, 21, Muted);
-            DrawOfferSection(false, 195, true);
+            DrawOffers(166, true);
             if (!string.IsNullOrEmpty(fieldNotice))
-                ui.Label(fieldNotice, 33, 465, 1190, 40, 20, Mint);
+                ui.Label(fieldNotice, 33, 598, 790, 63, 20, Mint);
             string action = run.Wave + 1 == run.Catalog.waves.Length ? "Take the road home" : "Enter the next region";
             ui.Action(action, 861, 610, 345, 65, () =>
             {
@@ -770,34 +864,49 @@ namespace Glasswake
             }, true);
         }
 
-        private void DrawOfferSection(bool recruits, int y, bool shop)
+        private void DrawOffers(int y, bool shop)
         {
-            ui.Label(recruits ? "CHARACTERS" : "EQUIPMENT", 32, y, 400, 26, 17, Gold, bold: true);
-            var visible = offers.Where(x => x.Recruit == recruits).ToArray();
-            if (visible.Length == 0)
+            if (offers.Length == 0)
             {
-                ui.Label(shop ? "The trader is out of stock." : "No offers in this category.", 32, y + 47, 480, 48, 20, Muted);
+                ui.Label("The trader is out of stock.", 32, y + 47, 480, 48, 20, Muted);
                 return;
             }
-            for (int i = 0; i < visible.Length; i++)
+            for (int i = 0; i < offers.Length; i++)
             {
-                var reward = visible[i];
+                var reward = offers[i];
                 bool bought = shop && run.OwnedEquipment.Contains(reward);
                 bool canChoose = !shop || (!bought && run.Gold >= reward.price);
                 float x = 32 + 307 * i;
-                ui.Frame(x, y + 38, 290, 191, TierColor(reward.tier), Panel);
-                ui.Picture(reward.art, x + 12, y + 51, 86, 88).color = TierColor(reward.tier);
-                ui.Label(reward.name, x + 107, y + 46, 171, 54, 19, Cream, bold: true);
-                ui.Label("TIER " + reward.tier + "  /  " + (recruits ? reward.skill + "  /  SPD " + reward.speed : reward.slot),
-                    x + 107, y + 103, 172, 33, 15, Muted);
+                Color rarity = TierColor(reward.tier);
+                ui.Frame(x, y, 290, 405, reward.tier == 1 ? Rule : rarity, Panel);
+                if (reward.tier > 1) ui.Box(x + 3, y + 3, 284, 4, rarity);
+                string tag = TierName(reward.tier) + "  /  " + (reward.Recruit ? "Recruit" : reward.slot);
+                ui.Label(tag, x + 14, y + 11, 262, 28, 16, reward.tier == 1 ? Muted : rarity, bold: true);
+                ui.Box(x + 14, y + 47, 262, 113, Ink);
+                ui.Picture(reward.art, x + 96, y + 48, 98, 110);
+                ui.Label(reward.name, x + 14, y + 166, 262, 53, 22, Cream, bold: true);
+                if (reward.Recruit)
+                    ui.Label(reward.skill + "  /  SPD " + reward.speed, x + 14, y + 221, 262, 23, 16, Mint, bold: true);
                 ui.Label("HP +" + reward.health + "    ATK +" + reward.power + "    ARM +" + reward.armor,
-                    x + 14, y + 136, 256, 33, 16, Mint);
+                    x + 14, y + 246, 262, 25, 16, Mint);
+                string detail = reward.Recruit ? RecruitDetail(reward) : reward.detail;
+                ui.Label(detail, x + 14, y + 274, 262, 64, 17, Cream, TextAnchor.UpperLeft);
                 var button = ui.Action(shop ? (bought ? "Owned" : "Buy  /  " + reward.price + " gold")
-                    : (recruits ? (run.Find(reward) != null ? "Raise rank" : "Recruit") : (run.OwnedEquipment.Contains(reward) ? "Salvage" : "Take gear")),
-                    x + 13, y + 175, 264, 40, () => ChooseReward(reward, shop), !shop);
+                    : (reward.Recruit ? (run.Find(reward) != null ? "Raise rank" : "Recruit") : (run.OwnedEquipment.Contains(reward) ? "Salvage" : "Take gear")),
+                    x + 13, y + 349, 264, 43, () => ChooseReward(reward, shop), !shop);
                 button.interactable = canChoose;
             }
         }
+
+        private static string RecruitDetail(RewardDefinition reward) => reward.skill switch
+        {
+            "Mend" => "Heals the weakest ally and damages the foe.",
+            "Bulwark" => "Hits and Guards the user for the round.",
+            "Pierce" => "Ignores armor and takes extra Break.",
+            "Volley" => "Two hits chip away at the foe's Break gauge.",
+            "Cleave" => "A heavy hit that pressures the foe's Break gauge.",
+            _ => reward.detail
+        };
 
         private void ChooseReward(RewardDefinition reward, bool shop)
         {
@@ -844,14 +953,14 @@ namespace Glasswake
             });
 
             var items = run.Members.Select(x => x.Character).Concat(run.OwnedEquipment.OrderBy(x => x.slot).ThenBy(x => x.tier)).ToArray();
-            const int pageSize = 10;
+            const int pageSize = 8;
             int pages = Mathf.Max(1, Mathf.CeilToInt(items.Length / (float)pageSize));
             int index = 0;
             foreach (var reward in items.Skip(packPage * pageSize).Take(pageSize))
             {
                 float x = index % 2 == 0 ? 32 : 651;
-                float y = 160 + index / 2 * 83;
-                ui.Frame(x, y, 590, 74, Rule, Panel);
+                float y = 160 + index / 2 * 107;
+                ui.Frame(x, y, 590, 97, reward.tier == 1 ? Rule : TierColor(reward.tier), Panel);
                 ui.Label(reward.name, x + 82, y + 5, 349, 33, 19, Cream, bold: true);
                 string info;
                 string action;
@@ -870,7 +979,8 @@ namespace Glasswake
                 {
                     ui.Picture(reward.art, x + 12, y + 5, 61, 62);
                     var wearer = run.Members.Find(x => x.Gear.TryGetValue(reward.slot, out var gear) && gear == reward);
-                    info = reward.slot + "  /  Tier " + reward.tier + (wearer == null ? "" : "  /  " + wearer.Name);
+                    info = reward.slot + "  /  " + TierName(reward.tier) + (wearer == null ? "" : "  /  " + wearer.Name);
+                    ui.Label(reward.detail, x + 82, y + 60, 485, 31, 14, Cream, TextAnchor.UpperLeft);
                     action = wearer == gearRecipient ? "Equipped" : "Equip";
                     available = wearer != gearRecipient;
                 }
@@ -911,7 +1021,12 @@ namespace Glasswake
 
         private static Color TierColor(int tier) => tier switch
         {
-            2 => Hex("9ED1FF"), 3 => Hex("D7A8FF"), 4 => Hex("FFD181"), _ => Cream
+            2 => Hex("80DB98"), 3 => Hex("75B8FF"), 4 => Hex("CF99FF"), 5 => Hex("FFAA64"), _ => Color.white
+        };
+
+        private static string TierName(int tier) => tier switch
+        {
+            2 => "Rare", 3 => "Very Rare", 4 => "Epic", 5 => "Legendary", _ => "Common"
         };
     }
 }

@@ -1,25 +1,7 @@
 fileFormatVersion: 2
 guid: 10d2dc71dff1c5942b28a5a90471b3a9
 TextureImporter:
-  internalIDToNameTable:
-  - first:
-      213: -1507625729900935675
-    second: gear_circlet_2_0
-  - first:
-      213: -8183458861727730949
-    second: gear_circlet_2_1
-  - first:
-      213: -8755370605166073049
-    second: gear_circlet_2_2
-  - first:
-      213: 3536307520645377945
-    second: gear_circlet_2_3
-  - first:
-      213: 5199787995390965028
-    second: gear_circlet_2_4
-  - first:
-      213: -942689797874136393
-    second: gear_circlet_2_5
+  internalIDToNameTable: []
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -61,7 +43,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 0
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -72,7 +54,7 @@ TextureImporter:
   alphaUsage: 1
   alphaIsTransparency: 1
   spriteTessellationDetail: -1
-  textureType: 8
+  textureType: 0
   textureShape: 1
   singleChannelComponent: 0
   flipbookRows: 1
@@ -113,161 +95,10 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
-    sprites:
-    - serializedVersion: 2
-      name: gear_circlet_2_0
-      rect:
-        serializedVersion: 2
-        x: 8
-        y: 21
-        width: 16
-        height: 14
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 506040be266d31be0800000000000000
-      internalID: -1507625729900935675
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_circlet_2_1
-      rect:
-        serializedVersion: 2
-        x: 40
-        y: 21
-        width: 16
-        height: 14
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: bf232b8e5838e6e80800000000000000
-      internalID: -8183458861727730949
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_circlet_2_2
-      rect:
-        serializedVersion: 2
-        x: 72
-        y: 28
-        width: 16
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 72bed2292dcae7680800000000000000
-      internalID: -8755370605166073049
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_circlet_2_3
-      rect:
-        serializedVersion: 2
-        x: 104
-        y: 28
-        width: 16
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 99f2c9034fc731130800000000000000
-      internalID: 3536307520645377945
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_circlet_2_4
-      rect:
-        serializedVersion: 2
-        x: 136
-        y: 21
-        width: 16
-        height: 14
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 4257e94d1ab592840800000000000000
-      internalID: 5199787995390965028
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_circlet_2_5
-      rect:
-        serializedVersion: 2
-        x: 168
-        y: 21
-        width: 16
-        height: 14
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 7bac3589f94eae2f0800000000000000
-      internalID: -942689797874136393
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    outline: []
-    customData: 
-    physicsShape: []
-    bones: []
-    spriteID: 
-    internalID: 0
-    vertices: []
-    indices: 
-    edges: []
-    weights: []
-    secondaryTextures: []
-    spriteCustomMetadata:
-      entries: []
-    nameFileIdTable:
-      gear_circlet_2_0: -1507625729900935675
-      gear_circlet_2_1: -8183458861727730949
-      gear_circlet_2_2: -8755370605166073049
-      gear_circlet_2_3: 3536307520645377945
-      gear_circlet_2_4: 5199787995390965028
-      gear_circlet_2_5: -942689797874136393
-  mipmapLimitGroupName: 
+    sprites: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName:
   pSDRemoveMatte: 0
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+  userData:
+  assetBundleName:
+  assetBundleVariant:

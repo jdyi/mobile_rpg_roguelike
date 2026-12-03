@@ -1,25 +1,7 @@
 fileFormatVersion: 2
 guid: 37f740218701e574db1022d73f2f0d0a
 TextureImporter:
-  internalIDToNameTable:
-  - first:
-      213: 755115633478606422
-    second: gear_wand_4_0
-  - first:
-      213: -1874954040673664192
-    second: gear_wand_4_1
-  - first:
-      213: -8406287380696691191
-    second: gear_wand_4_2
-  - first:
-      213: 8059012523701934789
-    second: gear_wand_4_3
-  - first:
-      213: -4713496212792931135
-    second: gear_wand_4_4
-  - first:
-      213: 3187477499778663104
-    second: gear_wand_4_5
+  internalIDToNameTable: []
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -61,7 +43,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 0
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -72,7 +54,7 @@ TextureImporter:
   alphaUsage: 1
   alphaIsTransparency: 1
   spriteTessellationDetail: -1
-  textureType: 8
+  textureType: 0
   textureShape: 1
   singleChannelComponent: 0
   flipbookRows: 1
@@ -113,161 +95,10 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
-    sprites:
-    - serializedVersion: 2
-      name: gear_wand_4_0
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 11
-        width: 11
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 65e16d9faa5ba7a00800000000000000
-      internalID: 755115633478606422
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_wand_4_1
-      rect:
-        serializedVersion: 2
-        x: 32
-        y: 9
-        width: 11
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 0438673eb33daf5e0800000000000000
-      internalID: -1874954040673664192
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_wand_4_2
-      rect:
-        serializedVersion: 2
-        x: 64
-        y: 11
-        width: 11
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 90e89b96a2ed65b80800000000000000
-      internalID: -8406287380696691191
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_wand_4_3
-      rect:
-        serializedVersion: 2
-        x: 96
-        y: 9
-        width: 11
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 5ca9dab113d57df60800000000000000
-      internalID: 8059012523701934789
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_wand_4_4
-      rect:
-        serializedVersion: 2
-        x: 136
-        y: 11
-        width: 11
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 1cc045aea2c469eb0800000000000000
-      internalID: -4713496212792931135
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: gear_wand_4_5
-      rect:
-        serializedVersion: 2
-        x: 168
-        y: 9
-        width: 11
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 0c28bd7e5e13c3c20800000000000000
-      internalID: 3187477499778663104
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    outline: []
-    customData: 
-    physicsShape: []
-    bones: []
-    spriteID: 
-    internalID: 0
-    vertices: []
-    indices: 
-    edges: []
-    weights: []
-    secondaryTextures: []
-    spriteCustomMetadata:
-      entries: []
-    nameFileIdTable:
-      gear_wand_4_0: 755115633478606422
-      gear_wand_4_1: -1874954040673664192
-      gear_wand_4_2: -8406287380696691191
-      gear_wand_4_3: 8059012523701934789
-      gear_wand_4_4: -4713496212792931135
-      gear_wand_4_5: 3187477499778663104
-  mipmapLimitGroupName: 
+    sprites: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName:
   pSDRemoveMatte: 0
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+  userData:
+  assetBundleName:
+  assetBundleVariant:

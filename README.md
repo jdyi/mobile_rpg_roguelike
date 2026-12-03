@@ -15,18 +15,21 @@ A fantasy party roguelike for Unity 6. Open [Glasswake.unity](Assets/Scenes/Glas
 
 The [content catalog](Assets/Resources/Glasswake/Catalog.json) defines characters, equipment, enemies, and regions. Battle rules live in [PartyBattle.cs](Assets/Glasswake/PartyBattle.cs), and progression and reward odds live in [RunCatalog.cs](Assets/Glasswake/RunCatalog.cs).
 
-- Add a character to `rewards` with a unique ID, category `Recruit`, family, tier, stat bonuses, speed, accuracy, and a supported skill. `starter` defines Ren separately. To use one original illustration across all views, set `fixedPose` and add `<art>.png` under `Art/Source`. Characters with directional artwork use `_front`, `_back`, and `_side` frames in the pixel art folder, with optional `_walk` frames.
-- Add gear with category `Equipment` and slot `Blade`, `Ward`, or `Sigil`. Define its price, tier, stat bonuses, and icon. A worn sprite atlas named `gear_<art>_<tier>.png` can supply six 48×60 frames in front idle, front walk, back idle, back walk, side idle, and side walk order. Atlas frames share the character canvas, so equipment follows the pose automatically.
+- Add a character to `rewards` with a unique ID, category `Recruit`, family, tier, stat bonuses, speed, accuracy, and a supported skill. `starter` defines Ren separately. Add a style to `CAST` or `CREATURES` in the art generator to give a recruit directional and battle poses.
+- Add gear with category `Equipment` and slot `Blade`, `Ward`, or `Sigil`. Define its price, tier, stats, icon, and `wornArt`. Items with `iconStyle` get individual icons. The worn atlas `gear_<wornArt>_<tier>.png` follows the same pose grid as the character.
+- Gear effects specify `trigger`, `kind`, and `amount`. Status effects also specify `status` and `rounds`. See the catalog for examples of warding on Guard, healing when hit, extra Break on skills, and Focus on Break.
 - Add normal enemies to a wave's `encounters`. `encounterSize` caps how many can appear together. Each wave has one boss, a map, a battle backdrop, and an entry tile. Bosses can trigger a special such as `Ward`, `Drain`, or `Renew` on a configured round interval.
 - Maps use 12×12-pixel tiles. The map PNG dimensions must match its `_terrain.txt` grid. `g`, `p`, and `b` represent grass, road, and a walkable bridge. Other tiles block movement. The four included maps are each 128×96 tiles, with animated accents for each region.
 
-The draft uses player level in place of Brotato's shop wave. Levels 1–2 reserve two recruit slots, levels 3–5 reserve one, and eligible slots after the guarantee roll at 35%. Owned-character and shared-family weights apply to recruits, and gear and recruit rarity use the classic zero-Luck shop thresholds. [Brotato shop mechanics](https://brotato.wiki.spellsandguns.com/Shop)
+The draft shows recruits and gear in one four-card row. Levels 1–2 guarantee two recruit picks and levels 3–5 guarantee one. Early drafts favor Common choices, and the rarity roll admits more Epic and Legendary offers at higher levels. The Waystone camp stocks gear only.
+
+Break gauges show remaining stability. A broken fighter takes increased damage and loses their next turn. Guard restores stability and blocks special ailments. Boss specials telegraph their ailment in the enemy list. Open **Battle help** for the full status reference.
 
 ## Pixel art
 
-[Art/Source](Art/Source) supplies the original party illustrations. The selected portraits appear in recruit offers, equipment screens, and battle idle poses. [The World atlases](Art/Source/World) supply the upgraded terrain, castle, props, arenas, monsters, items, and matching side and rear views. [ImageGen prompts](Art/Source/World/Prompts.md)
+[Art/Source](Art/Source) keeps the original party illustrations. The game uses redrawn low-resolution party and creature sprites, and the [World atlases](Art/Source/World) supply terrain, castle, props, arenas, and some monster source art. [ImageGen prompts](Art/Source/World/Prompts.md)
 
-Party animation sheets use four frames per row on a 56×70 canvas. The rows are down, up, side, attack, skill, guard, hit, and fallen. Right-facing movement mirrors the left-facing strip. The battle renderer plays windup, strike, and recovery as enemies and party members take their turns. Skill effects and floating numbers follow their targets.
+Party animation sheets use eight columns of 28×35 frames. Rows are down, up, side, attack, skill, guard, hit, fallen, and battle idle. Right-facing movement mirrors the side strip. Enemies have their own idle, windup, strike, and recoil poses. Effects and numbers land on the strike beat.
 
 Run `python Art/DrawGlasswake.py` to regenerate the [sprites, arenas, maps, and collision grids](Assets/Resources/Glasswake/Pixel). Use `python Art/DrawGlasswake.py --cast-only` to regenerate the cast, animation sheets, equipment, and combat effects. New PNGs should use point filtering and uncompressed import settings.
 
