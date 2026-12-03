@@ -8,15 +8,15 @@ namespace Glasswake
 {
     public sealed class GlasswakeView
     {
-        public static readonly Color Ink = Hex("181B2F");
-        public static readonly Color Panel = Hex("262E46");
-        public static readonly Color Tile = Hex("394666");
+        public static readonly Color Ink = Hex("1A1A29");
+        public static readonly Color Panel = Hex("252A48");
+        public static readonly Color Tile = Hex("39476D");
         public static readonly Color Rule = Hex("74829A");
-        public static readonly Color Cream = Hex("F5EECE");
+        public static readonly Color Cream = Hex("F7E7BE");
         public static readonly Color Muted = Hex("C6CAD3");
         public static readonly Color Gold = Hex("EDBF84");
         public static readonly Color Mint = Hex("9ED9B3");
-        public static readonly Color Rose = Hex("F3A597");
+        public static readonly Color Rose = Hex("F69D92");
         private readonly Dictionary<string, Sprite> art = new();
         private readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         private readonly RectTransform surface;

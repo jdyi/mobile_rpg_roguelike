@@ -2114,6 +2114,7 @@
         {
           "name": "Sunthorn Slime",
           "art": "sunthorn_slime",
+          "sourcePose": true,
           "health": 67,
           "power": 15,
           "armor": 4,

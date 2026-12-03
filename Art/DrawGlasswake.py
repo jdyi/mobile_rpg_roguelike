@@ -12,7 +12,11 @@ import zlib
 OUT = Path(__file__).resolve().parents[1] / "Assets/Resources/Glasswake/Pixel"
 SOURCE = Path(__file__).resolve().parent / "Source"
 OUT.mkdir(parents=True, exist_ok=True)
-INK = "201e30"
+INK = "1a1a29"
+# Shared swatches sampled from the approved board's Ren, Bramble, and backdrop.
+REN_NAVY, REN_BLUE, REN_CYAN = "252a48","2c4594","75bfe5"
+BRAMBLE_GREEN, BLOSSOM, BRAMBLE_PINK = "4db787","f7e7be","f69d92"
+BOARD_TAN = "c69f75"
 W, H, TILE = 128, 96, 12
 
 def color(hex_code):
@@ -58,12 +62,6 @@ class Raster:
         self.poly(points,tone)
         for (x,y),(a,b) in zip(points,points[1:]+points[:1]):
             self.line(x,y,a,b,INK)
-
-    def pattern(self, x, y, rows, palette):
-        for row, pixels in enumerate(rows):
-            for column, mark in enumerate(pixels):
-                if mark != ".":
-                    self.box(x+column,y+row,1,1,palette[mark])
 
     def stamp(self, picture, x, y, mirror=False):
         for row in range(picture.h):
@@ -296,10 +294,10 @@ def ambience(kind, frame):
         if frame: p.box(2,2,3,1,"f3c385"); p.box(3,1,1,3,"f3c385")
     return p
 REGIONS = [
-    ("overworld", ("2b574b","417955","648f5b","83a86c","bcc882"),("2a4959","3e6879","65939a","8ab4ad"),"a17b5c","c7a17a","e2be94"),
-    ("copperwood", ("543d48","755345","946449","b27954","d69e69"),("413b53","5c5169","7b6d83","a48a98"),"896950","c69a69","e0b585"),
-    ("frostmere", ("416575","648591","8eaaab","b0c5c3","d7ddd2"),("34465f","4e6f85","7299ad","a5c3c5"),"788995","a4adb0","c8c8b5"),
-    ("sunfall", ("57384c","754455","99575c","b76d68","d89176"),("3a3049","533e62","7e5d79","ab8195"),"7c5655","b5866e","d5a28b"),
+    ("overworld", ("284e48","377759","589370","79b17d","adca88"),("273b54","3c657a","598995","84b0aa"),"a47957",BOARD_TAN,"e5be91"),
+    ("copperwood", ("533d45","745142","9b6b4f","b77d58","dda470"),("423b54","5f536c","867087","ad90a0"),"906a50","c4976d","e2b68b"),
+    ("frostmere", ("3f6177","658791","8eaeb0","b5c9c5","d8ddd3"),("34465f","4a6983","6e94af","a8c6cd"),"748497","a3aab1","ccc9bc"),
+    ("sunfall", ("56384c","774a57","a45d64","bb746a","dd9579"),("3c314d","553f64","805e7a","b8859b"),"7e5754","bd8c72","dbab8d"),
 ]
 
 def masonry(p, x, y, w, h, colors):
@@ -325,7 +323,7 @@ def stone_gate(p, x, y, w, h, stone):
     for rib in range(x+12,x+w-10,6):
         p.box(rib,y+16,1,h-17,stone[1])
 
-STONE=("273047","47536c","757f92","a8adb8")
+STONE=(REN_NAVY,"45516d","758098","adb4bf")
 
 def castle_sprite(region):
     roof=region[2]
@@ -358,11 +356,11 @@ def field_props(region):
     tree.shape([(2,15),(4,10),(7,9),(8,5),(14,3),(18,6),(20,9),(23,12),(23,18),
                 (19,21),(12,20),(5,21),(2,18)],grass[1])
     tree.poly([(4,14),(8,8),(14,5),(18,8),(21,13),(19,17),(12,16),(6,17)],grass[2])
-    tree.box(8,9,4,2,grass[3]); tree.box(15,12,4,2,grass[3])
+    tree.box(7,9,5,2,grass[3]); tree.box(10,8,4,1,grass[3]); tree.box(15,12,4,2,grass[3])
     tree.box(7,17,4,2,grass[1]); tree.box(17,16,4,2,grass[1]); tree.box(11,5,3,1,grass[4])
     flower=Raster(8,8)
     flower.box(3,3,1,4,grass[0]); flower.box(4,5,2,1,grass[1])
-    flower.box(2,2,3,2,"f5eece"); flower.box(3,1,1,3,light)
+    flower.box(2,2,3,2,BLOSSOM); flower.box(3,1,1,3,light)
     stone=Raster(12,12)
     stone.shape([(1,9),(2,5),(5,3),(9,4),(11,8),(9,10),(3,10)],STONE[2])
     stone.box(4,5,4,1,STONE[3]); stone.box(3,9,6,1,STONE[1])
@@ -539,10 +537,15 @@ def arena(index):
             p.box(x,24,3,5,"ffb45e"); p.box(x+1,26,1,3,"fff1ac")
     else:
         tree=field_props(REGIONS[index])[0]
-        for x in range(-11,331,18):
-            p.poly([(x-4,38),(x+12,11+(x%7)),(x+36,37)],grass[1])
-        for x in (13,40,67,95,116,202,231,263,288,316):
-            stamp_at_feet(p,tree,x,48+(x%10),x%2==0)
+        # Layer larger square canopy clusters behind the foreground tree line.
+        for x,y,w in ((-4,23,49),(35,25,58),(79,17,53),(116,20,52),(151,26,44),
+                      (186,21,55),(229,18,42),(267,25,60)):
+            p.box(x,y+8,w,43-y-8,grass[1])
+            p.box(x+6,y+3,w-12,8,grass[1])
+            p.box(x+13,y,w-24,4,grass[2])
+        for x,ground in ((13,47),(36,50),(63,44),(91,48),(119,46),
+                         (202,46),(227,49),(257,44),(285,49),(312,46)):
+            stamp_at_feet(p,tree,x,ground,x%2==0)
         p.box(0,49,320,1,grass[1])
     p.save("arena"+str(index))
 
@@ -559,7 +562,7 @@ CAST = {
     "sentinel": ("horns","d1a16b","a87f4b","514051","fae5b6","axe"),
 }
 CREATURES = {
-    "pip": ("slime","58bd83","28675e","b9ee97"),
+    "pip": ("slime",BRAMBLE_GREEN,"28675e","b9d28a"),
     "shooth": ("stump","a97147","684434","96c365"),
     "wispwing": ("moth","9e78be","554077","ffd383"),
     "rumble": ("stone","939ab9","4f577b","ded5c4"),
@@ -573,7 +576,7 @@ ITEM_ORDER=("sword","shield","circlet","wand")
 MOTIONS=("down","up","side","attack","skill","guard","hit","fallen","idle")
 FRAME_COUNT=8
 ACTOR_WIDTH, ACTOR_HEIGHT=28,35
-SKIN, SKIN_SHADE, BOOT = "f3b986","bc795f","553748"
+SKIN, SKIN_SHADE, BOOT = "f3b680","ce8863","593a3a"
 
 def pose_layout(action, frame):
     step=(0,2,3,1,0,-2,-3,-1)[frame] if action in MOTIONS[:3] else 0
@@ -609,8 +612,8 @@ def weapon(p, kind, hand, tip, accent):
     elif kind=="axe":
         p.shape([(tx,ty-1),(tx+4,ty-2),(tx+4,ty+2),(tx+2,ty+3),(tx,ty+2)],accent)
     else:
-        p.line(tx,ty,x,y-1,"b0b8cf")
-        p.line(tx+1,ty,x+1,y-2,"fff2cc")
+        p.line(tx,ty,x,y-1,"9fb0c4")
+        p.line(tx+1,ty,x+1,y-2,"f7f5ed")
         if kind=="sword":
             p.box(x-2,y-1,5,1,accent)
 
@@ -706,11 +709,11 @@ def draw_actor(style, action, frame, gear=None, signature=True):
         if head=="veil": p.box(x-3,hem-4,2,2,"a7505e")
 
     # Distinct headpieces and a deliberately large face keep the cast readable at field size.
-    p.shape([(x-5,8+y),(x+3,8+y),(x+6,11+y),(x+6,16+y),(x+3,19+y),
-             (x-4,19+y),(x-7,16+y),(x-7,11+y)],hair)
+    p.shape([(x-5,7+y),(x+3,7+y),(x+6,10+y),(x+6,17+y),(x+3,19+y),
+             (x-4,19+y),(x-7,17+y),(x-7,10+y)],hair)
     if not back and head not in ("helm","horns"):
-        cheek=x+1 if side else x+4
-        p.shape([(x-6,12+y),(cheek,12+y),(cheek,15+y),(cheek-2,18+y),
+        cheek=x+2 if side else x+4
+        p.shape([(x-6,12+y),(cheek,12+y),(cheek,16+y),(cheek-2,18+y),
                  (x-4,18+y),(x-6,16+y)],SKIN)
         p.box(x-3,17+y,cheek-x+2,1,SKIN_SHADE)
         eyes=(x-5,x-2) if side else (x-4,x+2)
@@ -773,6 +776,23 @@ def draw_creature(style, action, frame):
     side=action not in ("up","down")
     crest=17+dy if action!="fallen" else 26
     edge=8 if kind=="slime" or action=="fallen" else 7
+    if kind=="slime" and action!="fallen":
+        crest=min(22,crest)
+        p.shape([(x-9,31),(x-9,27),(x-7,24),(x-6,crest+4),(x-4,crest+2),
+                 (x+4,crest+2),(x+6,crest+4),(x+7,24),(x+9,27),(x+9,31),
+                 (x+7,33),(x-7,33)],base)
+        p.box(x-6,31,13,1,shade)
+        for sign in (-1,1):
+            leaf=x+sign*3
+            p.poly([(leaf,crest+3),(leaf+sign,crest),(leaf+sign*3,crest),
+                    (leaf+sign*2,crest+3)],shade)
+            p.box(leaf+sign-1,crest,3,1,light)
+        if not back:
+            face=x-1 if side else x
+            p.box(face-4,28,2,2,INK); p.box(face+3,28,2,2,INK)
+            p.box(face-1,31,2,1,INK)
+            p.box(face-6,30,1,1,BRAMBLE_PINK); p.box(face+6,30,1,1,BRAMBLE_PINK)
+        return p
     for sign in (-1,1):
         offset=sign*(3 + abs(step)//2)
         if kind not in ("slime","moth") and action!="fallen":
@@ -798,7 +818,7 @@ def draw_creature(style, action, frame):
                  (x+8,crest-2),(x+9,crest+2)],base)
         p.box(x-5,crest-3,3,2,light); p.box(x+2,crest-4,2,2,light)
         p.box(x-5,crest+4,10,6,light)
-    elif kind in ("slime","beast") and action!="fallen":
+    elif kind=="beast" and action!="fallen":
         p.box(x-5,crest-2,3,3,base); p.box(x+4,crest-2,3,3,base)
         p.box(x-5,crest-2,2,1,light)
     if not back:
@@ -806,9 +826,6 @@ def draw_creature(style, action, frame):
         for eye in ((left,left+4) if side else (left,left+6)):
             p.box(eye,crest+6,1 if side else 2,1 if frame==7 else 2,INK)
         p.box(x-1 if side else x,crest+9,2,1,shade)
-        if kind=="slime":
-            p.box(x-edge+2,crest+8,1,1,"f3a597")
-            p.box(x+edge-3,crest+8,1,1,"f3a597")
     return p
 
 def draw_sheet(draw):
@@ -833,16 +850,14 @@ def animated_foe(name, sprite, airborne=False):
     stamp_at_feet(art,sprite,frame_w//2,frame_h-2)
     art.save(name)
 
-def bramble_slime():
-    p=Raster(24,21)
-    half=(
-        "........II", "........Iw", "......IIIw", "......Iwwg", ".......IIw", "........Iw",
-        ".....IIIIn", "....Innnnn", "...Innnnnn", "..Innnnnnn", "..Innnnnnn", ".Innnnnnnn",
-        ".InnnIInnn", "InnnnIInnn", "InnfnnnnnI", "IInnnnnnnn", ".Innnnnnnn", ".Ivvnnnnnn", "..IIIIIIII",
-    )
-    p.pattern(2,1,(row+row[::-1] for row in half),
-              {"I":"192f36","n":"49b689","v":"318568","w":"f5eece","g":"e99e45","f":"f3a597"})
-    return p
+def sunthorn_slime(bramble):
+    variant=Raster(bramble.w,bramble.h)
+    variant.data[:]=bramble.data
+    for offset in range(0,len(variant.data),4):
+        red,green,blue,alpha=variant.data[offset:offset+4]
+        if alpha and green-red>34 and green-blue>12:
+            variant.data[offset:offset+4]=bytes((min(255,red+130),(green*7)//10+16,(blue*8)//10+15,alpha))
+    return variant
 
 def copperback():
     p=Raster(31,25)
@@ -962,7 +977,7 @@ def combat_effect(kind):
     p=Raster(44,36)
     if kind in ("slash","cleave","claw"):
         edge,shine={
-            "slash":("659fd4","e5f4f6"),
+            "slash":(REN_CYAN,"f7f5ed"),
             "cleave":("e89750","ffe09a"),
             "claw":("b45371","ff96a0"),
         }[kind]
@@ -983,7 +998,7 @@ def combat_effect(kind):
             p.line(10,y,38,y,"faf1e7")
             p.line(39,y,33,y-4,"f5c975"); p.line(39,y,33,y+4,"f5c975")
     else:
-        edge,shine=("75aa88","eaf0b1") if kind=="heal" else ("a45795","ffc1b2")
+        edge,shine=(BRAMBLE_GREEN,BLOSSOM) if kind=="heal" else ("a45795",BRAMBLE_PINK)
         for x,y in [(22,15),(8,10),(35,8),(10,26),(33,26)]:
             half=9 if x==22 else 3
             p.poly([(x,y-half),(x+2,y-2),(x+half,y),(x+2,y+2),
@@ -1017,13 +1032,13 @@ def draw_target_arrow():
     pointer.save("target_arrow")
 
 ICON_PALETTES = {
-    "ironleaf": ("69758a","b8cbe5","f3e9bc"), "oathwood": ("76534b","be8954","ffe8ae"),
-    "sunseed": ("a2574e","efa64f","ffec92"), "amethyst": ("5d3a76","af78cc","f4caee"),
-    "cinder": ("9d3d49","ef6f42","ffe07b"), "briar": ("325c4d","7ac36a","d9ed96"),
-    "hourglass": ("574377","ce9a65","f9e9a1"), "rime": ("3e5f96","71cbdd","e6faff"),
-    "bloodglass": ("6a3254","dc6796","ffd1c4"), "faultline": ("593d68","997abe","ecbeed"),
-    "mirror": ("49658c","af9edb","f7e6fc"), "bell": ("694a66","cf986f","fff0b7"),
-    "solstice": ("934557","ff9c59","fff3a5"),
+    "ironleaf": ("43516c","9fb0c4","f7f5ed"), "oathwood": ("593a3a","be8954",BLOSSOM),
+    "sunseed": ("984850","efa64f",BLOSSOM), "amethyst": ("53416c","a480bd","efcbe3"),
+    "cinder": ("934552","e67e55","fadb93"), "briar": ("28594f",BRAMBLE_GREEN,"c4db98"),
+    "hourglass": ("524467",BOARD_TAN,BLOSSOM), "rime": (REN_BLUE,REN_CYAN,"e4edec"),
+    "bloodglass": ("67384d","c16a89","f6bcb3"), "faultline": ("513d66","947db3","e2c7e0"),
+    "mirror": ("455d85","a4a0c8","eee1ed"), "bell": ("674768","cf986f",BLOSSOM),
+    "solstice": ("884455","f39b62",BLOSSOM),
 }
 
 def draw_item_icon(item):
@@ -1073,7 +1088,9 @@ def draw_party_and_enemies():
     ren=approved_sprite("wayfarer")
     ren.save("wayfarer")
     approved_ren_unarmed(ren).save("wayfarer_unarmed")
-    approved_sprite("slime").save("slime")
+    bramble=approved_sprite("slime")
+    bramble.save("slime")
+    sunthorn_slime(bramble).save("sunthorn_slime")
     recruits=[catalog["starter"],*(entry for entry in catalog["rewards"] if entry["category"]=="Recruit")]
     for name in sorted({entry["art"] for entry in recruits if entry.get("fixedPose")}):
         if name in APPROVED_SPRITES:
@@ -1103,11 +1120,10 @@ def draw_party_and_enemies():
         "glacier_bat":(duskwing("475672","74a4aa","b6d8d4","f6f0c5"),True),
         "rimeback":(recolor(copperback(),{"c47648":"53869d","edaa63":"91bcc9","ad5640":"496785"}),False),
         "crown_wisp":(wisp("714f80","a06d9b","e4b6c3","3c2f50"),True),
-        "sunthorn_slime":(recolor(bramble_slime(),{"49b689":"d89369","318568":"ab6470","192f36":"533650"}),False),
     }
     foe_art={enemy["art"] for wave in catalog["waves"] for enemy in [*wave["encounters"],wave["miniBoss"],wave["boss"]]}
     for name in sorted(foe_art):
-        if name in APPROVED_SPRITES:
+        if name in APPROVED_SPRITES or name=="sunthorn_slime":
             continue
         if name in foes:
             sprite,airborne=foes[name]
