@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEngine;
 
@@ -249,6 +250,60 @@ namespace Glasswake
             Catalog = catalog;
             Active.Add(new PartyMember(catalog.starter, Level, this));
             Members.Add(Ren);
+        }
+
+        internal ExpeditionData Capture() => new()
+        {
+            wave = Wave, gold = Gold, experience = Experience, level = Level, battlesWon = BattlesWon,
+            openingWins = openingWins, trackedBuild = TrackedBuild?.id,
+            members = Members.Select(member => new MemberData
+            {
+                character = member.Character.id, health = member.Health, rank = member.Rank,
+                gear = member.Gear.Values.Select(item => item.id).ToArray(),
+                lessons = member.Lessons.Select(item => item.id).ToArray()
+            }).ToArray(),
+            formation = Active.Select(member => member.Character.id).ToArray(),
+            equipment = OwnedEquipment.Select(item => item.id).ToArray(),
+            worn = wornEquipment.Select(item => item.id).ToArray(),
+            storedLessons = StoredLessons.Select(item => item.id).ToArray(),
+            encounterBag = encounterWave == Wave ? encounterBag.Select(foe => foe.name).ToArray() : Array.Empty<string>()
+        };
+
+        internal static Expedition Restore(RunCatalog catalog, ExpeditionData data)
+        {
+            if (data == null || data.wave < 0 || data.wave >= catalog.waves.Length || data.level < 1 ||
+                data.members == null || data.members.Length is < 1 or > PartyLimit || data.formation == null ||
+                data.formation.Length != data.members.Length || data.formation[0] != catalog.starter.id)
+                throw new InvalidDataException("The expedition checkpoint has an invalid level or party.");
+
+            var rewards = catalog.rewards.Append(catalog.starter).ToDictionary(item => item.id);
+            var run = new Expedition(catalog)
+            {
+                Wave = data.wave, Gold = data.gold, Experience = data.experience, Level = data.level,
+                BattlesWon = data.battlesWon, openingWins = data.openingWins, encounterWave = data.wave,
+                TrackedBuild = catalog.FindBuild(data.trackedBuild)
+            };
+            run.Active.Clear();
+            run.Members.Clear();
+            run.OwnedEquipment.UnionWith(data.equipment.Select(id => rewards[id]));
+            run.wornEquipment.UnionWith(data.worn.Select(id => rewards[id]));
+            run.StoredLessons.UnionWith(data.storedLessons.Select(id => rewards[id]));
+            run.encounterBag.AddRange(data.encounterBag.Select(name => run.CurrentWave.encounters.Single(foe => foe.name == name)));
+
+            var party = new Dictionary<string, PartyMember>();
+            foreach (var saved in data.members)
+            {
+                var member = new PartyMember(rewards[saved.character], run.Level, run) { Rank = saved.rank, Health = saved.health };
+                foreach (var item in saved.gear.Select(id => rewards[id])) member.Gear.Add(item.slot, item);
+                member.Lessons.AddRange(saved.lessons.Select(id => rewards[id]));
+                party.Add(saved.character, member);
+                run.Members.Add(member);
+            }
+            if (data.formation.Distinct().Count() != party.Count)
+                throw new InvalidDataException("The expedition checkpoint has duplicate party positions.");
+            run.Active.AddRange(data.formation.Select(id => party[id]));
+            run.ClampHealth();
+            return run;
         }
 
         public PartyMember Find(RewardDefinition recruit) => Members.Find(member => member.Character == recruit);

@@ -11,7 +11,7 @@ using static Glasswake.GlasswakeView;
 
 namespace Glasswake
 {
-    public sealed class GlasswakeGame : MonoBehaviour
+    public sealed partial class GlasswakeGame : MonoBehaviour
     {
         private enum Phase { Arrival, Field, House, Battle, Draft, Omen, Camp, Pack, Defeat, Victory }
         private const float FieldScale = 3;
@@ -139,6 +139,7 @@ namespace Glasswake
             }
             ui = new GlasswakeView(transform);
             catalog = RunCatalog.Load();
+            checkpoint = ReadCheckpoint();
             openingMap = Resources.LoadAsync<Texture2D>("Glasswake/Pixel/" + catalog.waves[0].mapArt);
             Open(Phase.Arrival);
         }
@@ -149,6 +150,11 @@ namespace Glasswake
             run = new Expedition(catalog) { TrackedBuild = nextBuild };
             clearedSpecials.Clear();
             openedHouses.Clear();
+            campPurchases.Clear();
+            campLessonOffers = null;
+            campSkills = false;
+            offers = null;
+            paidRefreshes = battleGold = battleLevels = 0;
             pendingEquip = null;
             fieldNotice = nextBuild == null ? null : "Tracking " + nextBuild.name;
             report = null;
@@ -252,6 +258,8 @@ namespace Glasswake
                     if (Time.unscaledTime >= transitionAt) BeginBattle(new[] { approaching }, approachingSpecial == null, approachingSpecial);
                     break;
             }
+            if ((phase is Phase.Field or Phase.House) && Time.unscaledTime >= nextCheckpointAt)
+                SaveCheckpoint(phase);
         }
 
         private static bool CancelPressed() => (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false) ||
@@ -406,6 +414,7 @@ namespace Glasswake
             if (previous == Phase.Field && screen == Phase.Battle) ui.Reveal(.22f, .76f);
             else if (previous == Phase.Battle && screen == Phase.Draft) ui.Reveal(.16f, .44f);
             else if (screen == Phase.Field && previous is Phase.Draft or Phase.Arrival) ui.Reveal(.17f, .47f);
+            if (screen is not (Phase.Arrival or Phase.Battle)) SaveCheckpoint(screen);
         }
 
         private void DrawArrival()
@@ -417,9 +426,16 @@ namespace Glasswake
             ui.Box(706, 301, 477, 2, Rule);
             ui.Label("Ren's apartment key opened the wrong door. A castle stood where his street should have been.",
                 706, 323, 465, 113, 24, Cream);
+            if (checkpoint != null)
+            {
+                bool finished = checkpoint.screen is nameof(Phase.Defeat) or nameof(Phase.Victory);
+                ui.Action(finished ? "View last expedition" : "Continue expedition", 706, 479, 270, 62, ContinueExpedition, true);
+                ui.Action("New expedition", 987, 479, 190, 62, ConfirmNewExpedition);
+                return;
+            }
             var enter = ui.Action("Cross the threshold", 706, 479, 290, 62, null, true);
             enter.onClick.AddListener(() => StartCoroutine(EnterCastleGreen(enter)));
-            ui.Label("Enter / controller A", 706, 546, 290, 25, 15, Muted, TextAnchor.MiddleCenter);
+            ui.Label(checkpointNotice ?? "Enter / controller A", 706, 546, 456, 25, 15, Muted);
         }
 
         private void Header(string kicker, string title, string detail)
@@ -874,6 +890,11 @@ namespace Glasswake
 
         private void BeginBattle(FoeDefinition[] foes, bool isBoss, FieldEncounter special)
         {
+            PlayEncounter(foes, isBoss, special, random.Next());
+        }
+
+        private void PlayEncounter(FoeDefinition[] foes, bool isBoss, FieldEncounter special, int seed)
+        {
             boss = isBoss;
             specialFight = special;
             encounterTerrain = boss ? EncounterTerrain.Courtyard : region.TerrainAt(position);
@@ -881,7 +902,8 @@ namespace Glasswake
             if (ManualEncounter) autoBattle = false;
             int pressure = run.Pressure(boss ? 0 : remaining);
             if (special != null) pressure = Mathf.Max(1, pressure);
-            battle = new PartyBattle(run, random, foes, ManualEncounter, pressure);
+            SaveCheckpoint(Phase.Battle, foes, seed);
+            battle = new PartyBattle(run, new System.Random(seed), foes, ManualEncounter, pressure);
             selectedTarget = battle.Enemies.FirstOrDefault();
             nextAutoOrder = Time.unscaledTime + .3f;
             nextManualOrder = 0;

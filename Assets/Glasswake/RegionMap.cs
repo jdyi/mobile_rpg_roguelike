@@ -97,6 +97,20 @@ namespace Glasswake
             total = 0;
         }
 
+        public Vector2[] Capture()
+        {
+            var points = new Vector2[history.Count - first];
+            for (int i = 0; i < points.Length; i++) points[i] = history[first + i].Point;
+            return points;
+        }
+
+        public void Restore(Vector2[] points, Vector2 leader)
+        {
+            Reset(points[0]);
+            for (int i = 1; i < points.Length; i++) Walk(points[i]);
+            Walk(leader);
+        }
+
         public void Stage(RegionMap map, Vector2 leader, Vector2 facing)
         {
             // Lay out the formation on walkable ground behind the leader before the first step.

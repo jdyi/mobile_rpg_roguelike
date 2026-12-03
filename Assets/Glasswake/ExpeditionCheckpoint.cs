@@ -1,0 +1,41 @@
+using System;
+using UnityEngine;
+
+namespace Glasswake
+{
+    [Serializable]
+    internal sealed class ExpeditionCheckpoint
+    {
+        public const int Format = 1;
+        public int version = Format;
+        public ExpeditionData expedition;
+        public string screen, report, arena;
+        public Vector2 position, facing, roomPosition;
+        public Vector2[] trail;
+        public float remaining, distance, encounterAt;
+        public bool boss, chestDraft, autoBattle, campSkills;
+        public int battleSeed, battleGold, battleLevels, paidRefreshes;
+        public string house, special;
+        public string[] openedHouses, clearedSpecials, foes, offers, campLessons, campPurchases;
+
+        public static string HouseKey(WaveDefinition wave, HouseSite house) => $"{wave.mapArt}/{house.x}/{house.y}";
+        public static string SpecialKey(WaveDefinition wave, FieldEncounter special) => $"{wave.mapArt}/{special.x}/{special.y}";
+    }
+
+    [Serializable]
+    internal sealed class ExpeditionData
+    {
+        public int wave, gold, experience, level, battlesWon, openingWins;
+        public string trackedBuild;
+        public MemberData[] members;
+        public string[] formation, equipment, worn, storedLessons, encounterBag;
+    }
+
+    [Serializable]
+    internal sealed class MemberData
+    {
+        public string character;
+        public int health, rank;
+        public string[] gear, lessons;
+    }
+}
