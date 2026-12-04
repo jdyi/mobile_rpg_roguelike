@@ -239,13 +239,7 @@ namespace Glasswake
             if (phase == Phase.Field)
             {
                 if (rulesOverlay != null) return;
-                remaining = Mathf.Max(0, remaining - dt);
-                if (remaining <= 0)
-                {
-                    BeginOmen(run.CurrentWave.boss, null);
-                    return;
-                }
-                UpdateClock();
+                if (!AdvanceFieldClock(dt)) return;
             }
 
             switch (phase)
@@ -260,6 +254,18 @@ namespace Glasswake
             }
             if ((phase is Phase.Field or Phase.House) && Time.unscaledTime >= nextCheckpointAt)
                 SaveCheckpoint(phase);
+        }
+
+        private bool AdvanceFieldClock(float dt)
+        {
+            remaining = Mathf.Max(0, remaining - dt);
+            if (remaining <= 0)
+            {
+                BeginOmen(run.CurrentWave.boss, null);
+                return false;
+            }
+            UpdateClock();
+            return true;
         }
 
         private static bool CancelPressed() => (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false) ||
@@ -329,9 +335,10 @@ namespace Glasswake
             return Vector2.ClampMagnitude(new Vector2(input.x, -input.y), 1);
         }
 
-        private void Walk(float dt)
+        private void Walk(float dt) => MoveThroughField(dt, ReadMovement());
+
+        private void MoveThroughField(float dt, Vector2 move)
         {
-            var move = ReadMovement();
             var previous = position;
             position = region.Move(position, move * (48 * dt));
             float traveled = Vector2.Distance(previous, position);
@@ -1343,15 +1350,18 @@ namespace Glasswake
             autoLabel.text = ManualEncounter ? "Manual" : autoBattle ? "Auto On" : "Auto Off";
             autoLabel.color = autoBattle ? Mint : Cream;
             bool planning = member != null;
+            bool canBreakTarget = planning && selectedTarget != null && !battle.Broken(selectedTarget) &&
+                member.Skills.Any(skill => skill.cost <= battle.Focus(member) && skill.BreakDamage >= battle.BreakLeft(selectedTarget));
             battleAdvice.text = "";
             if (planning)
             {
                 bool threatened = battle.Threatened(member);
                 battleAdvice.text = threatened ? "A special targets this ally.\nGuard cuts its damage."
                     : selectedTarget != null && battle.Broken(selectedTarget) ? "Broken foes take extra damage\nand miss their next action."
+                    : canBreakTarget ? "A skill can Break this foe.\nBreak cancels its next action."
                     : battle.Focus(member) == 0 ? "Guard restores 1 Focus.\nAttack costs no Focus."
                     : !ManualEncounter && run.OpeningFightsLeft > 0 ? "Skills drain the Break meter.\nAt zero, the foe skips a turn." : "";
-                battleAdvice.color = threatened ? Rose : Muted;
+                battleAdvice.color = threatened ? Rose : canBreakTarget ? Mint : Muted;
             }
             battleHelpButton.interactable = !battle.Resolving;
             attackButton.interactable = guardButton.interactable = planning;
@@ -1381,6 +1391,7 @@ namespace Glasswake
                     : (battle.Enraged(enemy) ? "Enraged  /  " : "") + state;
                 targetStates[i].color = battle.Broken(enemy) ? Gold : special ? Rose : Muted;
                 var bar = targetBreakBars[i];
+                bar.color = enemy == selectedTarget && canBreakTarget ? Mint : Gold;
                 bar.enabled = enemy.Health > 0 && !battle.Broken(enemy);
                 if (bar.enabled)
                     bar.rectTransform.sizeDelta = new Vector2((((RectTransform)targets[i].transform).sizeDelta.x - 18) *

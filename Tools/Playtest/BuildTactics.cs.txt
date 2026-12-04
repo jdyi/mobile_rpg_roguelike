@@ -1,0 +1,38 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string,Glasswake.RewardDefinition> item = id => catalog.rewards.Single(x => x.id == id);
+Action<bool,string> check = (ok,reason) => { if(!ok) throw new Exception(reason); };
+var foe = new Glasswake.FoeDefinition { name="Dummy",art="slime",health=250,speed=-30,power=2,armor=1,stability=90,attack="Bump" };
+object actor,target; string log; Glasswake.BattleImpact impact;
+var fire = new Glasswake.Expedition(catalog);
+fire.Apply(item("fire_rod")); fire.Apply(item("fire_seal")); fire.Apply(item("spark"));
+var fight = new Glasswake.PartyBattle(fire,new System.Random(10),new[]{foe},false);
+fight.Submit(Glasswake.Order.Skill,fight.Enemies[0],item("spark").teaches);
+check(fight.ResolveNext(out actor,out target,out log,out impact) && fight.StateText(fight.Enemies[0]).Contains("Burn"),"Fire lesson didn't apply Burn");
+while(fight.ResolveNext(out actor,out target,out log,out impact)) { }
+fight.BeginRound(); fight.Submit(Glasswake.Order.Guard,null);
+check(fight.ResolveNext(out actor,out target,out log,out impact) && actor==fight.Enemies[0] && impact.Damage==5,"Fire gear failed to improve the Burn tick");
+var leech = new Glasswake.Expedition(catalog);
+leech.Apply(item("leech_fang")); leech.Apply(item("leech_vow"));
+typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(leech.Ren,20);
+fight = new Glasswake.PartyBattle(leech,new System.Random(10),new[]{foe},false);
+fight.Submit(Glasswake.Order.Skill,fight.Enemies[0]);
+check(fight.ResolveNext(out actor,out target,out log,out impact) && impact.Recovery>=4 && leech.Ren.Health>=24,"Life Steal didn't reward an offensive skill while wounded");
+var command = new Glasswake.Expedition(catalog);
+command.Apply(catalog.rewards.First(x=>x.Recruit));
+var secondary = command.Active[1];
+int speed = secondary.Speed(command.Level);
+command.Apply(item("secondary_flag")); command.Apply(item("secondary_signet"));
+check(secondary.Speed(command.Level)==speed+2,"Company Standard failed to improve the secondary character");
+fight = new Glasswake.PartyBattle(command,new System.Random(10),new[]{foe},false);
+int focus = fight.Focus(secondary);
+fight.Submit(Glasswake.Order.Guard,null); fight.Submit(Glasswake.Order.Attack,fight.Enemies[0]);
+check(fight.ResolveNext(out actor,out target,out log,out impact) && actor==command.Ren && fight.Focus(secondary)==focus+1,
+    "Captain Signet didn't convert Ren's Guard to secondary Focus");
+var earlyBuilds = new[] { new[]{ "fire", "fire_rod", "spark" }, new[]{ "leech", "leech_fang", "twin" }, new[]{ "secondary", "secondary_flag", "soothe" } };
+foreach (var build in earlyBuilds) for (int seed=0; seed<96; seed++){
+    var starter = new Glasswake.Expedition(catalog) { TrackedBuild = catalog.FindBuild(build[0]) };
+    var offers = Glasswake.RewardDraft.Roll(starter, new System.Random(seed), 1);
+    check(offers.Length==4 && offers.Count(x=>x.Recruit)==2 && offers.Any(x=>x.id==build[1]) && offers.Any(x=>x.id==build[2]),
+        "Opening offers lacked a functional starter for " + build[0]);
+}
+return new { FireTick=5, WoundedLifeSteal=true, RenGuardFundsSecondarySkills=true, OpeningDraftsChecked=288 };

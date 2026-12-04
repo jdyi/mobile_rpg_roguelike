@@ -1,0 +1,39 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+
+public static class BuildGlasswakeAcceptance
+{
+    public static void Run()
+    {
+        string output = Environment.GetEnvironmentVariable("GLASSWAKE_AUDIT_OUTPUT");
+        if (string.IsNullOrWhiteSpace(output)) throw new InvalidOperationException("Set GLASSWAKE_AUDIT_OUTPUT.");
+        bool android = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android;
+        if (android)
+        {
+#if UNITY_ANDROID
+            var sdk = Environment.GetEnvironmentVariable("ANDROID_SDK_ROOT");
+            var jdk = Environment.GetEnvironmentVariable("GLASSWAKE_AUDIT_JDK");
+            var ndk = Environment.GetEnvironmentVariable("GLASSWAKE_AUDIT_NDK");
+            if (!string.IsNullOrWhiteSpace(sdk)) UnityEditor.Android.AndroidExternalToolsSettings.sdkRootPath = sdk;
+            if (!string.IsNullOrWhiteSpace(jdk)) UnityEditor.Android.AndroidExternalToolsSettings.jdkRootPath = jdk;
+            if (!string.IsNullOrWhiteSpace(ndk)) UnityEditor.Android.AndroidExternalToolsSettings.ndkRootPath = ndk;
+#endif
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.glasswake.acceptance");
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(output));
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { "Assets/Scenes/Glasswake.unity" },
+            locationPathName = output,
+            target = android ? BuildTarget.Android : BuildTarget.StandaloneWindows64,
+            extraScriptingDefines = new[] { "GLASSWAKE_ACCEPTANCE" }
+        });
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new InvalidOperationException("Glasswake acceptance player: " + report.summary.result);
+    }
+}

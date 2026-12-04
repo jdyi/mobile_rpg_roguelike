@@ -2454,14 +2454,16 @@
       "name": "Blood Drinker",
       "plan": "Convert damage into recovery. Use a hard-hitting skill while wounded.",
       "skills": "Cleave or Twin Thrust",
-      "lesson": "twin"
+      "lesson": "twin",
+      "starterGear": "leech_fang"
     },
     {
       "id": "fire",
       "name": "Cinder Mage",
       "plan": "Cast Burn spells, build up their tick damage, then punish burning foes.",
       "skills": "Hearth Spark or Cinder Fan",
-      "lesson": "spark"
+      "lesson": "spark",
+      "starterGear": "fire_rod"
     },
     {
       "id": "poison",
@@ -2580,7 +2582,8 @@
       "name": "Secondary Commander",
       "plan": "Give Ren the standard and use Guard to fund the secondary characters' skills.",
       "skills": "Mend, Bulwark or a varied set of secondary skills",
-      "lesson": "soothe"
+      "lesson": "soothe",
+      "starterGear": "secondary_flag"
     },
     {
       "id": "desperate",

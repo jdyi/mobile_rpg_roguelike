@@ -128,6 +128,7 @@ namespace Glasswake
         public string StateText(PartyMember member) => states[member].Summary();
         public string StateText(EnemySlot enemy, bool showBreak = true) => enemy.State.Summary(showBreak);
         public bool Broken(EnemySlot enemy) => enemy.State.Broken;
+        public int BreakLeft(EnemySlot enemy) => enemy.State.Stability;
         public float StabilityFraction(EnemySlot enemy) => enemy.State.Stability / (float)enemy.State.MaxStability;
         public PartyMember MarkedTarget(EnemySlot enemy) => markedTargets.TryGetValue(enemy, out var target) && target.Health > 0 ? target : null;
         public bool Threatened(PartyMember member) => Enemies.Any(enemy =>

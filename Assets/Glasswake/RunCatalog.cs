@@ -28,7 +28,7 @@ namespace Glasswake
     [Serializable]
     public sealed class BuildGuide
     {
-        public string id, name, plan, skills, lesson;
+        public string id, name, plan, skills, lesson, starterGear;
     }
 
     [Serializable]
@@ -107,7 +107,9 @@ namespace Glasswake
             if (builds == null || builds.Length < 20 || builds.Any(x => x == null || string.IsNullOrWhiteSpace(x.id) ||
                 string.IsNullOrWhiteSpace(x.plan) || rewards.Count(item => item.Equipment && item.build == x.id) < 2 ||
                 rewards.Where(item => item.Equipment && item.build == x.id).Select(item => item.slot).Distinct().Count() < 2 ||
-                !string.IsNullOrEmpty(x.lesson) && !rewards.Any(item => item.Lesson && item.id == x.lesson)) ||
+                !string.IsNullOrEmpty(x.lesson) && !rewards.Any(item => item.Lesson && item.id == x.lesson) ||
+                !string.IsNullOrEmpty(x.starterGear) && !rewards.Any(item => item.Equipment && item.id == x.starterGear &&
+                    item.build == x.id && item.tier <= 2)) ||
                 builds.Select(x => x.id).Distinct().Count() != builds.Length ||
                 rewards.Any(x => x.Equipment && !string.IsNullOrEmpty(x.build) && (x.tier == 1 || FindBuild(x.build) == null)) ||
                 rewards.Any(x => x.Equipment && x.tier == 1 && x.effects?.Length > 0))
@@ -554,7 +556,8 @@ namespace Glasswake
             if (run.TrackedBuild == null) return null;
             var matches = candidates.Where(x => x.Equipment && x.build == run.TrackedBuild.id &&
                 !run.OwnedEquipment.Contains(x)).ToArray();
-            return matches.Length == 0 ? null : matches[random.Next(matches.Length)];
+            var starter = Array.Find(matches, item => item.id == run.TrackedBuild.starterGear);
+            return starter ?? (matches.Length == 0 ? null : matches[random.Next(matches.Length)]);
         }
 
         public static bool IsRecruit(int stage, int slot, double roll)

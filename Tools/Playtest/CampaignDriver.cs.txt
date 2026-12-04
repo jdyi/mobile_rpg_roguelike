@@ -1,0 +1,281 @@
+#if GLASSWAKE_ACCEPTANCE
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Glasswake
+{
+    // Compiled only into the acceptance player. A normal launch runs the game without this driver.
+    public sealed partial class GlasswakeGame
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void LaunchAcceptanceCampaign()
+        {
+            string seedArgument = null;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+            using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+            using (var intent = activity.Call<AndroidJavaObject>("getIntent"))
+                seedArgument = intent.Call<string>("getStringExtra", "glasswakeAcceptance");
+#else
+            var arguments = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(arguments, "-glasswake-acceptance");
+            if (index >= 0 && index + 1 < arguments.Length) seedArgument = arguments[index + 1];
+#endif
+            if (int.TryParse(seedArgument, out int seed))
+            {
+                var game = FindFirstObjectByType<GlasswakeGame>();
+                if (game != null) game.StartCoroutine(game.AcceptanceDriver(seed));
+            }
+        }
+
+        private IEnumerator AcceptanceDriver(int seed)
+        {
+            yield return null;
+            Application.runInBackground = true;
+            string output = Environment.GetEnvironmentVariable("GLASSWAKE_ACCEPTANCE_OUTPUT");
+            if (string.IsNullOrWhiteSpace(output)) output = Path.Combine(Application.persistentDataPath, "acceptance");
+            Directory.CreateDirectory(output);
+            string log = Path.Combine(output, $"campaign-{seed}.log");
+            File.WriteAllText(log, "");
+            void Record(string line)
+            {
+                string entry = "Glasswake acceptance | " + line;
+                File.AppendAllText(log, entry + Environment.NewLine);
+                Debug.Log(entry);
+            }
+
+            var campaign = PlayAcceptanceCampaign(seed, output, Record);
+            while (true)
+            {
+                bool running;
+                object next;
+                try
+                {
+                    running = campaign.MoveNext();
+                    next = running ? campaign.Current : null;
+                }
+                catch (Exception exception)
+                {
+                    Record("FAIL | " + exception);
+                    Application.Quit(2);
+                    yield break;
+                }
+                if (!running) break;
+                yield return next;
+            }
+            yield return new WaitForSecondsRealtime(1);
+            Application.Quit(0);
+        }
+
+        private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record)
+        {
+            // Keep the test's local checkpoint independent of a player's expedition.
+            checkpointKey = $"Glasswake.Acceptance.{seed}";
+            checkpoint = null;
+            Open(Phase.Arrival);
+            AcceptanceClick("Cross the threshold");
+            float started = Time.unscaledTime;
+            while (phase == Phase.Arrival && Time.unscaledTime - started < 30) yield return null;
+            AcceptanceAssert(phase == Phase.Field, "The title button did not open Castle Green.");
+            random = new System.Random(seed);
+            run.TrackedBuild = run.Catalog.FindBuild("fire");
+            record($"START | {Application.platform} | seed={seed} | {Application.version} | {Screen.width}x{Screen.height}");
+
+            var directions = new[] { Vector2.up, Vector2.left, Vector2.down, Vector2.right };
+            int wave = 0, wildWins = 0, gateWins = 0, orderCount = 0, plannedGuards = 0, plannedSkills = 0;
+            bool lastBattleWasGate = false, fightLogged = false, introCaptured = false;
+            int maxFramesAtScreen = 36000, framesAtScreen = 0;
+            var previousScreen = phase;
+            while (phase is not (Phase.Defeat or Phase.Victory))
+            {
+                if (phase != previousScreen)
+                {
+                    previousScreen = phase;
+                    framesAtScreen = 0;
+                }
+                AcceptanceAssert(++framesAtScreen <= maxFramesAtScreen, "Screen stalled: " + phase);
+
+                switch (phase)
+                {
+                    case Phase.Field:
+                        fightLogged = false;
+                        if (wave != run.Wave)
+                        {
+                            wave = run.Wave;
+                            wildWins = 0;
+                        }
+                        // Fast-forward idle field time through the game's clock. Combat and omen timings stay live.
+                        if (wildWins >= 5)
+                        {
+                            AdvanceFieldClock(remaining);
+                            AcceptanceAssert(phase == Phase.Omen && approachingSpecial == null, "The gate did not take priority at zero.");
+                            record($"GATE OMEN | wave={wave + 1} | {approaching.name}");
+                            break;
+                        }
+                        float scheduled = catalog.waveSeconds - wildWins * 30;
+                        if (remaining > scheduled) AdvanceFieldClock(remaining - scheduled);
+
+                        // Walk short square circuits around the entry. Use the same movement, collision, and encounter path as player input.
+                        float step = Mathf.Min(Time.unscaledDeltaTime, 1f / 30);
+                        int start = (int)(Time.unscaledTime * .7f) % directions.Length;
+                        for (int offset = 0; offset < directions.Length; offset++)
+                        {
+                            var direction = directions[(start + offset) % directions.Length];
+                            var next = region.Move(position, direction * (48 * step));
+                            if (next == position || Vector2.Distance(next, region.Entry) > 75 ||
+                                run.CurrentWave.specials.Any(monster => Vector2.Distance(next, monster.Position) < 13)) continue;
+                            MoveThroughField(step, direction);
+                            break;
+                        }
+                        break;
+
+                    case Phase.Battle:
+                        if (!fightLogged)
+                        {
+                            fightLogged = true;
+                            lastBattleWasGate = boss;
+                            record($"BATTLE | wave={wave + 1} | gate={boss} | enemies={string.Join(", ", battle.Enemies.Select(x => x.Definition.name))}");
+                            if (!introCaptured)
+                            {
+                                introCaptured = true;
+                                yield return new WaitForSecondsRealtime(.35f);
+                                yield return new WaitForEndOfFrame();
+                                AcceptanceCapture(output, $"{seed}-opening-battle.png");
+                            }
+                        }
+                        var member = battle.Selecting;
+                        if (member != null)
+                        {
+                            var order = AcceptanceOrder(member);
+                            Submit(order.Order, order.Target, order.Skill);
+                            orderCount++;
+                            if (order.Order == Order.Skill) plannedSkills++;
+                            if (order.Order == Order.Guard) plannedGuards++;
+                        }
+                        break;
+
+                    case Phase.Draft:
+                        if (lastBattleWasGate)
+                        {
+                            gateWins++;
+                            record($"GATE WON | wave={wave + 1} | level={run.Level} | gold={run.Gold}");
+                            yield return new WaitForSecondsRealtime(.35f);
+                            yield return new WaitForEndOfFrame();
+                            AcceptanceCapture(output, $"{seed}-gate-{wave + 1}-rewards.png");
+                        }
+                        else wildWins++;
+                        AcceptanceChooseReward(record);
+                        fightLogged = false;
+                        break;
+
+                    case Phase.Camp:
+                        AcceptanceShop(record);
+                        AcceptanceClick(wave == catalog.waves.Length - 1 ? "Take the road home" : "Enter the next region");
+                        break;
+
+                    case Phase.Omen:
+                        break;
+
+                    default:
+                        throw new InvalidOperationException("Unexpected campaign screen: " + phase);
+                }
+                yield return null;
+            }
+
+            AcceptanceAssert(phase == Phase.Victory && gateWins == 3, $"Run ended at {phase}, wave {wave + 1}, {gateWins} gate wins.");
+            AcceptanceAssert(plannedSkills > 0 && plannedGuards > 0, "Campaign did not exercise skills and Guard.");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-victory.png");
+            record($"VICTORY | waves={gateWins} | battles={run.BattlesWon} | orders={orderCount} | skills={plannedSkills} | guards={plannedGuards}");
+            AcceptanceClick("Plan a build");
+            var nextPlan = rulesOverlay.GetComponentsInChildren<Button>().First(button => button.name == "Track build");
+            nextPlan.onClick.Invoke();
+            var tracked = run.TrackedBuild;
+            AcceptanceClick("Close");
+            AcceptanceClick("Begin another expedition");
+            AcceptanceAssert(phase == Phase.Field && run.Wave == 0 && run.BattlesWon == 0 && run.TrackedBuild == tracked,
+                "Second expedition did not start cleanly with its selected build.");
+            yield return new WaitForSecondsRealtime(.3f);
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-second-expedition.png");
+            record($"PASS | replay={tracked.name} | first region={run.CurrentWave.region}");
+        }
+
+        private (Order Order, EnemySlot Target, SkillDefinition Skill) AcceptanceOrder(PartyMember member)
+        {
+            if (battle.Threatened(member)) return (Order.Guard, null, null);
+            var enemies = battle.Enemies.Where(enemy => enemy.Health > 0).OrderByDescending(battle.Broken).ThenBy(enemy => enemy.Health).ToArray();
+            var target = enemies[0];
+            var stats = member.Stats(run.Level);
+            bool healing = run.Active.Any(ally => ally.Health > 0 && ally.Health * 10 < ally.MaxHealth(run.Level) * 7);
+            var skill = member.Skills.Where(option => option.cost <= battle.Focus(member))
+                .OrderByDescending(option => option.scaling * option.hits * (option.Type == DamageType.Magic ? stats.magic : stats.melee) / 100
+                    + option.power + option.BreakDamage * 3 + (healing ? option.healing * 2 : 0)
+                    + (enemies.Length > 2 ? option.splash * Math.Min(option.extraTargets, enemies.Length - 1) / 11 : 0)
+                    + option.strength * 2 - option.cost * 2).FirstOrDefault();
+            if (skill != null && (target.Health > 5 || skill.extraTargets > 0 && enemies.Length > 1 || healing && skill.healing > 0))
+                return (Order.Skill, target, skill);
+            return battle.Focus(member) < 2 && (boss || enemies.Length > 2 || target.Health > 10)
+                ? (Order.Guard, null, null) : (Order.Attack, target, null);
+        }
+
+        private void AcceptanceChooseReward(Action<string> record)
+        {
+            var reward = offers.FirstOrDefault(item => item.Recruit && run.Active.Count < Expedition.PartyLimit && run.Find(item) == null)
+                ?? offers.FirstOrDefault(item => item.Equipment && item.build == run.TrackedBuild.id && !run.OwnedEquipment.Contains(item))
+                ?? offers.FirstOrDefault(item => item.Lesson && item.id == run.TrackedBuild.lesson)
+                ?? offers.FirstOrDefault(item => item.Recruit && run.Find(item) != null)
+                ?? offers.FirstOrDefault(item => item.Equipment && !run.OwnedEquipment.Contains(item));
+            if (reward == null) { AcceptanceClick("Skip reward"); return; }
+            ChooseReward(reward, false);
+            if (phase == Phase.Draft && !reward.Recruit)
+                AcceptanceAssign(reward);
+            record($"DRAFT | {reward.name} | party={run.Active.Count}");
+        }
+
+        private void AcceptanceShop(Action<string> record)
+        {
+            foreach (var item in offers.OrderByDescending(item => item.build == run.TrackedBuild.id))
+            {
+                if (item.ShopPrice > run.Gold || run.OwnedEquipment.Contains(item)) continue;
+                if (item.build != run.TrackedBuild.id && run.Active.All(ally => ally.Gear.ContainsKey(item.slot))) continue;
+                AcceptanceClick("Buy " + item.name);
+                AcceptanceAssign(item);
+                record($"CAMP PURCHASE | {item.name} | remaining gold={run.Gold}");
+            }
+        }
+
+        private void AcceptanceAssign(RewardDefinition reward)
+        {
+            var recipient = reward.Lesson ? run.Active.First(ally => ally.CanLearn(reward))
+                : reward.build == run.TrackedBuild.id ? run.Ren : run.Active.OrderBy(ally => ally.Gear.ContainsKey(reward.slot)).First();
+            AcceptanceClick((reward.Lesson ? "Teach " : "Equip on ") + recipient.Name);
+        }
+
+        private void AcceptanceClick(string name)
+        {
+            var parent = rulesOverlay == null ? gameObject : rulesOverlay;
+            var button = parent.GetComponentsInChildren<Button>().SingleOrDefault(item => item.name == name && item.interactable);
+            AcceptanceAssert(button != null, $"Missing action {name} on {phase}.");
+            button.onClick.Invoke();
+        }
+
+        private static void AcceptanceAssert(bool condition, string failure)
+        {
+            if (!condition) throw new InvalidOperationException(failure);
+        }
+
+        private static void AcceptanceCapture(string output, string filename)
+        {
+            var frame = ScreenCapture.CaptureScreenshotAsTexture();
+            AcceptanceAssert(frame != null && frame.width > 0, "Rendered frame was unavailable.");
+            File.WriteAllBytes(Path.Combine(output, filename), frame.EncodeToPNG());
+            Destroy(frame);
+        }
+    }
+}
+#endif
