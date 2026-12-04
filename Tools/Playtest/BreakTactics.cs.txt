@@ -46,7 +46,7 @@ check(step(battle).Item2.Contains("Splash hits 2") && battle.Enemies.Take(3).All
 check(battle.Focus(sweeper.Ren) == 3, "Focus refunds from multiple Breaks should cap at 3");
 finish(battle);
 
-var finisher = new Glasswake.Expedition(catalog);
+var finisher = new Glasswake.Expedition(catalog, unlocked: new[] { "lancer" });
 finisher.Apply(reward("lancer"));
 var secondary = finisher.Active[1];
 finisher.Apply(reward("low_cut"));

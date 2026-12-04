@@ -16,7 +16,7 @@ Func<Glasswake.PartyBattle, Tuple<object, object, string, Glasswake.BattleImpact
     return Tuple.Create(actor, target, log, impact);
 };
 
-var leech = new Glasswake.Expedition(catalog);
+var leech = new Glasswake.Expedition(catalog, unlocked: new[] { "lancer" });
 leech.Apply(reward("lancer"));
 leech.Apply(reward("leech_fang"));
 leech.Apply(reward("bloodward"));
@@ -35,7 +35,7 @@ check(stolen.Item1 == leech.Ren && stolen.Item4.Recovery > 0 &&
     battle.StateText(recipient).Contains("Ward " + Math.Min(6, stolen.Item4.Recovery)),
     "Wounded Ren's lifesteal did not provide equal, capped Ward to his ally");
 
-var healer = new Glasswake.Expedition(catalog);
+var healer = new Glasswake.Expedition(catalog, unlocked: new[] { "lancer" });
 healer.Apply(reward("lancer"));
 healer.Apply(reward("soothe"));
 healer.Apply(reward("overflow_charm"));
@@ -61,7 +61,7 @@ var second = step(battle);
 check(first.Item4.CounterDamage == 7 && first.Item4.Damage == 0 && second.Item4.CounterDamage == 0,
     "A Ward-absorbed block should trigger one counter, and a second hit should not trigger it again");
 
-var escort = new Glasswake.Expedition(catalog);
+var escort = new Glasswake.Expedition(catalog, unlocked: new[] { "lancer" });
 escort.Apply(reward("lancer"));
 var protector = escort.Active[1];
 escort.Apply(reward("escort_shield"), protector);

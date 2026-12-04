@@ -5,7 +5,7 @@ var passed = new System.Collections.Generic.List<string>();
 Action<string, bool> verify = (name, ok) => { check(ok, name); passed.Add(name); };
 Func<string[], Glasswake.Expedition> expedition = ids =>
 {
-    var candidate = new Glasswake.Expedition(catalog);
+    var candidate = new Glasswake.Expedition(catalog, unlocked: ids.Where(id => item(id).Recruit).ToArray());
     foreach (var id in ids) candidate.Apply(item(id));
     return candidate;
 };
@@ -202,8 +202,9 @@ order(battle, null, 0);
 battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]);
 move(battle);
 var mend = move(battle);
-verify("Sable's innate Mend creates a shield with Overflow Charm even before a lesson is learned",
-    mend.Item3.Contains("uses Mend") && mend.Item4.Recovery == 0 && battle.StateText(run.Ren).Contains("Ward 8"));
+verify("Sable's innate Moonmend creates a shield with Overflow Charm before a lesson is learned",
+    mend.Item1 == healer && mend.Item3.Contains("uses " + healer.BaseSkill.name) &&
+    mend.Item4.Recovery == 0 && battle.StateText(run.Ren).Contains("Ward 8"));
 
 run = expedition(new[] { "lancer", "wardlight", "leech_fang", "bloodward" });
 ally = run.Active[1];

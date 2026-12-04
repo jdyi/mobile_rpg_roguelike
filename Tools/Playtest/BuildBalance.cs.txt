@@ -4,7 +4,7 @@ Action<bool, string> check = (ok, name) => { if (!ok) throw new Exception(name);
 var findings = new System.Collections.Generic.List<string>();
 Func<string[], Glasswake.Expedition> expedition = ids =>
 {
-    var candidate = new Glasswake.Expedition(catalog);
+    var candidate = new Glasswake.Expedition(catalog, unlocked: ids.Where(id => reward(id).Recruit).ToArray());
     foreach (string id in ids) candidate.Apply(reward(id));
     return candidate;
 };

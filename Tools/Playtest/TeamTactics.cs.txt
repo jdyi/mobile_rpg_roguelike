@@ -18,7 +18,7 @@ Action<Glasswake.PartyBattle> next = fight =>
     fight.BeginRound();
 };
 
-var squad = new Glasswake.Expedition(catalog);
+var squad = new Glasswake.Expedition(catalog, unlocked: new[] { "archer" });
 squad.Apply(reward("archer"));
 var secondary = squad.Active[1];
 squad.Apply(reward("rally_cut"));
@@ -31,7 +31,7 @@ var follow = step(battle);
 check(follow.Item1 == squad.Ren && follow.Item3.Contains("follows " + secondary.Name) && follow.Item4 >= 22,
     "Rally Cut did not turn a secondary character's hit into a stronger follow-up");
 
-var decoy = new Glasswake.Expedition(catalog);
+var decoy = new Glasswake.Expedition(catalog, unlocked: new[] { "lancer" });
 decoy.Apply(reward("lancer"));
 decoy.Apply(reward("draw_the_sign"));
 decoy.Apply(reward("decoy_pin"));
@@ -50,7 +50,7 @@ for (int seed = 0; seed < 40 && !redirected; seed++)
 }
 check(redirected, "No valid redirect seed");
 
-var relay = new Glasswake.Expedition(catalog);
+var relay = new Glasswake.Expedition(catalog, unlocked: new[] { "lancer" });
 relay.Apply(reward("lancer"));
 relay.Apply(reward("focus_relay"));
 relay.Apply(reward("relay_charm"));
@@ -67,7 +67,7 @@ do { action = step(battle); } while (action != null && action.Item1 != relay.Ren
 check(action != null && action.Item3.Contains("gains 2 Focus") && battle.Focus(secondary) == 3,
     "Relay Charm did not pass 2 Focus and honor the cap");
 
-var crosscut = new Glasswake.Expedition(catalog);
+var crosscut = new Glasswake.Expedition(catalog, unlocked: new[] { "lancer" });
 crosscut.Apply(reward("lancer"));
 secondary = crosscut.Active[1];
 crosscut.Apply(reward("crosscut_signal"));

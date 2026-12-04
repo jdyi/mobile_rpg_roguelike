@@ -25,6 +25,8 @@ Run `TeamTactics.cs.txt` and `DelayedTactics.cs.txt` to check four party tactics
 
 Run `CrossFamilyTactics.cs.txt` for twenty named combinations between families and `GearSynergies.cs.txt` for fourteen additional gear and skill interactions. Together with the family suites these cover sixty interactions. Run `BuildBalance.cs.txt` for six comparisons that check where damage, defense, turn order, or party resources make a different choice pay off.
 
+Combat scenarios that use unlockable characters give their test expeditions the required roster unlocks. The resource and campaign reviews exercise the unlock requirements with a fresh profile.
+
 Run `ExpeditionResources.cs.txt` to check the fresh roster, unlock eligibility, compatible equipment, HP and Mana spending, Focus refresh, recovery, and checkpoint migration.
 
 Use the `review` campaign plan to play two Ren expeditions with recovery detours. It walks through the normal movement and encounter handlers, enters cottages when the party needs the bed, and checks save and resume through the field menu. It checks both results screens and then starts a third expedition with Iona leading.

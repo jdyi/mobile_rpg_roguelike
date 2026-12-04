@@ -25,7 +25,7 @@ Action<Glasswake.PartyBattle> finish = battle =>
 };
 Func<Glasswake.Expedition> party = () =>
 {
-    var expedition = new Glasswake.Expedition(catalog);
+    var expedition = new Glasswake.Expedition(catalog, unlocked: new[] { "lancer" });
     expedition.Apply(reward("lancer"));
     return expedition;
 };
