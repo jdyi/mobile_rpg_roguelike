@@ -1347,6 +1347,27 @@ ICON_PALETTES = {
     "solstice": ("884455","f39b62",BLOSSOM),
 }
 
+def draw_trail_bottles():
+    for mana, name, glass, liquid, light in (
+        (True, "supply_mana", "2d5089", "4e9cdf", "b5e8ff"),
+        (False, "supply_health", "285b47", "65bd72", "d0ffb4"),
+    ):
+        bottle = Raster(12, 15)
+        bottle.box(2, 13, 8, 1, "324839")
+        body = [(4,3),(7,3),(7,5),(9,7),(9,11),(8,12),(3,12),(2,11),(2,7),(4,5)] if mana else [
+            (4,3),(7,3),(7,6),(9,7),(10,9),(9,11),(8,12),(3,12),(1,10),(2,8),(4,6)]
+        bottle.shape(body, glass)
+        bottle.box(3, 8 if mana else 9, 6, 3 if mana else 2, liquid)
+        bottle.box(4, 1, 4, 2, INK)
+        bottle.box(5, 1, 2, 1, "e1b783")
+        bottle.box(5, 4, 1, 2, light)
+        if mana:
+            bottle.poly([(6,7),(7,9),(6,11),(5,9)], light)
+        else:
+            bottle.box(5, 7, 1, 5, light)
+            bottle.box(3, 9, 5, 1, light)
+        bottle.save(name)
+
 def draw_item_icon(item):
     p=Raster(24,24)
     shade,base,light=ICON_PALETTES[item["iconStyle"]]
@@ -1479,7 +1500,11 @@ def draw_party_and_enemies():
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cast-only",action="store_true",help="Regenerate party animation, monsters, equipment, and combat effects.")
+    parser.add_argument("--supplies-only",action="store_true",help="Regenerate the two field recovery bottles.")
     options=parser.parse_args()
+    draw_trail_bottles()
+    if options.supplies_only:
+        raise SystemExit(0)
     draw_party_and_enemies()
     if options.cast_only:
         raise SystemExit(0)

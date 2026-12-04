@@ -10,12 +10,12 @@ namespace Glasswake
     public sealed class RewardDefinition
     {
         public string id, name, category, family, art, detail, slot, skill;
-        public string wornArt, build, unlock, openingLesson;
+        public string wornArt, build, unlock, unlockWith, openingLesson;
         public GearEffectDefinition[] effects;
         public BuildStats stats, aura, secondary;
         public SkillDefinition teaches, signature;
         [NonSerialized] public RewardDefinition OpeningLesson;
-        public int tier, health, power, armor, price, speed, accuracy, mana, unlockCount;
+        public int tier, health, power, armor, price, speed, accuracy, mana, unlockCount, unlockWithCount, unlockRuns;
         public bool fixedPose, sourcePose, directionalSourcePose, noFocus;
         public bool Recruit => category == "Recruit";
         public bool Equipment => category == "Equipment";
@@ -26,6 +26,9 @@ namespace Glasswake
         public BuildStats Modifiers => stats + new BuildStats { health = health, melee = power, armor = armor };
         public string ActivationText => string.Join(" / ", (effects ?? Array.Empty<GearEffectDefinition>())
             .Where(effect => effect.cost > 0).Select(effect => $"{effect.Trigger} costs {effect.cost} {effect.Resource}"));
+
+        internal RosterMilestone UnlockMilestone => Enum.Parse<RosterMilestone>(unlock);
+        internal RosterMilestone UnlockCompanion => Enum.Parse<RosterMilestone>(unlockWith);
     }
 
     [Serializable]
@@ -141,8 +144,10 @@ namespace Glasswake
             {
                 if (entry.Recruit && (entry.mana < 0 || entry.noFocus && entry.mana < 2))
                     throw new InvalidOperationException("Invalid resource pools for " + entry.id);
-                if (!string.IsNullOrEmpty(entry.unlock) && (!entry.Recruit || entry.unlockCount < 1 ||
-                    !Enum.TryParse(entry.unlock, out RosterMilestone milestone) || !Enum.IsDefined(typeof(RosterMilestone), milestone)))
+                if (!string.IsNullOrEmpty(entry.unlock) && (!entry.Recruit || entry.unlockRuns < 2 ||
+                    entry.unlockCount < 1 || entry.unlockWithCount < 1 || entry.unlock == entry.unlockWith ||
+                    !Enum.IsDefined(typeof(RosterMilestone), entry.unlock) || string.IsNullOrEmpty(entry.unlockWith) ||
+                    !Enum.IsDefined(typeof(RosterMilestone), entry.unlockWith)))
                     throw new InvalidOperationException("Invalid character unlock for " + entry.id);
                 if (string.IsNullOrEmpty(entry.signature?.name)) entry.signature = null;
                 if (entry.signature != null)
@@ -165,7 +170,7 @@ namespace Glasswake
             foreach (var wave in waves)
             {
                 wave.supplies ??= Array.Empty<SupplySite>();
-                if (wave.supplies.Any(site => site == null || site.mana < 0 || site.health < 0 || site.mana + site.health == 0) ||
+                if (wave.supplies.Any(site => site == null || site.mana < 0 || site.health < 0 || (site.mana > 0) == (site.health > 0)) ||
                     wave.supplies.Select(site => (site.x, site.y)).Distinct().Count() != wave.supplies.Length)
                     throw new InvalidOperationException("Invalid trail supplies for " + wave.region);
             }
@@ -255,6 +260,8 @@ namespace Glasswake
         public readonly HashSet<RewardDefinition> StoredLessons = new();
         private readonly List<FoeDefinition> encounterBag = new();
         private readonly IReadOnlyCollection<string> unlocked;
+        internal string Id { get; private set; } = Guid.NewGuid().ToString("N");
+        internal string[] EarnedLeaders = Array.Empty<string>();
         private int encounterWave = -1;
         private int openingWins;
         public PartyMember Leader => Active[0];
@@ -321,7 +328,7 @@ namespace Glasswake
         public Expedition(RunCatalog catalog, RewardDefinition leader = null, IReadOnlyCollection<string> unlocked = null)
         {
             Catalog = catalog;
-            this.unlocked = unlocked ?? Array.Empty<string>();
+            this.unlocked = new HashSet<string>(unlocked ?? Array.Empty<string>());
             leader ??= catalog.starter;
             if (!catalog.Leaders.Contains(leader) || leader != catalog.starter && !this.unlocked.Contains(leader.id))
                 throw new InvalidOperationException("This character is unavailable as a leader.");
@@ -336,6 +343,7 @@ namespace Glasswake
         {
             wave = Wave, gold = Gold, experience = Experience, level = Level, battlesWon = BattlesWon,
             openingWins = openingWins, trackedBuild = TrackedBuild?.id, hasManaBalances = true,
+            id = Id, earnedLeaders = EarnedLeaders, recruitUnlocks = unlocked.ToArray(),
             members = Members.Select(member => new MemberData
             {
                 character = member.Character.id, health = member.Health, rank = member.Rank, mana = member.Mana,
@@ -356,12 +364,13 @@ namespace Glasswake
                 throw new InvalidDataException("The expedition checkpoint has an invalid level or party.");
 
             var rewards = catalog.AllRewards.ToDictionary(item => item.id);
-            var run = new Expedition(catalog, unlocked: unlocked)
+            var run = new Expedition(catalog, unlocked: string.IsNullOrEmpty(data.id) ? unlocked : data.recruitUnlocks)
             {
                 Wave = data.wave, Gold = data.gold, Experience = data.experience, Level = data.level,
                 BattlesWon = data.battlesWon, openingWins = data.openingWins, encounterWave = data.wave,
-                TrackedBuild = catalog.FindBuild(data.trackedBuild)
+                TrackedBuild = catalog.FindBuild(data.trackedBuild), EarnedLeaders = data.earnedLeaders ?? Array.Empty<string>()
             };
+            if (!string.IsNullOrEmpty(data.id)) run.Id = data.id;
             run.Active.Clear();
             run.Members.Clear();
             run.OwnedEquipment.UnionWith(data.equipment.Select(id => rewards[id]));
@@ -498,18 +507,21 @@ namespace Glasswake
             }
         }
 
-        public bool UseSupplies(SupplySite site)
+        public bool UseSupplies(SupplySite site) => UseSupplies(site, out _, out _);
+
+        public bool UseSupplies(SupplySite site, out int healthRestored, out int manaRestored)
         {
-            bool restored = false;
+            healthRestored = manaRestored = 0;
             foreach (var member in Active.Where(member => member.Health > 0))
             {
                 int health = Math.Min(member.MaxHealth(Level) - member.Health, site.health);
                 int mana = Math.Min(member.MaxMana - member.Mana, site.mana);
                 member.Health += health;
                 member.Mana += mana;
-                restored |= health > 0 || mana > 0;
+                healthRestored += health;
+                manaRestored += mana;
             }
-            return restored;
+            return healthRestored > 0 || manaRestored > 0;
         }
 
         public int Award(IEnumerable<FoeDefinition> foes, bool boss, out int gainedXp, out int gainedGold)

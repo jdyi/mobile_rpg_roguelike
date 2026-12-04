@@ -27,7 +27,7 @@ Run `CrossFamilyTactics.cs.txt` for twenty named combinations between families a
 
 Run `ExpeditionResources.cs.txt` to check the fresh roster, unlock eligibility, compatible equipment, HP and Mana spending, Focus refresh, recovery, and checkpoint migration.
 
-Use the `review` campaign plan to play a fresh Ren expedition with recovery detours. It walks through the field through the normal movement and encounter handlers and enters cottages when the party needs the bed.
+Use the `review` campaign plan to play two Ren expeditions with recovery detours. It walks through the normal movement and encounter handlers, enters cottages when the party needs the bed, and checks save and resume through the field menu. It checks both results screens and then starts a third expedition with Iona leading.
 
 ## First-expedition review
 
@@ -37,10 +37,24 @@ The review followed a fresh profile from the character picker through the Castle
 | --- | --- |
 | Ren could enter with a full Mana bar and wait for a drop before he could spend it. | Ren opens with Cleave for Focus and Aether Dart for Mana. Cleave handles groups. Aether Dart trades a persistent resource for single-target armor pierce. |
 | The first camp route depends on knowing which supplies a party needs and which cottages still have unused beds. | The map and minimap show beds beside the cottage chest marker, with separate colors for HP and Mana supplies. Supplies can help living party members, and beds can revive fallen members. |
-| An early recruit changes several later fights, but a single line of reward text buried the first character unlock. | Newly unlocked characters have portraits and a distinct sound. The picker previews each signature and highlights the next reachable milestone. Iona can join a draft on the same win that unlocks her. The selected card's gold outline keeps the lock label readable on a dark background. [Hades progression and character systems](https://www.supergiantgames.com/blog/hades-faq/) |
+| A single line of reward text buried character unlocks. | The picker previews each signature and highlights the nearest milestone. The selected card's gold outline keeps the lock label readable. The follow-up mobile review moved portraits and the unlock sound to expedition results. [Hades progression and character systems](https://www.supergiantgames.com/blog/hades-faq/) |
 | A reward needs to make its playstyle legible while the player is deciding. | Recruit cards show the real signature. Skill cards show cost and scaling. Gear cards flag a piece the current party can only store. Both stages of a tracked build's lesson path can be highlighted. [Slay the Spire characters, cards, and relics](https://www.megacrit.com/press-kits/slay-the-spire/) |
 | A marked special creates a better decision when the player can tell whether their current ally can act first. | Battle advice checks initiative and shows when an affordable Interrupt or Break can answer the selected foe's special. The existing Guard prompt covers targeted allies when timing favors the enemy. [Into the Breach and telegraphed attacks](https://www.subsetgames.com/itb.html) |
 
 Characters with Focus start a battle at two of three Focus and can restore one with Guard. HP and Mana carry through victory and level-ups. Equipment that expands maximum HP changes the ceiling. Skills show their Attack, Magic, or Max HP scaling and their resource cost. HP-funded skills leave the user at one HP or more. Each cottage bed can restore the party once per expedition. Progress toward character unlocks is shared across expeditions.
 
-The Windows review cleared all three gates in 19 battles with 205 skills and 76 Guards. The expedition used trail recovery and slept in Willow House, Woodcutter's Cabin, and Emberwatch House. A fresh roster produced Iona's unlock and recruitment on the third win, and the replay started with Iona leading and Ren eligible to recruit. Ren reached 1/14 Mana in Sunfall, recovered to 7/14 from a trail pickup, and later returned to 14/14 by using Emberwatch House.
+The original Windows review cleared all three gates in 19 battles with 205 skills and 76 Guards. Ren reached 1/14 Mana in Sunfall, recovered to 7/14 from a trail pickup, and later returned to 14/14 by using Emberwatch House. The old roster granted Iona during that first expedition, which prompted the follow-up review below.
+
+## Mobile usability review
+
+The walkthrough focused on a player returning after an interruption, reading a pickup while moving, and finding out what to chase on the next run.
+
+| Finding | Change made |
+| --- | --- |
+| Generic equipment icons on the ground made a recovery detour hard to plan. | Mana is a blue bottle with a diamond. HP is a green bottle with a cross. The map uses the same colors and bottle icons in the legend. A pickup reports the total the party recovered and plays the recovery sound. |
+| The field had gear access without a clear way to pause and leave. | **Menu** pauses the gate timer, shows party resources and time remaining, and links to gear and the region map. **Save and return to main menu** saves the expedition. **Continue expedition** restores the saved field state. |
+| A returning player needed to identify the active save before choosing an action. | The main menu shows the saved region and party level. Starting over still asks for confirmation while an expedition is active. Completed expeditions have a results shortcut and a separate new-expedition action. |
+| Cottage exits depended on walking off one spot, which is easy to miss with a touch joystick. | Cottages now have a dedicated **Leave cottage** action. The walk-out route is also available. |
+| Early recruit popups changed the reward pool mid-expedition and showed little long-term progress. | The first expedition counts toward goals. Recruit eligibility updates on later results screens and applies to future expeditions. Each leader needs two distinct milestones and at least two finished expeditions. Victory and defeat both close an expedition. Returning to the main menu keeps it open. |
+
+Iona requires two finished expeditions, 16 battle wins, and two gate bosses. Other leaders combine objectives such as optional monsters, cottage chests, used beds, a particular bottle type, and full victories. Terminated expeditions apply their counters once. The new progression uses a separate profile record because earlier saves tracked lifetime activity without identifying which expeditions reached a result. The active expedition checkpoint and party still load.

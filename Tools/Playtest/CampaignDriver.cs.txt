@@ -1,6 +1,7 @@
 #if GLASSWAKE_ACCEPTANCE
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -54,15 +55,16 @@ namespace Glasswake
                 Debug.Log(entry);
             }
 
-            var campaign = PlayAcceptanceCampaign(seed, output, Record, planId);
-            while (true)
+            var routine = new Stack<IEnumerator>();
+            routine.Push(PlayAcceptanceCampaign(seed, output, Record, planId));
+            while (routine.Count > 0)
             {
                 bool running;
                 object next;
                 try
                 {
-                    running = campaign.MoveNext();
-                    next = running ? campaign.Current : null;
+                    running = routine.Peek().MoveNext();
+                    next = running ? routine.Peek().Current : null;
                 }
                 catch (Exception exception)
                 {
@@ -70,8 +72,9 @@ namespace Glasswake
                     Application.Quit(2);
                     yield break;
                 }
-                if (!running) break;
-                yield return next;
+                if (!running) routine.Pop();
+                else if (next is IEnumerator nested && next is not CustomYieldInstruction) routine.Push(nested);
+                else yield return next;
             }
             yield return new WaitForSecondsRealtime(1);
             Application.Quit(0);
@@ -86,7 +89,7 @@ namespace Glasswake
             roster = new RosterProgress();
             unlocked.Clear();
             Open(Phase.Arrival);
-            AcceptanceClick("Choose character");
+            AcceptanceClick("New expedition");
             if (planId == "review")
             {
                 AcceptanceClick("Preview Mira");
@@ -109,16 +112,66 @@ namespace Glasswake
             if (plan != null) record($"BUILD START | {plan.Id} | {run.TrackedBuild.name}");
             if (review)
             {
-                ShowFullMap();
+                AcceptanceAssert(fieldSupplies.All(entry => entry.Marker.GetComponentInChildren<Image>().sprite != null &&
+                    entry.Marker.GetChild(0).name == (entry.Site.mana > 0 ? ManaBottle : HealthBottle)), "A field bottle uses the wrong art.");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, $"{seed}-field-bottles.png");
+                AcceptanceClick("Menu");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, $"{seed}-field-menu.png");
+                AcceptanceClick("Region map");
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, $"{seed}-recovery-map.png");
-                CloseBattleHelp();
+                AcceptanceClick("Close map");
+                AcceptanceClick("Resume expedition");
             }
 
+            yield return PlayAcceptanceExpedition(seed, output, record, plan, review);
+            if (review)
+            {
+                AcceptanceAssert(roster.expeditions == 1 && unlocked.Count == 0 && run.EarnedLeaders.Length == 0,
+                    "The first expedition granted a character.");
+                record("FIRST RESULTS | no recruits unlocked");
+            }
+            AcceptanceClick("Plan a build");
+            AcceptanceTrackBuild("leech");
+            var tracked = run.TrackedBuild;
+            AcceptanceClick("Begin another expedition");
+            AcceptanceClick("Cross the threshold");
+            started = Time.unscaledTime;
+            while (phase == Phase.Roster && Time.unscaledTime - started < 30) yield return null;
+            AcceptanceAssert(phase == Phase.Field && run.Wave == 0 && run.BattlesWon == 0 && run.TrackedBuild == tracked,
+                "Second expedition did not start cleanly with its selected build.");
+            yield return new WaitForSecondsRealtime(.3f);
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-second-expedition.png");
+            if (review)
+            {
+                random = new System.Random(seed);
+                run.TrackedBuild = run.Catalog.FindBuild("fire");
+                yield return PlayAcceptanceExpedition(seed + 1, output, record, null, true);
+                var iona = catalog.Leaders.Single(leader => leader.id == "lancer");
+                AcceptanceAssert(roster.expeditions == 2 && run.EarnedLeaders.Contains(iona.id) && !run.CanRecruit(iona),
+                    "Iona was not awarded at the second results screen or entered the completed run's reward pool.");
+                record("SECOND RESULTS | unlocked=" + string.Join(", ", unlocked.OrderBy(id => id)));
+                AcceptanceClick("Begin another expedition");
+                AcceptanceClick("Preview Iona");
+                AcceptanceClick("Cross the threshold");
+                started = Time.unscaledTime;
+                while (phase == Phase.Roster && Time.unscaledTime - started < 30) yield return null;
+                AcceptanceAssert(phase == Phase.Field && run.Leader.Character == iona && run.CanRecruit(catalog.starter),
+                    "The third expedition could not start with Iona leading and Ren recruitable.");
+                record("REPLAY LEADER | Iona | Ren recruitable");
+            }
+            record($"PASS | replay={tracked.name} | first region={run.CurrentWave.region}");
+        }
+
+        private IEnumerator PlayAcceptanceExpedition(int seed, string output, Action<string> record, CampaignPlan plan, bool review)
+        {
             var directions = new[] { Vector2.up, Vector2.left, Vector2.down, Vector2.right };
             int wave = 0, wildWins = 0, gateWins = 0, orderCount = 0, plannedGuards = 0, plannedSkills = 0, reviewSupplies = 0;
             bool lastBattleWasGate = false, fightLogged = false, introCaptured = false, crowdCaptured = false;
-            bool earlyTactic = false, pivoted = false, bossPayoff = false;
+            bool earlyTactic = false, pivoted = false, bossPayoff = false, checkedMenu = false;
             float lastObservedContact = -1;
             int maxFramesAtScreen = 36000, framesAtScreen = 0;
             var previousScreen = phase;
@@ -135,6 +188,11 @@ namespace Glasswake
                 {
                     case Phase.Field:
                         fightLogged = false;
+                        if (review && !checkedMenu && run.BattlesWon > 0)
+                        {
+                            checkedMenu = true;
+                            yield return AcceptanceCheckPauseAndResume(output, seed, record);
+                        }
                         if (wave != run.Wave)
                         {
                             wave = run.Wave;
@@ -231,7 +289,11 @@ namespace Glasswake
 
                     case Phase.Draft:
                         if (review && !chestDraft)
+                        {
+                            AcceptanceAssert(unlocked.Count == 0 && offers.All(item => !item.Recruit || string.IsNullOrEmpty(item.unlock)),
+                                "A human unlocked or entered a draft before the second expedition's results.");
                             record($"BATTLE SPENT | {string.Join(", ", run.Active.Select(FieldVitals))} | unlocked={string.Join(", ", unlocked.OrderBy(id => id))}");
+                        }
                         if (!chestDraft && lastBattleWasGate)
                         {
                             gateWins++;
@@ -254,7 +316,7 @@ namespace Glasswake
                             yield return new WaitForEndOfFrame();
                             AcceptanceCapture(output, $"{seed}-cottage-{wave + 1}.png");
                         }
-                        LeaveHouse();
+                        AcceptanceClick("Leave cottage");
                         break;
 
                     case Phase.Camp:
@@ -287,27 +349,38 @@ namespace Glasswake
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-victory.png");
             record($"VICTORY | waves={gateWins} | battles={run.BattlesWon} | orders={orderCount} | skills={plannedSkills} | guards={plannedGuards}");
-            AcceptanceClick("Plan a build");
-            AcceptanceTrackBuild("leech");
-            var tracked = run.TrackedBuild;
-            AcceptanceClick("Begin another expedition");
-            if (review)
-            {
-                var alternate = catalog.Leaders.Skip(1).First(LeaderUnlocked);
-                AcceptanceClick("Preview " + alternate.name.Split(',')[0]);
-                record($"REPLAY LEADER | {alternate.name} | {alternate.signature.name}");
-            }
-            AcceptanceClick("Cross the threshold");
-            started = Time.unscaledTime;
-            while (phase == Phase.Roster && Time.unscaledTime - started < 30) yield return null;
-            AcceptanceAssert(phase == Phase.Field && run.Wave == 0 && run.BattlesWon == 0 && run.TrackedBuild == tracked,
-                "Second expedition did not start cleanly with its selected build.");
-            if (review) AcceptanceAssert(run.Leader.Character != catalog.starter && run.CanRecruit(catalog.starter),
-                "The alternate could not start a new expedition with Ren available as a secondary character.");
-            yield return new WaitForSecondsRealtime(.3f);
+        }
+
+        private IEnumerator AcceptanceCheckPauseAndResume(string output, int seed, Action<string> record)
+        {
+            var savedPosition = position;
+            var savedId = run.Id;
+            int savedBattles = run.BattlesWon;
+            var savedParty = run.Active.Select(FieldVitals).ToArray();
+            float savedTime = remaining;
+            var seededRandom = random;
+            AcceptanceClick("Menu");
+            AcceptanceClick("Party and gear");
+            AcceptanceClick("Back to menu");
+            yield return new WaitForSecondsRealtime(.25f);
+            AcceptanceAssert(phase == Phase.Menu && remaining == savedTime, "The gate clock ran while the menu was open.");
+            AcceptanceClick("Save and return to main menu");
+            AcceptanceAssert(phase == Phase.Arrival && checkpoint.expedition.id == savedId, "The menu did not save the active expedition.");
             yield return new WaitForEndOfFrame();
-            AcceptanceCapture(output, $"{seed}-second-expedition.png");
-            record($"PASS | replay={tracked.name} | first region={run.CurrentWave.region}");
+            AcceptanceCapture(output, $"{seed}-main-menu-continue.png");
+            AcceptanceClick("Continue expedition");
+            AcceptanceAssert(phase == Phase.Field && position == savedPosition && remaining == savedTime,
+                "Continuing in the same session moved the party or advanced the gate clock.");
+            AcceptanceClick("Menu");
+            AcceptanceClick("Save and return to main menu");
+            checkpoint = JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(checkpoint));
+            suspendedFromField = false;
+            AcceptanceClick("Continue expedition");
+            AcceptanceAssert(phase == Phase.Field && checkpoint.screen == nameof(Phase.Field) && run.Id == savedId &&
+                position == savedPosition && run.BattlesWon == savedBattles && run.Active.Select(FieldVitals).SequenceEqual(savedParty),
+                "Restoring the save lost region position, party resources, or expedition progress.");
+            random = seededRandom;
+            record($"MENU RESUME | wave={run.Wave + 1} | battles={savedBattles} | paused={savedTime:F1}s | same checkpoint restored");
         }
 
         private (Order Order, EnemySlot Target, SkillDefinition Skill) AcceptanceOrder(PartyMember member, CampaignPlan plan,

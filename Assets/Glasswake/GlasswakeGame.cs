@@ -13,7 +13,7 @@ namespace Glasswake
 {
     public sealed partial class GlasswakeGame : MonoBehaviour
     {
-        private enum Phase { Arrival, Roster, Field, House, Battle, Draft, Omen, Camp, Pack, Defeat, Victory }
+        private enum Phase { Arrival, Roster, Field, House, Battle, Draft, Omen, Camp, Menu, Pack, Defeat, Victory }
         private const float FieldScale = 3;
         private const float FieldWidth = 1280;
         private const float FieldHeight = 720;
@@ -148,6 +148,7 @@ namespace Glasswake
 
         private void BeginRun()
         {
+            suspendedFromField = false;
             var nextBuild = run?.TrackedBuild;
             run = new Expedition(catalog, selectedLeader ?? catalog.starter, unlocked) { TrackedBuild = nextBuild };
             clearedSpecials.Clear();
@@ -233,8 +234,6 @@ namespace Glasswake
                 noticeView.SetActive(false);
                 noticeView = null;
             }
-            if (rosterUnlockView != null && Time.unscaledTime >= rosterUnlockUntil)
-                Destroy(rosterUnlockView);
             AnimateEquipGlint();
             if (rulesOverlay != null && CancelPressed())
             {
@@ -283,23 +282,27 @@ namespace Glasswake
             var keys = Keyboard.current;
             if (rulesOverlay == null && phase == Phase.Field)
             {
-                if ((controller?.startButton.wasPressedThisFrame ?? false) || (keys?.mKey.wasPressedThisFrame ?? false))
+                if ((controller?.selectButton.wasPressedThisFrame ?? false) || (keys?.mKey.wasPressedThisFrame ?? false))
                 {
                     ShowFullMap();
                     return true;
                 }
-                if ((controller?.selectButton.wasPressedThisFrame ?? false) || (keys?.pKey.wasPressedThisFrame ?? false))
+                if (PausePressed() || CancelPressed())
                 {
-                    packPage = 0;
-                    Open(Phase.Pack);
+                    Open(Phase.Menu);
                     return true;
                 }
                 return false;
             }
             if (phase is Phase.House or Phase.Omen || phase == Phase.Battle && battle.Resolving) return false;
-            if (phase == Phase.Pack && CancelPressed())
+            if (rulesOverlay == null && phase == Phase.Menu && (PausePressed() || CancelPressed()))
             {
                 Open(Phase.Field);
+                return true;
+            }
+            if (phase == Phase.Pack && CancelPressed())
+            {
+                Open(Phase.Menu);
                 return true;
             }
             if (phase == Phase.Roster && CancelPressed())
@@ -325,9 +328,12 @@ namespace Glasswake
                 ? (keys.shiftKey.isPressed ? -1 : 1) : 0;
             if (direction == Vector2.zero && !submit && cycle == 0) return false;
             ui.NavigateMenu(rulesOverlay != null ? rulesOverlay.transform : null, direction.normalized, submit, cycle,
-                confirmDefault: phase == Phase.Arrival);
+                confirmDefault: phase is Phase.Arrival or Phase.Menu);
             return true;
         }
+
+        private static bool PausePressed() => (Gamepad.current?.startButton.wasPressedThisFrame ?? false) ||
+            (Keyboard.current?.pKey.wasPressedThisFrame ?? false);
 
         private Vector2 ReadMovement()
         {
@@ -427,11 +433,11 @@ namespace Glasswake
                 case Phase.Draft: DrawDraft(); break;
                 case Phase.Omen: DrawOmen(); break;
                 case Phase.Camp: DrawCamp(); break;
+                case Phase.Menu: DrawExpeditionMenu(); break;
                 case Phase.Pack: DrawPack(); break;
                 case Phase.Defeat:
                 case Phase.Victory: DrawEnding(); break;
             }
-            DrawRosterUnlock();
             if (previous == Phase.Field && screen == Phase.Battle) ui.Reveal(.22f, .76f);
             else if (previous == Phase.Battle && screen == Phase.Draft) ui.Reveal(.16f, .44f);
             else if (screen == Phase.Field && previous is Phase.Draft or Phase.Arrival or Phase.Roster) ui.Reveal(.17f, .47f);
@@ -441,21 +447,68 @@ namespace Glasswake
         private void DrawArrival()
         {
             ui.Picture("arrival", 0, 0, 1280, 720, preserveAspect: false);
-            ui.Frame(670, 130, 550, 454, Gold, Ink);
-            ui.Label("THE ROAD BEYOND", 704, 168, 462, 30, 17, Gold, bold: true);
-            ui.Label("GLASSWAKE", 700, 200, 490, 88, 67, Cream, bold: true);
-            ui.Box(706, 301, 477, 2, Rule);
-            ui.Label("Ren's apartment key opened the wrong door. A castle stood where his street should have been.",
-                706, 323, 465, 113, 24, Cream);
+            ui.Box(626, 0, 654, 720, new Color(Ink.r, Ink.g, Ink.b, .4f));
+            ui.Frame(668, 98, 559, 524, Gold, Ink);
+            ui.Label("THE ROAD BEYOND", 704, 140, 482, 24, 17, Gold, bold: true);
+            ui.Label("GLASSWAKE", 700, 167, 490, 86, 67, Cream, bold: true);
+            ui.Box(706, 270, 477, 2, Rule);
             if (checkpoint != null)
             {
                 bool finished = checkpoint.screen is nameof(Phase.Defeat) or nameof(Phase.Victory);
-                ui.Action(finished ? "View last expedition" : "Continue expedition", 706, 479, 270, 62, ContinueExpedition, true);
-                ui.Action("New expedition", 987, 479, 190, 62, ConfirmNewExpedition);
+                var data = checkpoint.expedition;
+                ui.Label(finished ? "Last expedition" : "Saved expedition", 706, 289, 477, 30, 18, Mint, bold: true);
+                ui.Label($"{catalog.waves[Mathf.Clamp(data.wave, 0, catalog.waves.Length - 1)].region}   /   Level {data.level}",
+                    706, 324, 477, 39, 23, Cream);
+                ui.Action(finished ? "View last expedition" : "Continue expedition", 706, 405, 477, 63, ContinueExpedition, !finished);
+                ui.Action("New expedition", 706, 485, 477, 59, finished ? OpenRoster : ConfirmNewExpedition, finished);
                 return;
             }
-            ui.Action("Choose character", 706, 479, 290, 62, OpenRoster, true);
-            ui.Label(checkpointNotice ?? "Enter / controller A", 706, 546, 456, 25, 15, Muted);
+            ui.Label("Ren's apartment key opened the wrong door. A castle stood where his street should have been.",
+                706, 290, 465, 103, 24, Cream);
+            ui.Action("New expedition", 706, 435, 477, 63, OpenRoster, true);
+            ui.Label(checkpointNotice ?? "Choose a leader before crossing the threshold.", 706, 516, 477, 45, 17, Muted);
+        }
+
+        private void DrawExpeditionMenu()
+        {
+            ui.Picture(run.CurrentWave.mapArt, 0, 0, 1280, 720, preserveAspect: false);
+            ui.Box(0, 0, 1280, 720, new Color(Ink.r, Ink.g, Ink.b, .94f));
+            Header("EXPEDITION PAUSED", "Menu", run.CurrentWave.region);
+            ui.Frame(109, 141, 528, 426, Rule, Panel);
+            ui.Label("PARTY", 134, 156, 421, 30, 16, Gold, bold: true);
+            for (int i = 0; i < run.Active.Count; i++)
+            {
+                var member = run.Active[i];
+                float y = 192 + i * 75;
+                ui.Box(134, y, 477, 63, Ink);
+                DrawFigure(member, 143, y + 3, 45, 57);
+                ui.Label(member.Name, 201, y + 5, 387, 25, 20, Cream, bold: true);
+                ui.Label(member.Health > 0 ? FieldVitals(member) : "Fallen", 202, y + 31, 387, 27, 17,
+                    member.Health > 0 ? Muted : Rose);
+            }
+            int seconds = Mathf.CeilToInt(remaining);
+            ui.Label($"{seconds / 60:00}:{seconds % 60:00} to the gate   /   Level {run.Level}",
+                134, 511, 477, 37, 18, Mint);
+
+            ui.Action("Resume expedition", 685, 157, 486, 62, () => Open(Phase.Field), true);
+            ui.Action("Party and gear", 685, 239, 486, 56, () => { packPage = 0; Open(Phase.Pack); });
+            ui.Action("Region map", 685, 315, 486, 56, ShowFullMap);
+            ui.Box(685, 400, 486, 2, Rule);
+            ui.Action("Save and return to main menu", 685, 432, 486, 59, ReturnToMainMenu);
+            ui.Label("Continue expedition picks up here.", 685, 507, 486, 40, 17, Muted);
+            DrawNotice(348, 617, 584);
+        }
+
+        private void ReturnToMainMenu()
+        {
+            if (!SaveCheckpoint(Phase.Field))
+            {
+                fieldNotice = "Save failed. Try again to keep this expedition.";
+                Open(Phase.Menu);
+                return;
+            }
+            suspendedFromField = true;
+            Open(Phase.Arrival);
         }
 
         private void Header(string kicker, string title, string detail)
@@ -511,7 +564,7 @@ namespace Glasswake
             DrawSupplyMapMarkers(mini.transform, 3, 3, MiniMapWidth, MiniMapHeight, 4);
             DrawCottageMapMarkers(mini.transform, 3, 3, MiniMapWidth, MiniMapHeight, 5);
             mapMarker = ui.Box(0, 0, 7, 7, Gold, mini.transform).rectTransform;
-            ui.Action("Party and gear", MiniMapX, 213, MiniMapWidth, 49, () => { packPage = 0; Open(Phase.Pack); });
+            ui.Action("Menu", MiniMapX, 213, MiniMapWidth, 49, () => Open(Phase.Menu));
             var status = ui.Box(MiniMapX, 270, MiniMapWidth, 35, new Color(Ink.r, Ink.g, Ink.b, .82f));
             fieldVitals = ui.Label(FieldVitals(run.Leader), 7, 0, MiniMapWidth - 14, 35, 16, Cream, TextAnchor.MiddleCenter, parent: status.transform);
             DrawDirectionPad();
@@ -561,6 +614,7 @@ namespace Glasswake
             RenderHouseLeader(Vector2.zero);
             DrawDirectionPad();
             ui.Label("Sleep once per cottage to recover HP and Mana. Tap or use E / A.", 305, 609, 670, 48, 18, Cream, TextAnchor.MiddleCenter);
+            ui.Action("Leave cottage", 995, 610, 250, 50, LeaveHouse);
             DrawNotice(365, 674, 550);
         }
 
@@ -606,7 +660,7 @@ namespace Glasswake
             battleGold = battleLevels = paidRefreshes = 0;
             offers = RollHouseLoot();
             report = "Pick one reward from the chest.";
-            if (!RecordRosterMilestone(RosterMilestone.Treasure)) sounds.Reward();
+            sounds.Reward();
             Open(Phase.Draft);
         }
 
@@ -645,8 +699,10 @@ namespace Glasswake
             ui.Label("Lesson cottage", 758, 23, 124, 36, 16, Mint, parent: parent);
             ui.Label("Special monster", 897, 23, 134, 36, 16, Rose, parent: parent);
             ui.Label("Available bed", 256, 656, 150, 44, 16, BedMarker, parent: parent);
-            ui.Label("HP supplies", 416, 656, 125, 44, 16, HealthMarker, parent: parent);
-            ui.Label("Mana supplies", 555, 656, 172, 44, 16, ManaMarker, parent: parent);
+            ui.Picture(HealthBottle, 413, 666, 17, 25, parent);
+            ui.Label("HP bottle", 435, 656, 110, 44, 16, HealthMarker, parent: parent);
+            ui.Picture(ManaBottle, 550, 666, 17, 25, parent);
+            ui.Label("Mana bottle", 572, 656, 149, 44, 16, ManaMarker, parent: parent);
             var point = new Vector2(left + width * position.x / region.Width, top + height * position.y / region.Height);
             ui.Box(point.x - 6, point.y - 6, 12, 12, Ink, parent);
             ui.Box(point.x - 4, point.y - 4, 8, 8, Gold, parent);
@@ -736,7 +792,7 @@ namespace Glasswake
             foreach (var (site, marker) in fieldSupplies)
             {
                 var feet = ui.SnapToScreenPixel((site.Position - fieldOrigin) * FieldScale);
-                marker.anchoredPosition = new Vector2(feet.x - 17, -feet.y + 36);
+                marker.anchoredPosition = new Vector2(feet.x - 18, -feet.y + 41);
             }
 
             int firstSibling = fieldParty[0].Frame.parent.childCount - fieldParty.Count;
@@ -1128,7 +1184,7 @@ namespace Glasswake
                     RefreshTurnOrder();
                 }
                 else if (battle.Won) { WinBattle(); return; }
-                else if (battle.Lost) { Open(Phase.Defeat); return; }
+                else if (battle.Lost) { CompleteExpedition(false); return; }
                 else
                 {
                     battle.BeginRound();
@@ -1492,9 +1548,6 @@ namespace Glasswake
             bool fallen = run.Active.Any(member => member.Health <= 0);
             battleLevels = run.Award(foes, ManualEncounter, out int xp, out battleGold);
             report = "+" + xp + " XP";
-            bool earnedLeader = RecordRosterMilestone(RosterMilestone.Battle);
-            if (boss) earnedLeader |= RecordRosterMilestone(RosterMilestone.Gate);
-            if (specialFight != null) earnedLeader |= RecordRosterMilestone(RosterMilestone.Elite);
             if (!ManualEncounter)
             {
                 float cost = Mathf.Min(remaining, BattleTimeCost);
@@ -1505,7 +1558,7 @@ namespace Glasswake
             if (specialFight != null) clearedSpecials.Add(specialFight);
             offers = RewardDraft.Roll(run, random, run.Level, elevated: specialFight != null);
             paidRefreshes = 0;
-            if (!earnedLeader) sounds.Reward();
+            sounds.Reward();
             Open(Phase.Draft);
         }
 
@@ -1543,7 +1596,7 @@ namespace Glasswake
                 "Choose a reward", "");
             GoldAmount(run.Gold.ToString(), 1120, 35, 100);
             if (battleGold > 0) GoldAmount("+" + battleGold, 33, 100, 100);
-            ui.Label(report, 139, 100, RosterUnlockVisible ? 386 : 865, 38, 17, Mint);
+            ui.Label(report, 139, 100, 865, 38, 17, Mint);
             DrawBuildButton(1019, 100);
             DrawRewardTeam(battleLevels);
             DrawOffers(202, false);
@@ -1567,8 +1620,7 @@ namespace Glasswake
             {
                 if (run.Wave + 1 == run.Catalog.waves.Length)
                 {
-                    RecordRosterMilestone(RosterMilestone.Victory);
-                    Open(Phase.Victory);
+                    CompleteExpedition(true);
                 }
                 else { run.Wave++; StartWave(); }
             }, true);
@@ -1945,6 +1997,7 @@ namespace Glasswake
             var next = ui.Action("Next", 276, 616, 140, 55, () => { packPage++; Open(Phase.Pack); });
             next.interactable = packPage + 1 < pages;
             DrawBuildButton(456, 623);
+            ui.Action("Back to menu", 1006, 616, 237, 55, () => Open(Phase.Menu), true);
             DrawNotice(380, 676, 520);
             ui.Action("Return to field", 944, 616, 290, 55, () => Open(Phase.Field), true);
         }
@@ -2029,29 +2082,30 @@ namespace Glasswake
         {
             bool survived = phase == Phase.Victory;
             ui.Picture(survived ? "arrival" : Arena, 0, 0, 1280, 720, preserveAspect: false);
-            ui.Frame(227, 112, 826, 496, Gold, Ink);
-            ui.Label(survived ? "EXPEDITION COMPLETE" : "EXPEDITION LOST", 263, 134, 754, 36, 16, Gold, TextAnchor.MiddleCenter, true);
-            ui.Label(survived ? "The road home" : "The road ends here", 263, 177, 754, 63, 44, Cream, TextAnchor.MiddleCenter, true);
+            ui.Frame(227, 89, 826, 550, Gold, Ink);
+            ui.Label(survived ? "EXPEDITION COMPLETE" : "EXPEDITION LOST", 263, 107, 754, 36, 16, Gold, TextAnchor.MiddleCenter, true);
+            ui.Label(survived ? "The road home" : "The road ends here", 263, 149, 754, 63, 44, Cream, TextAnchor.MiddleCenter, true);
             string summary = survived ? "Your front door opens. The key is still warm, and you can hear the castle bell in the stairwell."
                 : "Your party fell in wave " + (run.Wave + 1) + ".";
-            ui.Label(summary, 320, 247, 640, 63, 20, Muted, TextAnchor.MiddleCenter);
+            ui.Label(summary, 320, 215, 640, 63, 20, Muted, TextAnchor.MiddleCenter);
             DrawEndingStat(263, "Team level", run.Level);
             DrawEndingStat(454, "Battles won", run.BattlesWon);
             DrawEndingStat(645, "Special monsters", clearedSpecials.Count);
             DrawEndingStat(836, "Chests opened", openedHouses.Count);
             if (run.TrackedBuild != null)
-                ui.Label("Tracking for the next run  /  " + run.TrackedBuild.name, 263, 425, 754, 40,
+                ui.Label("Tracking for the next run  /  " + run.TrackedBuild.name, 263, 372, 754, 38,
                     18, Mint, TextAnchor.MiddleCenter);
-            ui.Action("Plan a build", 263, 485, 258, 62, () => ShowBuildGuide(0));
-            ui.Action("Begin another expedition", 567, 485, 450, 62, OpenRoster, true);
-            DrawNotice(365, 620, 550);
+            DrawRosterResults(420);
+            ui.Action("Main menu", 263, 549, 176, 60, () => { SaveCheckpoint(phase); Open(Phase.Arrival); });
+            ui.Action("Plan a build", 455, 549, 184, 60, () => ShowBuildGuide(0));
+            ui.Action("Begin another expedition", 661, 549, 356, 60, OpenRoster, true);
         }
 
         private void DrawEndingStat(int x, string label, int value)
         {
-            ui.Box(x, 328, 181, 77, Panel);
-            ui.Label(value.ToString(), x, 334, 181, 35, 26, Gold, TextAnchor.MiddleCenter, true);
-            ui.Label(label, x, 372, 181, 25, 15, Cream, TextAnchor.MiddleCenter);
+            ui.Box(x, 287, 181, 77, Panel);
+            ui.Label(value.ToString(), x, 293, 181, 35, 26, Gold, TextAnchor.MiddleCenter, true);
+            ui.Label(label, x, 331, 181, 25, 15, Cream, TextAnchor.MiddleCenter);
         }
 
         private static Color TierColor(int tier) => tier switch

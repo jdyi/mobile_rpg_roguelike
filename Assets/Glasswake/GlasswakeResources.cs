@@ -11,8 +11,9 @@ namespace Glasswake
         private readonly HashSet<SupplySite> collectedSupplies = new();
         private readonly List<(SupplySite Site, RectTransform Marker)> fieldSupplies = new();
         private readonly List<(SupplySite Site, GameObject Marker)> mapSupplies = new();
+        private const string ManaBottle = "supply_mana", HealthBottle = "supply_health";
         private static readonly Color ManaMarker = Hex("8ACAF8");
-        private static readonly Color HealthMarker = Hex("F5A9A6");
+        private static readonly Color HealthMarker = Hex("A2EA99");
         private static readonly Color BedMarker = Hex("DDD2FB");
 
         private void DrawBed()
@@ -40,7 +41,7 @@ namespace Glasswake
             restedHouses.Add(currentHouse);
             run.Rest();
             fieldNotice = "The party rested. HP and Mana restored.";
-            RecordRosterMilestone(RosterMilestone.Rest);
+            sounds.Recovery();
             Open(Phase.House);
         }
 
@@ -50,8 +51,9 @@ namespace Glasswake
             mapSupplies.Clear();
             foreach (var site in run.CurrentWave.supplies.Where(site => !collectedSupplies.Contains(site)))
             {
-                var marker = ui.RectAt("Trail supplies", 0, 0, 34, 40, viewport);
-                ui.Picture(site.mana > 0 ? "item_brightstone" : "item_leech_fang", 0, 1, 34, 37, marker);
+                bool mana = site.mana > 0;
+                var marker = ui.RectAt(mana ? "Mana bottle" : "HP bottle", 0, 0, 36, 45, viewport);
+                ui.Picture(mana ? ManaBottle : HealthBottle, 0, 0, 36, 45, marker);
                 fieldSupplies.Add((site, marker));
             }
         }
@@ -89,16 +91,15 @@ namespace Glasswake
             foreach (var (site, marker) in fieldSupplies)
             {
                 if (collectedSupplies.Contains(site) || Vector2.SqrMagnitude(position - site.Position) > 9 * 9 ||
-                    !run.UseSupplies(site)) continue;
+                    !run.UseSupplies(site, out int health, out int mana)) continue;
                 collectedSupplies.Add(site);
                 marker.gameObject.SetActive(false);
                 foreach (var entry in mapSupplies)
                     if (entry.Site == site && entry.Marker != null) entry.Marker.SetActive(false);
-                fieldNotice = site.mana > 0 ? "Trail supplies restored party Mana." : "Trail supplies restored party HP.";
-                RecordRosterMilestone(RosterMilestone.Supplies);
+                fieldNotice = mana > 0 ? $"Blue bottle   /   Party recovered {mana} Mana." : $"Green bottle   /   Party recovered {health} HP.";
+                sounds.Recovery();
                 if (noticeView != null) Destroy(noticeView);
                 DrawNotice(364, 654, 552);
-                DrawRosterUnlock();
                 if (fieldVitals != null) fieldVitals.text = FieldVitals(run.Leader);
                 SaveCheckpoint(Phase.Field);
                 return;

@@ -27,10 +27,10 @@ namespace Glasswake
     internal sealed class ExpeditionData
     {
         public int wave, gold, experience, level, battlesWon, openingWins;
-        public string trackedBuild;
+        public string id, trackedBuild;
         public bool hasManaBalances;
         public MemberData[] members;
-        public string[] formation, equipment, storedLessons, encounterBag;
+        public string[] formation, equipment, storedLessons, encounterBag, recruitUnlocks, earnedLeaders;
     }
 
     [Serializable]

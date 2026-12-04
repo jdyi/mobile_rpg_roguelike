@@ -23,6 +23,40 @@ check(roster.Skip(1).All(hero => !fresh.CanRecruit(hero)), "Locked leaders enter
 for (int seed = 0; seed < 120; seed++)
     check(Glasswake.RewardDraft.Roll(fresh, new System.Random(seed), 6).Where(item => item.Recruit).All(fresh.CanRecruit),
         "A locked reward was rolled");
+check(roster.Skip(1).All(hero => hero.unlockRuns >= 2 && hero.unlockCount > 0 && hero.unlockWithCount > 0) &&
+    roster.Skip(1).Select(hero => string.Join("/", new[] { hero.unlock, hero.unlockWith }.OrderBy(x => x))).Distinct().Count() == 10,
+    "Unlock goals need multiple expeditions and varied challenge pairs");
+var rosterType = typeof(Glasswake.Expedition).Assembly.GetType("Glasswake.RosterProgress", throwOnError: true);
+var settle = rosterType.GetMethod("Complete");
+var progress = Activator.CreateInstance(rosterType, nonPublic: true);
+int requiredMeasures = Enum.GetValues(typeof(Glasswake.RosterMilestone)).Length;
+var saturated = Enumerable.Repeat(100, requiredMeasures).ToArray();
+Func<string, int[], string[]> applyResults = (id, metrics) =>
+    (string[])settle.Invoke(progress, new object[] { catalog, id, metrics });
+check(applyResults("first", saturated).Length == 0, "A strong first expedition bypassed the roster gate");
+check(applyResults("first", saturated).Length == 0 && (int)rosterType.GetField("expeditions").GetValue(progress) == 1,
+    "The same results counted twice");
+progress = UnityEngine.JsonUtility.FromJson(UnityEngine.JsonUtility.ToJson(progress), rosterType);
+var earnedAfterSecond = applyResults("second", new int[requiredMeasures]);
+check(earnedAfterSecond.Contains("lancer") && earnedAfterSecond.Length == roster.Count(hero => hero.unlockRuns == 2),
+    "The second finish did not evaluate the saved profile and its two-expedition goals");
+progress = Activator.CreateInstance(rosterType, nonPublic: true);
+var battleOnly = new int[requiredMeasures];
+battleOnly[(int)Glasswake.RosterMilestone.Battle] = 16;
+applyResults("first", battleOnly);
+check(!applyResults("second", battleOnly).Contains("lancer"), "Iona unlocked without the gate requirement");
+
+var frozenUnlocks = new System.Collections.Generic.HashSet<string>();
+var frozenRun = new Glasswake.Expedition(catalog, unlocked: frozenUnlocks);
+frozenUnlocks.Add("lancer");
+check(!frozenRun.CanRecruit(reward("lancer")) && new Glasswake.Expedition(catalog, unlocked: frozenUnlocks).CanRecruit(reward("lancer")),
+    "Roster changes modified active expeditions or failed to apply to a new one");
+foreach (string bottle in new[] { "supply_health", "supply_mana" })
+{
+    var texture = UnityEngine.Resources.Load<UnityEngine.Texture2D>("Glasswake/Pixel/" + bottle);
+    check(texture != null && texture.filterMode == UnityEngine.FilterMode.Point && texture.width == 12 && texture.height == 15,
+        "Missing or filtered trail bottle " + bottle);
+}
 
 var unlocks = new System.Collections.Generic.HashSet<string> { "healer", "lancer" };
 var relay = new Glasswake.Expedition(catalog, reward("healer"), unlocks);

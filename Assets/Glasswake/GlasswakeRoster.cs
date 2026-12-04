@@ -6,25 +6,40 @@ using static Glasswake.GlasswakeView;
 
 namespace Glasswake
 {
-    public enum RosterMilestone { Battle, Gate, Treasure, Rest, Supplies, Elite, Victory }
+    public enum RosterMilestone { Battle, Gate, Treasure, Rest, HealthSupplies, ManaSupplies, Elite, Victory }
 
     [Serializable]
     internal sealed class RosterProgress
     {
+        public int expeditions;
+        public string lastExpedition;
         public int[] counts = new int[Enum.GetValues(typeof(RosterMilestone)).Length];
         public string[] characters = Array.Empty<string>();
+
+        public int Count(RosterMilestone milestone) => counts[(int)milestone];
+
+        public string[] Complete(RunCatalog catalog, string id, int[] milestones)
+        {
+            if (id == lastExpedition) return Array.Empty<string>();
+            lastExpedition = id;
+            expeditions++;
+            for (int i = 0; i < counts.Length; i++) counts[i] += milestones[i];
+            var earned = catalog.Leaders.Where(leader => leader != catalog.starter && !characters.Contains(leader.id) &&
+                expeditions >= leader.unlockRuns && Count(leader.UnlockMilestone) >= leader.unlockCount &&
+                Count(leader.UnlockCompanion) >= leader.unlockWithCount).Select(leader => leader.id).ToArray();
+            characters = characters.Concat(earned).ToArray();
+            return earned;
+        }
     }
 
     public sealed partial class GlasswakeGame
     {
-        private const string RosterKey = "Glasswake.Roster";
+        private const string RosterKey = "Glasswake.Roster.Progression2";
         private readonly HashSet<string> unlocked = new();
         private RosterProgress roster;
         private RewardDefinition selectedLeader;
         private Phase rosterReturn;
-        private RewardDefinition[] recentlyUnlocked = Array.Empty<RewardDefinition>();
-        private GameObject rosterUnlockView;
-        private float rosterUnlockUntil;
+        private bool rosterDirty;
 
         private void LoadRoster()
         {
@@ -35,63 +50,64 @@ namespace Glasswake
             }
             roster ??= new RosterProgress();
             Array.Resize(ref roster.counts, Enum.GetValues(typeof(RosterMilestone)).Length);
-            unlocked.UnionWith(roster.characters ?? Array.Empty<string>());
+            roster.characters ??= Array.Empty<string>();
+            unlocked.UnionWith(roster.characters);
         }
 
         private bool LeaderUnlocked(RewardDefinition leader) => leader == catalog.starter || unlocked.Contains(leader.id);
 
-        private bool RosterUnlockVisible => recentlyUnlocked.Length > 0 && Time.unscaledTime < rosterUnlockUntil;
-
-        private bool RecordRosterMilestone(RosterMilestone milestone)
+        private void CompleteExpedition(bool victory)
         {
-            int count = ++roster.counts[(int)milestone];
-            var earned = catalog.Leaders.Where(leader => leader.unlock == milestone.ToString() &&
-                count >= leader.unlockCount && unlocked.Add(leader.id)).ToArray();
-            if (saveExpedition)
+            if (roster.lastExpedition != run.Id)
             {
-                try
-                {
-                    roster.characters = unlocked.ToArray();
-                    PlayerPrefs.SetString(RosterKey, JsonUtility.ToJson(roster));
-                    PlayerPrefs.Save();
-                }
-                catch (PlayerPrefsException exception)
-                {
-                    Debug.LogWarning("Character progress could not be saved. " + exception.Message);
-                }
+                var milestones = new int[roster.counts.Length];
+                milestones[(int)RosterMilestone.Battle] = run.BattlesWon;
+                milestones[(int)RosterMilestone.Gate] = run.Wave + (victory ? 1 : 0);
+                milestones[(int)RosterMilestone.Treasure] = openedHouses.Count;
+                milestones[(int)RosterMilestone.Rest] = restedHouses.Count;
+                milestones[(int)RosterMilestone.HealthSupplies] = collectedSupplies.Count(site => site.health > 0);
+                milestones[(int)RosterMilestone.ManaSupplies] = collectedSupplies.Count(site => site.mana > 0);
+                milestones[(int)RosterMilestone.Elite] = clearedSpecials.Count;
+                milestones[(int)RosterMilestone.Victory] = victory ? 1 : 0;
+                run.EarnedLeaders = roster.Complete(catalog, run.Id, milestones);
+                unlocked.UnionWith(run.EarnedLeaders);
+                rosterDirty = true;
+                if (run.EarnedLeaders.Length > 0) sounds.Unlock();
             }
-            if (earned.Length == 0) return false;
-            if (!RosterUnlockVisible) recentlyUnlocked = Array.Empty<RewardDefinition>();
-            if (recentlyUnlocked.Length == 0) sounds.Unlock();
-            recentlyUnlocked = recentlyUnlocked.Concat(earned).ToArray();
-            rosterUnlockUntil = Time.unscaledTime + 7f;
-            return true;
+            Open(victory ? Phase.Victory : Phase.Defeat);
         }
 
-        private void DrawRosterUnlock()
+        private RewardDefinition NextLeader() => catalog.Leaders.Where(leader => !LeaderUnlocked(leader))
+            .OrderBy(leader => Mathf.Max(0, leader.unlockRuns - roster.expeditions))
+            .ThenBy(leader => Mathf.Max(0, leader.unlockCount - roster.Count(leader.UnlockMilestone)) +
+                Mathf.Max(0, leader.unlockWithCount - roster.Count(leader.UnlockCompanion)))
+            .FirstOrDefault();
+
+        private void DrawRosterResults(float y)
         {
-            if (rosterUnlockView != null) Destroy(rosterUnlockView);
-            if (!RosterUnlockVisible) return;
-            var (x, y, width) = phase switch
+            var earned = catalog.Leaders.Where(leader => run.EarnedLeaders.Contains(leader.id)).ToArray();
+            ui.Frame(263, y, 754, 82, earned.Length > 0 ? Gold : Rule, Panel);
+            if (earned.Length > 0)
             {
-                Phase.Draft => (535, 96, 472),
-                Phase.Field => (371, 599, 538),
-                Phase.House => (371, 538, 538),
-                Phase.Victory => (371, 552, 538),
-                _ => (0, 0, 0)
-            };
-            if (width == 0) return;
-            var frame = ui.Box(x, y, width, 47, Ink);
-            rosterUnlockView = frame.gameObject;
-            frame.name = "Character unlocked";
-            ui.Box(0, 0, width, 2, Gold, frame.transform);
-            var portraits = recentlyUnlocked.TakeLast(4).ToArray();
-            for (int i = 0; i < portraits.Length; i++)
-                ui.Picture(portraits[i].art, 7 + 35 * i, 3, 35, 42, frame.transform);
-            float labelX = 12 + 35 * portraits.Length;
-            var names = string.Join(", ", portraits.Select(leader => leader.name.Split(',')[0]));
-            ui.Label("Character unlocked   /   " + names, labelX, 4, width - labelX - 5, 21, 17, Gold, bold: true, parent: frame.transform);
-            ui.Label("Available as a secondary now or as a lead next expedition", labelX, 23, width - labelX - 5, 19, 13, Cream, parent: frame.transform);
+                ui.Label("NEW CHARACTERS", 277, y + 6, 188, 21, 15, Gold, bold: true);
+                ui.Label("Available next expedition", 277, y + 30, 183, 40, 15, Cream);
+                float slotWidth = Mathf.Min(76, 536f / earned.Length);
+                for (int i = 0; i < earned.Length; i++)
+                {
+                    var leader = earned[i];
+                    float x = 465 + i * slotWidth;
+                    ui.Picture(leader.art, x + (slotWidth - 45) * .5f, y + 4, 45, 47);
+                    ui.Label(leader.name.Split(',')[0], x, y + 50, slotWidth, 25, 14, Cream, TextAnchor.MiddleCenter);
+                }
+            }
+            else if (NextLeader() is { } next)
+            {
+                ui.Label("ROSTER PROGRESS", 277, y + 6, 193, 23, 15, Gold, bold: true);
+                ui.Label(next.name.Split(',')[0] + "  /  " + ExpeditionsLabel(next), 277, y + 31, 718, 20, 17, Cream);
+                ui.Label(Objective(next.UnlockMilestone, next.unlockCount) + "      " + Objective(next.UnlockCompanion, next.unlockWithCount),
+                    277, y + 54, 718, 20, 15, Muted);
+            }
+            else ui.Label("All expedition leaders unlocked", 277, y + 20, 718, 40, 20, Mint);
         }
 
         private void OpenRoster()
@@ -117,9 +133,15 @@ namespace Glasswake
             string role = preview.MaxFocus == 0 ? "Mana caster" : preview.MaxMana == 0 ? "Focus fighter" : "Focus and Mana";
             ui.Label(role + "  /  " + preview.BaseSkill.name, 58, 458, 423, 30, 18, Mint);
             ui.Label($"{preview.MaxHealth(1)} HP    {preview.MaxMana} Mana    {preview.MaxFocus} Focus", 58, 490, 423, 30, 17, Cream);
-            ui.Label(selected.detail, 58, 526, 423, 52, 17, Muted, TextAnchor.UpperLeft);
-            ui.Label(available ? preview.BaseSkill.ScalingText : UnlockDescription(selected),
-                58, 576, 423, 30, 16, available ? Mint : Gold, TextAnchor.MiddleLeft, true);
+            ui.Label(selected.detail, 58, 523, 423, 42, 16, Muted, TextAnchor.UpperLeft);
+            if (available)
+                ui.Label(preview.BaseSkill.ScalingText, 58, 573, 423, 32, 16, Mint, bold: true);
+            else
+            {
+                ui.Label(ExpeditionsLabel(selected), 58, 570, 423, 19, 16, Gold, bold: true);
+                ui.Label(Objective(selected.UnlockMilestone, selected.unlockCount), 58, 588, 423, 17, 15, Cream);
+                ui.Label(Objective(selected.UnlockCompanion, selected.unlockWithCount), 58, 604, 423, 17, 15, Cream);
+            }
             for (int i = 0; i < leaders.Length; i++)
             {
                 var leader = leaders[i];
@@ -135,13 +157,11 @@ namespace Glasswake
                 ui.Label(open ? "Unlocked" : "Locked", 8, 130, 151, 20, 14, open ? Mint : Gold, TextAnchor.MiddleCenter, parent: card.transform);
             }
             ui.Action("Back", 33, 646, 154, 49, () => Open(rosterReturn));
-            var next = leaders.Where(leader => !LeaderUnlocked(leader))
-                .OrderBy(leader => leader.unlockCount - roster.counts[(int)Enum.Parse<RosterMilestone>(leader.unlock)])
-                .FirstOrDefault();
+            var next = NextLeader();
             if (next != null)
-                ui.Label("Next unlock   /   " + next.name.Split(',')[0] + "   ·   " + UnlockDescription(next),
+                ui.Label("Closest unlock   /   " + next.name.Split(',')[0] + "   ·   " + ExpeditionsLabel(next),
                     203, 644, 695, 25, 16, Gold, TextAnchor.MiddleLeft);
-            ui.Label("Unlocked leaders you leave behind can join as secondary characters.",
+            ui.Label("Roster progress is applied when an expedition ends.",
                 203, next == null ? 646 : 671, 695, 25, 16, Muted, TextAnchor.MiddleLeft);
             var enter = ui.Action(available ? "Cross the threshold" : "Character locked", 925, 646, 322, 49, null, available);
             enter.interactable = available;
@@ -151,21 +171,23 @@ namespace Glasswake
             });
         }
 
-        private string UnlockDescription(RewardDefinition leader)
+        private string ExpeditionsLabel(RewardDefinition leader) =>
+            $"Finish expeditions   {Mathf.Min(roster.expeditions, leader.unlockRuns)} / {leader.unlockRuns}";
+
+        private string Objective(RosterMilestone milestone, int target)
         {
-            var milestone = Enum.Parse<RosterMilestone>(leader.unlock);
-            int target = leader.unlockCount;
             string objective = milestone switch
             {
-                RosterMilestone.Battle => target == 1 ? "Win a battle" : $"Win {target} battles",
-                RosterMilestone.Gate => target == 1 ? "Defeat a gate boss" : $"Defeat {target} gate bosses",
-                RosterMilestone.Treasure => target == 1 ? "Open a cottage chest" : $"Open {target} cottage chests",
-                RosterMilestone.Rest => "Rest in a cottage bed",
-                RosterMilestone.Supplies => $"Collect {target} trail supplies",
-                RosterMilestone.Elite => target == 1 ? "Defeat an optional monster" : $"Defeat {target} optional monsters",
-                _ => "Finish an expedition"
+                RosterMilestone.Battle => "Win battles",
+                RosterMilestone.Gate => "Defeat gate bosses",
+                RosterMilestone.Treasure => "Open cottage chests",
+                RosterMilestone.Rest => "Rest at cottages",
+                RosterMilestone.HealthSupplies => "Collect HP bottles",
+                RosterMilestone.ManaSupplies => "Collect Mana bottles",
+                RosterMilestone.Elite => "Defeat optional monsters",
+                _ => "Win expeditions"
             };
-            return $"{objective} to unlock.   {roster.counts[(int)milestone]} / {target}";
+            return $"{objective}   {Mathf.Min(roster.Count(milestone), target)} / {target}";
         }
     }
 }

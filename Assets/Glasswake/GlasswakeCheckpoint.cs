@@ -14,6 +14,7 @@ namespace Glasswake
         private ExpeditionCheckpoint checkpoint;
         private string checkpointNotice;
         private float nextCheckpointAt;
+        private bool suspendedFromField;
 
         private ExpeditionCheckpoint ReadCheckpoint()
         {
@@ -31,15 +32,15 @@ namespace Glasswake
             return null;
         }
 
-        private void SaveCheckpoint(Phase screen, FoeDefinition[] foes = null, int seed = 0)
+        private bool SaveCheckpoint(Phase screen, FoeDefinition[] foes = null, int seed = 0)
         {
             nextCheckpointAt = Time.unscaledTime + 5;
-            if (!saveExpedition || run == null) return;
+            if (run == null) return false;
             var wave = run.CurrentWave;
             var site = screen == Phase.Omen ? approachingSpecial : specialFight;
             var saved = new ExpeditionCheckpoint
             {
-                screen = (screen == Phase.Pack ? Phase.Field : screen).ToString(), expedition = run.Capture(),
+                screen = (screen is Phase.Menu or Phase.Pack ? Phase.Field : screen).ToString(), expedition = run.Capture(),
                 position = position, facing = facing, roomPosition = roomPosition, remaining = remaining, trail = trail.Capture(),
                 distance = distance, encounterAt = encounterAt, autoBattle = autoBattle,
                 boss = screen == Phase.Omen ? site == null : boss, chestDraft = chestDraft,
@@ -58,15 +59,24 @@ namespace Glasswake
                 offers = RewardIds(offers), campLessons = RewardIds(campLessonOffers),
                 campPurchases = RewardIds(campPurchases), campSkills = campSkills
             };
+            if (!saveExpedition)
+            {
+                checkpoint = saved;
+                return true;
+            }
             try
             {
                 PlayerPrefs.SetString(checkpointKey, JsonUtility.ToJson(saved));
+                if (rosterDirty) PlayerPrefs.SetString(RosterKey, JsonUtility.ToJson(roster));
                 PlayerPrefs.Save();
                 checkpoint = saved;
+                rosterDirty = false;
+                return true;
             }
             catch (PlayerPrefsException exception)
             {
                 Debug.LogWarning("Could not save the Glasswake expedition. " + exception.Message);
+                return false;
             }
         }
 
@@ -103,6 +113,12 @@ namespace Glasswake
         {
             var saved = checkpoint;
             if (saved == null) return;
+            if (suspendedFromField && saved.screen == nameof(Phase.Field) && saved.expedition.id == run?.Id)
+            {
+                suspendedFromField = false;
+                Open(Phase.Field);
+                return;
+            }
             try
             {
                 RestoreExpedition(saved);
@@ -119,7 +135,8 @@ namespace Glasswake
 
         private void RestoreExpedition(ExpeditionCheckpoint saved)
         {
-            if (!Enum.TryParse(saved.screen, out Phase screen) || screen is Phase.Arrival or Phase.Roster or Phase.Pack || !Enum.IsDefined(typeof(Phase), screen))
+            if (!Enum.TryParse(saved.screen, out Phase screen) || screen is Phase.Arrival or Phase.Roster or Phase.Menu or Phase.Pack ||
+                !Enum.IsDefined(typeof(Phase), screen))
                 throw new InvalidDataException("The saved screen is invalid.");
             var restoredRun = Expedition.Restore(catalog, saved.expedition, unlocked);
             var wave = restoredRun.CurrentWave;

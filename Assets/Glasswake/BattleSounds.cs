@@ -43,6 +43,7 @@ namespace Glasswake
 
         public void Reward() => source.PlayOneShot(reward, .52f);
         public void Unlock() => source.PlayOneShot(unlock, .60f);
+        public void Recovery() => source.PlayOneShot(heal, .46f);
 
         public void Release()
         {
