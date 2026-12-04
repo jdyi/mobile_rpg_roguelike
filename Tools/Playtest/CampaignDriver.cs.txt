@@ -36,6 +36,8 @@ namespace Glasswake
         {
             yield return null;
             Application.runInBackground = true;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 60;
             string output = Environment.GetEnvironmentVariable("GLASSWAKE_ACCEPTANCE_OUTPUT");
             if (string.IsNullOrWhiteSpace(output)) output = Path.Combine(Application.persistentDataPath, "acceptance");
             Directory.CreateDirectory(output);
@@ -120,8 +122,8 @@ namespace Glasswake
                         if (remaining > scheduled) AdvanceFieldClock(remaining - scheduled);
 
                         // Walk short square circuits around the entry. Use the same movement, collision, and encounter path as player input.
-                        float step = Mathf.Min(Time.unscaledDeltaTime, 1f / 30);
-                        int start = (int)(Time.unscaledTime * .7f) % directions.Length;
+                        const float step = 1f / 30;
+                        int start = framesAtScreen / 40 % directions.Length;
                         for (int offset = 0; offset < directions.Length; offset++)
                         {
                             var direction = directions[(start + offset) % directions.Length];
@@ -131,6 +133,8 @@ namespace Glasswake
                             MoveThroughField(step, direction);
                             break;
                         }
+                        if (framesAtScreen % 300 == 0)
+                            record($"FIELD | wave={wave + 1} | position={position} | distance={distance:F1}/{encounterAt:F1}");
                         break;
 
                     case Phase.Battle:
