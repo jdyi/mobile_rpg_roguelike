@@ -23,4 +23,4 @@ Run `BreakTactics.cs.txt` to check four Break tactics, five interactions, and 38
 
 Run `TeamTactics.cs.txt` and `DelayedTactics.cs.txt` to check four party tactics and four delayed tactics with their item pairings. Each suite exercises 384 opening drafts. The cases verify intent redirection, capped Focus, consuming Crosscut, and the round boundaries for charges, traps, echoes, and banked power.
 
-Run `CrossFamilyTactics.cs.txt` to check twelve named combinations across families and record their labels in the test output.
+Run `CrossFamilyTactics.cs.txt` for twenty named combinations between families and `GearSynergies.cs.txt` for fourteen additional gear and skill interactions. Together with the family suites these cover sixty interactions. Run `BuildBalance.cs.txt` for six comparisons that check where damage, defense, turn order, or party resources make a different choice pay off.

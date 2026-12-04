@@ -126,8 +126,11 @@ namespace Glasswake
                             record($"GATE OMEN | wave={wave + 1} | {approaching.name}");
                             break;
                         }
-                        float scheduled = catalog.waveSeconds - wildWins * 30;
-                        if (remaining > scheduled) AdvanceFieldClock(remaining - scheduled);
+                        if (plan == null)
+                        {
+                            float scheduled = catalog.waveSeconds - wildWins * 30;
+                            if (remaining > scheduled) AdvanceFieldClock(remaining - scheduled);
+                        }
 
                         // Walk short square circuits around the entry. Use the same movement, collision, and encounter path as player input.
                         const float step = 1f / 30;
@@ -189,7 +192,7 @@ namespace Glasswake
                         var member = battle.Selecting;
                         if (member != null)
                         {
-                            var order = AcceptanceOrder(member, plan, pivoted);
+                            var order = AcceptanceOrder(member, plan, pivoted, earlyTactic, bossPayoff);
                             Submit(order.Order, order.Target, order.Skill);
                             orderCount++;
                             if (order.Order == Order.Skill) plannedSkills++;
@@ -253,23 +256,29 @@ namespace Glasswake
             record($"PASS | replay={tracked.name} | first region={run.CurrentWave.region}");
         }
 
-        private (Order Order, EnemySlot Target, SkillDefinition Skill) AcceptanceOrder(PartyMember member, CampaignPlan plan, bool pivoted)
+        private (Order Order, EnemySlot Target, SkillDefinition Skill) AcceptanceOrder(PartyMember member, CampaignPlan plan,
+            bool pivoted, bool earlyTactic, bool bossPayoff)
         {
             var enemies = battle.Enemies.Where(enemy => enemy.Health > 0).OrderByDescending(battle.Broken).ThenBy(enemy => enemy.Health).ToArray();
             var target = enemies[0];
             bool threatened = battle.Threatened(member);
-            if (plan != null && PickBuildOrder(member, enemies, plan, pivoted, out var planned) &&
+            bool pursueTactic = plan != null && (!pivoted ? !earlyTactic : boss && !bossPayoff);
+            if (pursueTactic && PickBuildOrder(member, enemies, plan, pivoted, out var planned) &&
                 (!threatened || planned.Skill?.Tactic == TurnTactic.InterruptSpecial &&
                     battle.MarkedTarget(planned.Target) == member &&
                     Array.IndexOf(battle.UpcomingTurns().ToArray(), member) < Array.IndexOf(battle.UpcomingTurns().ToArray(), planned.Target)))
                 return planned;
             if (threatened) return (Order.Guard, null, null);
+            if (pursueTactic && pivoted && plan.Id == "bulwark" && boss && battle.Round <= 8)
+                return (Order.Guard, null, null);
+            if (pursueTactic && run.TrackedBuild.id == "interrupt" && boss && battle.Round <= 4)
+                return (Order.Guard, null, null);
             var stats = member.Stats(run.Level);
-            bool healing = run.Active.Any(ally => ally.Health > 0 && ally.Health * 10 < ally.MaxHealth(run.Level) * 7);
+            bool healing = run.Active.Any(ally => ally.Health > 0 && ally.Health * 10 < ally.MaxHealth(run.Level) * 8);
             var skill = member.Skills.Where(option => option.cost <= battle.Focus(member))
                 .OrderByDescending(option => option.scaling * option.hits * (option.Type == DamageType.Magic ? stats.magic : stats.melee) / 100
-                    + option.power + option.BreakDamage * 3 + (healing ? option.healing * 2 : 0)
-                    + (enemies.Length > 2 ? option.splash * Math.Min(option.extraTargets, enemies.Length - 1) / 11 : 0)
+                    + option.power + option.BreakDamage * 3 + (healing ? option.healing * 4 : 0)
+                    + (enemies.Length > 1 ? option.splash * Math.Min(option.extraTargets, enemies.Length - 1) / 8 : 0)
                     + option.strength * 2 - option.cost * 2).FirstOrDefault();
             if (skill != null && (target.Health > 5 || skill.extraTargets > 0 && enemies.Length > 1 || healing && skill.healing > 0))
                 return (Order.Skill, target, skill);
@@ -306,10 +315,20 @@ namespace Glasswake
 
         private void AcceptanceAssign(RewardDefinition reward)
         {
-            var recipient = reward.id == "crosscut_finish" && run.Active.Skip(1).Any(ally => ally.CanLearn(reward))
+            var recipient = reward.id == "cut_the_signal"
+                ? run.Active.Where(ally => ally.CanLearn(reward)).OrderByDescending(ally => ally.Speed(run.Level)).First()
+                : reward.id == "silence_pin" && run.Active.Any(ally => ally.Lessons.Any(lesson => lesson.id == "cut_the_signal"))
+                ? run.Active.First(ally => ally.Lessons.Any(lesson => lesson.id == "cut_the_signal"))
+                : reward.id == "soothe" && run.Active.Skip(1).Any(ally => ally.CanLearn(reward) && !ally.Skills.Any(skill => skill.healing > 0))
+                ? run.Active.Skip(1).First(ally => ally.CanLearn(reward) && !ally.Skills.Any(skill => skill.healing > 0))
+                : reward.id == "crosscut_finish" && run.Active.Skip(1).Any(ally => ally.CanLearn(reward))
                 ? run.Active.Skip(1).First(ally => ally.CanLearn(reward))
                 : reward.Lesson ? run.Active.First(ally => ally.CanLearn(reward))
-                : reward.build == run.TrackedBuild.id ? run.Ren : run.Active.OrderBy(ally => ally.Gear.ContainsKey(reward.slot)).First();
+                : reward.build == run.TrackedBuild.id && (reward.id == run.TrackedBuild.starterGear ||
+                    !run.Ren.Gear.TryGetValue(reward.slot, out var current) || current.id != run.TrackedBuild.starterGear) ? run.Ren
+                : run.Active.OrderBy(ally => ally.Gear.ContainsKey(reward.slot))
+                    .ThenBy(ally => ally.Gear.TryGetValue(reward.slot, out var worn) && worn.id == run.TrackedBuild.starterGear)
+                    .ThenBy(ally => ally.Gear.TryGetValue(reward.slot, out var worn) ? worn.tier : 0).First();
             AcceptanceClick((reward.Lesson ? "Teach " : "Equip on ") + recipient.Name);
         }
 

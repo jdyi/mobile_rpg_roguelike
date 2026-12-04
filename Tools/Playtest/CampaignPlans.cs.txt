@@ -24,8 +24,8 @@ namespace Glasswake
 
         private static readonly CampaignPlan[] CampaignPlans =
         {
-            new("ember", "fire", "tempo", "Hearth Spark", "Burn applied", "will act last"),
-            new("bulwark", "leech", "guard", "Twin Thrust", "recovers", "counters for"),
+            new("ember", "fire", "interrupt", "Hearth Spark", "Burn applied", "interrupted", "Cut the Signal"),
+            new("bulwark", "leech", "guard", "Ren uses", "recovers", "counters for"),
             new("signal", "interrupt", "break", "Cut the Signal", "interrupted", "breaks!", "Low Cut"),
             new("fault", "break", "crit", "Low Cut", "breaks!", "completes Crosscut"),
             new("relay", "focus", "regen", "Focus Relay", "gains", "charged spell hits"),
@@ -62,10 +62,15 @@ namespace Glasswake
         {
             var guide = run.TrackedBuild;
             var starter = available.FirstOrDefault(item => item.id == guide.lesson && !LessonOwned(item));
-            var recruit = available.FirstOrDefault(item => item.Recruit && run.Active.Count < Expedition.PartyLimit && run.Find(item) == null);
+            var recruit = available.Where(item => item.Recruit && run.Active.Count < Expedition.PartyLimit && run.Find(item) == null)
+                .OrderByDescending(item => item.skill == "Mend").ThenByDescending(item => item.skill == "Cleave").FirstOrDefault();
             var gear = available.FirstOrDefault(item => item.id == guide.starterGear && !run.OwnedEquipment.Contains(item));
             var follow = available.FirstOrDefault(item => item.id == guide.followUpLesson && !LessonOwned(item));
-            return starter ?? (run.Active.Count < 2 ? recruit : null) ?? gear ?? follow ?? recruit;
+            var heal = available.FirstOrDefault(item => item.id == "soothe" && !LessonOwned(item));
+            if (run.Active.Count < 2 && recruit != null) return recruit;
+            if (guide.id == "leech" && gear != null && run.Wave == 0) return gear;
+            if (run.Active.Count < 4 && run.Wave == 0 && run.BattlesWon != 2 && recruit != null) return recruit;
+            return starter ?? heal ?? gear ?? follow ?? recruit;
         }
 
         private void AcceptanceBuyTrackedLesson(Action<string> record)
@@ -101,8 +106,7 @@ namespace Glasswake
                 return Array.IndexOf(turns, enemy) > Array.IndexOf(turns, member);
             }
             var chosen = lesson?.teaches;
-            if (pivoted && plan.Id == "bulwark" && member.Gear.Values.Any(item => item.id == "counter_seal") &&
-                (battle.Threatened(member) || battle.Round % 2 == 0))
+            if (pivoted && plan.Id == "bulwark" && member.Gear.Values.Any(item => item.id == "counter_seal"))
             {
                 order = (Order.Guard, null, null);
                 return true;
@@ -119,8 +123,9 @@ namespace Glasswake
             }
             if (chosen?.Tactic == TurnTactic.InterruptSpecial)
             {
-                var threat = enemies.FirstOrDefault(enemy => battle.SpecialThisRound(enemy) && BeforePrimary(enemy));
-                if (threat != null) target = threat;
+                var threat = enemies.FirstOrDefault(enemy => battle.SpecialThisRound(enemy) && !battle.Broken(enemy) && BeforePrimary(enemy));
+                if (threat == null) return false;
+                target = threat;
             }
             if (chosen?.Tactic == TurnTactic.Delay)
             {

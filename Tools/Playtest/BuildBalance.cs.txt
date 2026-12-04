@@ -1,0 +1,123 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string, Glasswake.RewardDefinition> reward = id => catalog.rewards.Single(item => item.id == id);
+Action<bool, string> check = (ok, name) => { if (!ok) throw new Exception(name); };
+var findings = new System.Collections.Generic.List<string>();
+Func<string[], Glasswake.Expedition> expedition = ids =>
+{
+    var candidate = new Glasswake.Expedition(catalog);
+    foreach (string id in ids) candidate.Apply(reward(id));
+    return candidate;
+};
+Func<bool, Glasswake.FoeDefinition> threat = special => new Glasswake.FoeDefinition
+{
+    name = "Test foe", power = 8, health = 200, speed = -30, stability = 60, attack = "Jab",
+    special = "Omen", specialEvery = special ? 1 : 0, specialStatus = "Burn", statusRounds = 2
+};
+Func<Glasswake.PartyBattle, string, bool> submit = (board, id) => id == "guard"
+    ? board.Submit(Glasswake.Order.Guard, null)
+    : board.Submit(Glasswake.Order.Skill, board.Enemies[0], id == "base" ? null : reward(id).teaches);
+Func<Glasswake.PartyBattle, Tuple<object, string, Glasswake.BattleImpact>> resolve = board =>
+{
+    object actor, target;
+    string message;
+    Glasswake.BattleImpact impact;
+    return board.ResolveNext(out actor, out target, out message, out impact) ? Tuple.Create(actor, message, impact) : null;
+};
+Action<Glasswake.PartyBattle> next = board =>
+{
+    int steps = 0;
+    while (resolve(board) != null) check(++steps < 30, "Unexpected reaction loop");
+    board.BeginRound();
+};
+
+Func<string, bool, int> burnHit = (id, prepared) =>
+{
+    var run = expedition(new[] { "spark", "wildfire", "fire_rod", "fire_seal" });
+    var board = new Glasswake.PartyBattle(run, new System.Random(6), new[] { threat(false), threat(false) }, false);
+    submit(board, prepared ? "spark" : "guard");
+    next(board);
+    submit(board, id);
+    var hit = resolve(board);
+    if (prepared) hit = resolve(board);
+    return (board.StateText(board.Enemies[1]).Contains("Burn") ? 1 : 0);
+};
+check(burnHit("wildfire", true) == 1 && burnHit("wildfire", false) == 0 && burnHit("base", true) == 0,
+    "Burn should reward preparation instead of giving every strike a spread");
+findings.Add("Elements | Wildfire spreads on a prepared target only. Cleave cannot substitute for that spread.");
+
+Func<bool, bool, int[]> block = (guard, gear) =>
+{
+    var run = expedition(gear ? new[] { "counter_seal" } : new string[0]);
+    var board = new Glasswake.PartyBattle(run, new System.Random(6), new[] { threat(true) }, false);
+    submit(board, guard ? "guard" : "base");
+    resolve(board);
+    var contact = resolve(board);
+    return new[] { contact.Item3.Damage, contact.Item3.CounterDamage };
+};
+var withCounter = block(true, true);
+var plainGuard = block(true, false);
+var attackFirst = block(false, true);
+check(withCounter[0] < attackFirst[0] && withCounter[1] > 0 && plainGuard[1] == 0 && attackFirst[1] == 0,
+    "Counter Seal should reward a real defensive order only");
+findings.Add("Survival | Guard cuts a special and returns a hit with Counter Seal. Equipping it while attacking earns no counter.");
+
+Func<string, bool, int[]> interrupt = (id, special) =>
+{
+    var run = expedition(new[] { "cut_the_signal", "silence_pin" });
+    var board = new Glasswake.PartyBattle(run, new System.Random(6), new[] { threat(special) }, false);
+    submit(board, id);
+    var attack = resolve(board);
+    var reply = resolve(board);
+    return new[] { attack.Item3.Damage, reply.Item3.Damage };
+};
+var interrupted = interrupt("cut_the_signal", true);
+var uncanceled = interrupt("base", true);
+check(interrupted[1] < uncanceled[1] && interrupt("base", false)[0] > interrupt("cut_the_signal", false)[0],
+    "Interrupt needs a tradeoff between utility during a special and ordinary damage");
+findings.Add("Initiative | Cut the Signal prevents the larger response when a special is queued. Cleave hits harder in a normal round.");
+
+Func<string, int[]> sweep = id =>
+{
+    var run = expedition(new[] { "fault_sweep", "flurry_token" });
+    var enemies = new[] { threat(false), threat(false), threat(false) };
+    var board = new Glasswake.PartyBattle(run, new System.Random(6), enemies, false);
+    int prior = board.BreakLeft(board.Enemies[1]);
+    submit(board, id);
+    var result = resolve(board);
+    return new[] { prior - board.BreakLeft(board.Enemies[1]), result.Item3.Damage };
+};
+var fault = sweep("fault_sweep");
+var cleave = sweep("base");
+check(fault[0] > cleave[0] && cleave[1] > fault[1], "Fault Sweep and Cleave should have distinct primary damage and distributed pressure");
+findings.Add("Break | Fault Sweep pressures nearby Break meters. Cleave trades that pressure for more direct damage.");
+
+Func<string, bool, int> relay = (id, secondary) =>
+{
+    var run = expedition(secondary ? new[] { "lancer", "focus_relay", "relay_charm" } : new[] { "focus_relay", "relay_charm" });
+    var board = new Glasswake.PartyBattle(run, new System.Random(4), new[] { threat(false) }, false);
+    submit(board, id);
+    if (secondary) board.Submit(Glasswake.Order.Skill, board.Enemies[0]);
+    var use = resolve(board);
+    return secondary ? board.Focus(run.Active[1]) : use.Item3.Damage;
+};
+check(relay("focus_relay", true) > relay("base", true) && relay("focus_relay", false) < relay("base", false),
+    "Relay should earn party resources while giving up solo damage");
+findings.Add("Party coordination | Focus Relay helps another character cast. It loses direct damage when Ren travels alone.");
+
+Func<string, int[]> discharge = id =>
+{
+    var run = expedition(new[] { "gather_storm", "storm_coil" });
+    var board = new Glasswake.PartyBattle(run, new System.Random(6), new[] { threat(false) }, false);
+    submit(board, id);
+    int initial = resolve(board).Item3.Damage;
+    next(board);
+    submit(board, "guard");
+    var first = resolve(board);
+    return new[] { initial, first.Item2.Contains("charged spell") ? first.Item3.Damage : 0 };
+};
+var storm = discharge("gather_storm");
+var direct = discharge("base");
+check(storm[0] < direct[0] && storm.Sum() > direct.Sum(), "Storm should give up immediate damage for a later advantage");
+findings.Add("Delayed effects | Gather Storm with Storm Coil loses the immediate damage comparison and wins after its next-round release.");
+
+return new { Scenarios = findings.Count, Passed = findings.ToArray() };

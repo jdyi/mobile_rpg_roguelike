@@ -1,0 +1,232 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string, Glasswake.RewardDefinition> item = id => catalog.rewards.Single(entry => entry.id == id);
+Action<bool, string> check = (ok, name) => { if (!ok) throw new Exception(name); };
+var passed = new System.Collections.Generic.List<string>();
+Action<string, bool> verify = (name, ok) => { check(ok, name); passed.Add(name); };
+Func<string[], Glasswake.Expedition> expedition = ids =>
+{
+    var candidate = new Glasswake.Expedition(catalog);
+    foreach (var id in ids) candidate.Apply(item(id));
+    return candidate;
+};
+Func<string, int, Glasswake.FoeDefinition> foe = (name, meter) =>
+    new Glasswake.FoeDefinition { name = name, health = 210, speed = -30, stability = meter, power = 3, attack = "Jab" };
+Func<Glasswake.PartyBattle, string, int, bool> order = (board, id, target) =>
+    id == null ? board.Submit(Glasswake.Order.Guard, null) :
+    board.Submit(Glasswake.Order.Skill, board.Enemies[target], item(id).teaches);
+Func<Glasswake.PartyBattle, Tuple<object, object, string, Glasswake.BattleImpact>> move = board =>
+{
+    object actor, target;
+    string message;
+    Glasswake.BattleImpact impact;
+    return board.ResolveNext(out actor, out target, out message, out impact) ? Tuple.Create(actor, target, message, impact) : null;
+};
+Func<Glasswake.PartyBattle, string> drain = board =>
+{
+    var logs = new System.Collections.Generic.List<string>();
+    var action = move(board);
+    while (action != null)
+    {
+        check(logs.Count < 30, "The round did not terminate");
+        logs.Add(action.Item3);
+        action = move(board);
+    }
+    return string.Join(" ", logs);
+};
+Action<Glasswake.PartyBattle> next = board => { drain(board); board.BeginRound(); };
+var formation = new[] { foe("Shell", 90), foe("Wisp", 90), foe("Moth", 90) };
+var single = new[] { foe("Shell", 90) };
+var run = expedition(new[] { "spark", "wildfire", "fire_seal" });
+var battle = new Glasswake.PartyBattle(run, new System.Random(6), formation, false);
+order(battle, "spark", 0);
+next(battle);
+order(battle, "wildfire", 0);
+move(battle);
+var wildfire = move(battle);
+verify("Fire Seal cashes in the Burn that Wildfire also spreads",
+    wildfire.Item3.Contains("Burn spreads") && wildfire.Item4.Damage >= 15);
+
+run = expedition(new[] { "fire_rod", "cinder_fan" });
+battle = new Glasswake.PartyBattle(run, new System.Random(6), formation, false);
+order(battle, "cinder_fan", 0);
+move(battle);
+next(battle);
+order(battle, null, 0);
+var burn = move(battle);
+var edge = move(battle);
+verify("Fire Rod strengthens Cinder Fan on primary and splash enemies",
+    burn.Item1 == battle.Enemies[0] && burn.Item4.Damage == 6 &&
+    edge.Item1 == battle.Enemies[1] && edge.Item4.Damage == 3);
+
+run = expedition(new[] { "poison_ward", "briarhand" });
+battle = new Glasswake.PartyBattle(run, new System.Random(6), single, false);
+order(battle, "briarhand", 0);
+next(battle);
+int prior = run.Ren.Health;
+order(battle, null, 0);
+var poisonTick = move(battle);
+var ward = move(battle);
+check(poisonTick.Item4.Damage == 4 && ward.Item1 == run.Ren, "Poison did not tick before the defensive setup");
+check(battle.StateText(run.Ren).Contains("Ward 5") && battle.StateText(run.Ren).Contains("Regen") &&
+    move(battle).Item4.Damage == 0 && run.Ren.Health == prior, "The Guard stall did not keep damage off HP");
+next(battle);
+order(battle, null, 0);
+var healedTick = move(battle);
+verify("Poison Ward heals during a Poison stall while Ward keeps damage off HP",
+    healedTick.Item1 == run.Ren && healedTick.Item4.Recovery == 2 && move(battle).Item4.Damage == 4);
+
+run = expedition(new[] { "soothe", "ward_shield", "overflow_charm" });
+battle = new Glasswake.PartyBattle(run, new System.Random(6), single, false);
+order(battle, "soothe", 0);
+check(move(battle).Item4.Recovery == 0 && battle.StateText(run.Ren).Contains("Ward 20"), "Initial Ward stack was not combined");
+next(battle);
+order(battle, "soothe", 0);
+move(battle);
+verify("Ward Shield and Overflow Charm stack only up to the shared 24 Ward cap",
+    battle.StateText(run.Ren).Contains("Ward 24"));
+
+bool dodged = false;
+for (int seed = 0; seed < 96 && !dodged; seed++)
+{
+    run = expedition(new[] { "dodge_wrap", "dodge_charm" });
+    battle = new Glasswake.PartyBattle(run, new System.Random(seed), single, false);
+    battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]);
+    move(battle);
+    var action = move(battle);
+    if (!action.Item3.Contains("dodges")) continue;
+    verify("Dodge Wrap and Dodge Charm give one riposte plus a Focus refund on the same dodge",
+        action.Item4.CounterDamage == 5 && battle.Focus(run.Ren) == 2);
+    dodged = true;
+}
+check(dodged, "No dodge seed for the two-item dodge check");
+
+bool twoReactions = false;
+for (int seed = 0; seed < 160 && !twoReactions; seed++)
+{
+    run = expedition(new[] { "dodge_wrap", "counter_seal" });
+    battle = new Glasswake.PartyBattle(run, new System.Random(seed), formation, false);
+    order(battle, null, 0);
+    move(battle);
+    var first = move(battle);
+    var second = move(battle);
+    if (!first.Item3.Contains("dodges") || second.Item3.Contains("dodges")) continue;
+    verify("A dodge riposte leaves Counter Seal ready for the next blocked hit",
+        first.Item4.CounterDamage == 5 && second.Item4.CounterDamage == 7);
+    twoReactions = true;
+}
+check(twoReactions, "No dodge and block sequence");
+
+bool critFixture = false;
+for (int seed = 0; seed < 120 && !critFixture; seed++)
+{
+    var veteran = expedition(new[] { "crit_blade", "crit_oath" });
+    var regular = expedition(new[] { "crit_blade" });
+    var boosted = new Glasswake.PartyBattle(veteran, new System.Random(seed), single, false);
+    var baseline = new Glasswake.PartyBattle(regular, new System.Random(seed), single, false);
+    boosted.Submit(Glasswake.Order.Skill, boosted.Enemies[0]);
+    baseline.Submit(Glasswake.Order.Skill, baseline.Enemies[0]);
+    var critical = move(boosted);
+    if (!critical.Item3.Contains("critical") || move(baseline).Item3.Contains("critical")) continue;
+    verify("Glassblade Oath promotes an ordinary roll into a Focus-refunding Glassblade critical",
+        boosted.Focus(veteran.Ren) == 2 && baseline.Focus(regular.Ren) == 1);
+    critFixture = true;
+}
+check(critFixture, "No seeded critical in the gear comparison");
+
+run = expedition(new[] { "fault_sweep", "flurry_blade" });
+battle = new Glasswake.PartyBattle(run, new System.Random(6), formation, false);
+order(battle, "fault_sweep", 0);
+int sweepBefore = battle.Enemies[1].Health;
+move(battle);
+int enhancedSplash = sweepBefore - battle.Enemies[1].Health;
+run = expedition(new[] { "fault_sweep" });
+battle = new Glasswake.PartyBattle(run, new System.Random(6), formation, false);
+order(battle, "fault_sweep", 0);
+sweepBefore = battle.Enemies[1].Health;
+move(battle);
+verify("Flurry Fang's multi-hit bonus reaches Fault Sweep's splash targets",
+    enhancedSplash >= sweepBefore - battle.Enemies[1].Health + 2);
+
+Func<int, int> cashHit = healthOffset =>
+{
+    var party = expedition(new[] { "lancer", "low_cut" });
+    party.Apply(item("shatter_window"), party.Active[1]);
+    party.Apply(item("execute_mark"), party.Active[1]);
+    var board = new Glasswake.PartyBattle(party, new System.Random(4), new[] { foe("Shell", 4) }, false);
+    order(board, "low_cut", 0);
+    order(board, "shatter_window", 0);
+    check(move(board).Item1 == party.Ren && board.Broken(board.Enemies[0]), "No Break was set for the health comparison");
+    board.Enemies[0].Health = board.Enemies[0].MaxHealth / 2 + healthOffset;
+    var finisher = move(board);
+    check(finisher.Item3.Contains("Spent Shell's Break"), "The comparison must use a Break cash-in");
+    return finisher.Item4.Damage;
+};
+int lowHit = cashHit(-1), strongHit = cashHit(1);
+verify("Execution Mark rewards using Shatter Window inside the lower health band",
+    lowHit > strongHit);
+
+run = expedition(new[] { "archer", "leech_vow" });
+var ally = run.Active[1];
+run.Apply(item("bloodward"), ally);
+typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(ally, 17);
+battle = new Glasswake.PartyBattle(run, new System.Random(6), single, false);
+order(battle, null, 0);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]);
+move(battle);
+var borrowedLeech = move(battle);
+verify("Blood Vow shares enough lifesteal for a secondary wearer to pass Ward back through Bloodward",
+    borrowedLeech.Item1 == ally && borrowedLeech.Item4.Recovery > 0 && battle.StateText(run.Ren).Contains("Ward"));
+
+run = expedition(new[] { "archer", "lancer", "secondary_signet" });
+var courier = run.Active[1];
+var recipient = run.Active[2];
+run.Apply(item("focus_relay"), courier);
+battle = new Glasswake.PartyBattle(run, new System.Random(6), single, false);
+battle.Submit(Glasswake.Order.Attack, battle.Enemies[0]);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]);
+next(battle);
+order(battle, null, 0);
+order(battle, "focus_relay", 0);
+battle.Submit(Glasswake.Order.Attack, battle.Enemies[0]);
+string relay = drain(battle);
+verify("Captain Signet funds the courier while Focus Relay fills a different ally",
+    relay.Contains("Secondary characters gain focus") && relay.Contains(recipient.Name + " gains 1 Focus") &&
+    battle.Focus(courier) == 1 && battle.Focus(recipient) == 3);
+
+run = expedition(new[] { "healer" });
+var healer = run.Active[1];
+run.Apply(item("overflow_charm"), healer);
+battle = new Glasswake.PartyBattle(run, new System.Random(6), single, false);
+order(battle, null, 0);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]);
+move(battle);
+var mend = move(battle);
+verify("Sable's innate Mend creates a shield with Overflow Charm even before a lesson is learned",
+    mend.Item3.Contains("uses Mend") && mend.Item4.Recovery == 0 && battle.StateText(run.Ren).Contains("Ward 8"));
+
+run = expedition(new[] { "lancer", "wardlight", "leech_fang", "bloodward" });
+ally = run.Active[1];
+typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(run.Ren, 28);
+typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(ally, 17);
+battle = new Glasswake.PartyBattle(run, new System.Random(6), single, false);
+order(battle, "wardlight", 0);
+battle.Submit(Glasswake.Order.Attack, battle.Enemies[0]);
+var protectedHeal = move(battle);
+verify("Wardlight and Bloodward restore an ally then protect that ally using the caster's lifesteal",
+    protectedHeal.Item4.Healed == ally && protectedHeal.Item4.Recovery > 0 &&
+    run.Ren.Health > 28 && battle.StateText(ally).Contains("Ward"));
+
+run = expedition(new[] { "mirror_mark", "mark_ring", "spark" });
+battle = new Glasswake.PartyBattle(run, new System.Random(6), single, false);
+order(battle, null, 0);
+next(battle);
+order(battle, "mirror_mark", 0);
+move(battle);
+next(battle);
+order(battle, "spark", 0);
+var exposed = move(battle);
+verify("Mirror Mark lets Mirror Ring and Exposed amplify a different finishing skill",
+    exposed.Item3.Contains("Hearth Spark") && exposed.Item4.Damage >= 20 && battle.StateText(battle.Enemies[0]).Contains("Burn"));
+
+return new { GearCombos = passed.Count, Passed = passed.ToArray() };
