@@ -57,6 +57,7 @@ namespace Glasswake
         private int dustIndex;
         private readonly Dictionary<object, Figure> figures = new();
         private readonly List<Button> targets = new();
+        private readonly List<Text> targetHealth = new();
         private readonly List<Text> targetStates = new();
         private readonly List<Image> targetBreakBars = new();
         private readonly List<Text> partyRows = new();
@@ -953,6 +954,7 @@ namespace Glasswake
             figures.Clear();
             targets.Clear();
             targetStates.Clear();
+            targetHealth.Clear();
             targetBreakBars.Clear();
             partyRows.Clear();
             partyStates.Clear();
@@ -1009,7 +1011,12 @@ namespace Glasswake
                 float x = 34 + (grid ? i / 4 * 169 : 0);
                 int y = 528 + i % 4 * (compact ? 40 : 53);
                 var button = ui.Action("", x, y, width, height, () => ChooseTarget(enemy));
-                ui.Label("", 9, 0, width - 18, compact ? 19 : 25, grid ? 12 : 17, Cream, parent: button.transform);
+                int healthWidth = grid ? 47 : 78;
+                int lineHeight = compact ? 19 : 25;
+                int fontSize = grid ? 12 : 17;
+                ui.Label("", 9, 0, width - 23 - healthWidth, lineHeight, fontSize, Cream, parent: button.transform);
+                targetHealth.Add(ui.Label("", width - 9 - healthWidth, 0, healthWidth, lineHeight,
+                    fontSize, Cream, TextAnchor.MiddleRight, parent: button.transform));
                 targetStates.Add(ui.Label("", 9, compact ? 17 : 22, width - 18, 16, grid ? 11 : 14, Muted, parent: button.transform));
                 ui.Box(9, height - 5, width - 18, 3, Ink, button.transform);
                 targetBreakBars.Add(ui.Box(9, height - 5, width - 18, 3, Gold, button.transform));
@@ -1376,12 +1383,13 @@ namespace Glasswake
                 targets[i].interactable = planning && enemy.Health > 0;
                 var label = targets[i].GetComponentInChildren<Text>();
                 bool special = battle.SpecialThisRound(enemy);
-                string name = enemy.Definition.name;
                 bool grid = battle.Enemies.Length > 4;
-                if (grid && name.Length > 15) name = name[..14] + "…";
-                label.text = (enemy == selectedTarget ? "▶ " : "") + (battle.Enemies.Length > 1 ? (i + 1) + " " : "") + name +
-                    (grid ? "  " : "   ") + enemy.Health + " HP" + (special && !battle.Broken(enemy) ? " !" : "");
+                string prefix = (enemy == selectedTarget ? "▶ " : "") + (battle.Enemies.Length > 1 ? (i + 1) + " " : "");
+                FitTargetLabel(label, prefix, enemy.Definition.name);
                 label.color = enemy.Health <= 0 ? Muted : enemy == selectedTarget ? Gold : special ? Rose : Cream;
+                var health = targetHealth[i];
+                health.text = enemy.Health + " HP" + (special && !battle.Broken(enemy) ? " !" : "");
+                health.color = label.color;
                 var marked = battle.MarkedTarget(enemy);
                 string warning = special && !battle.Broken(enemy)
                     ? (grid ? "Special" : enemy.Definition.special) + (marked != null ? " → " + marked.Name : "") : "";
@@ -1407,6 +1415,17 @@ namespace Glasswake
                 partyStates[i].text = ally.Health <= 0 ? "" : threatened ? "!  Targeted by a special" : battle.StateText(ally);
                 partyStates[i].color = threatened ? Rose : Muted;
                 figures[ally].Sprite.color = ally.Health > 0 ? Color.white : Muted * .68f + new Color(0, 0, 0, .32f);
+            }
+        }
+
+        private static void FitTargetLabel(Text label, string prefix, string name)
+        {
+            label.text = prefix + name;
+            float width = label.rectTransform.rect.width;
+            while (label.preferredWidth > width && name.Length > 1)
+            {
+                name = name[..^1];
+                label.text = prefix + name + "…";
             }
         }
 

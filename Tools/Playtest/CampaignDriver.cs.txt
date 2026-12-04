@@ -89,7 +89,7 @@ namespace Glasswake
 
             var directions = new[] { Vector2.up, Vector2.left, Vector2.down, Vector2.right };
             int wave = 0, wildWins = 0, gateWins = 0, orderCount = 0, plannedGuards = 0, plannedSkills = 0;
-            bool lastBattleWasGate = false, fightLogged = false, introCaptured = false;
+            bool lastBattleWasGate = false, fightLogged = false, introCaptured = false, crowdCaptured = false;
             int maxFramesAtScreen = 36000, framesAtScreen = 0;
             var previousScreen = phase;
             while (phase is not (Phase.Defeat or Phase.Victory))
@@ -149,6 +149,13 @@ namespace Glasswake
                                 yield return new WaitForSecondsRealtime(.35f);
                                 yield return new WaitForEndOfFrame();
                                 AcceptanceCapture(output, $"{seed}-opening-battle.png");
+                            }
+                            else if (wave == 2 && !crowdCaptured && battle.Enemies.Length > 4)
+                            {
+                                crowdCaptured = true;
+                                yield return new WaitForSecondsRealtime(.35f);
+                                yield return new WaitForEndOfFrame();
+                                AcceptanceCapture(output, $"{seed}-crowded-battle.png");
                             }
                         }
                         var member = battle.Selecting;
@@ -277,7 +284,9 @@ namespace Glasswake
         {
             var frame = ScreenCapture.CaptureScreenshotAsTexture();
             AcceptanceAssert(frame != null && frame.width > 0, "Rendered frame was unavailable.");
-            File.WriteAllBytes(Path.Combine(output, filename), frame.EncodeToPNG());
+            if (frame.GetPixels32().Any(pixel => pixel.r > 2 || pixel.g > 2 || pixel.b > 2))
+                File.WriteAllBytes(Path.Combine(output, filename), frame.EncodeToPNG());
+            else Debug.Log("Glasswake acceptance | Window frame unavailable | " + filename);
             Destroy(frame);
         }
     }
