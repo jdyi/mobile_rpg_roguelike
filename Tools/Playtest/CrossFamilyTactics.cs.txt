@@ -1,0 +1,215 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string, Glasswake.RewardDefinition> item = id => catalog.rewards.Single(entry => entry.id == id);
+Action<bool, string> check = (ok, reason) => { if (!ok) throw new Exception(reason); };
+var passed = new System.Collections.Generic.List<string>();
+Action<string, bool> verify = (name, passedCase) => { check(passedCase, name); passed.Add(name); };
+Func<string, int, int, Glasswake.FoeDefinition> foe = (name, speed, meter) => new Glasswake.FoeDefinition
+{
+    name = name, attack = "Jab", health = 200, speed = speed, power = 3, stability = meter
+};
+Func<Glasswake.PartyBattle, string, int, bool> order = (fight, id, target) =>
+    id == null ? fight.Submit(Glasswake.Order.Guard, null) :
+        fight.Submit(Glasswake.Order.Skill, fight.Enemies[target], item(id).teaches);
+Func<Glasswake.PartyBattle, Tuple<object, object, string, int>> step = fight =>
+{
+    object actor, target;
+    string message;
+    Glasswake.BattleImpact impact;
+    if (!fight.ResolveNext(out actor, out target, out message, out impact)) return null;
+    return Tuple.Create(actor, target, message, impact.Damage);
+};
+Func<Glasswake.PartyBattle, string> drain = fight =>
+{
+    var log = new System.Collections.Generic.List<string>();
+    var action = step(fight);
+    while (action != null)
+    {
+        check(log.Count < 30, "A mixed reaction chain did not terminate");
+        log.Add(action.Item3);
+        action = step(fight);
+    }
+    return string.Join(" ", log);
+};
+Action<Glasswake.PartyBattle> next = fight => { drain(fight); fight.BeginRound(); };
+
+var run = new Glasswake.Expedition(catalog);
+foreach (string id in new[] { "gather_storm", "crosscut_signal", "lancer" }) run.Apply(item(id));
+run.Apply(item("crosscut_signal"), run.Active[1]);
+var battle = new Glasswake.PartyBattle(run, new System.Random(4), new[] { foe("Shell", -25, 90) }, false);
+order(battle, "gather_storm", 0);
+order(battle, "crosscut_signal", 0);
+next(battle);
+order(battle, null, 0);
+order(battle, null, 0);
+var release = step(battle);
+verify("Delayed effects + Party coordination | Crosscut Exposed strengthens the charge before either normal action",
+    release.Item1 == run.Ren && release.Item3.Contains("charged spell") &&
+    release.Item4 == 10 + run.Ren.Power(run.Level, Glasswake.DamageType.Magic) / 2);
+
+run = new Glasswake.Expedition(catalog);
+foreach (string id in new[] { "reserve_force", "last_light", "reserve_buckle" }) run.Apply(item(id));
+battle = new Glasswake.PartyBattle(run, new System.Random(4), new[] { foe("Shell", -25, 90) }, false);
+order(battle, "reserve_force", 0);
+next(battle);
+order(battle, "last_light", 0);
+check(step(battle).Item1 == battle.Enemies[0], "The Last Light fixture did not wait for the foe");
+var closing = step(battle);
+verify("Delayed effects + Initiative | Last Light spends banked power after an enemy acts",
+    closing.Item1 == run.Ren && closing.Item3.Contains("spends 9 banked power") &&
+    closing.Item3.Contains("gains 8 power") && battle.StateText(run.Ren).Contains("Ward 5"));
+
+run = new Glasswake.Expedition(catalog);
+foreach (string id in new[] { "soothe", "echo_cast", "ward_shield", "overflow_charm" }) run.Apply(item(id));
+battle = new Glasswake.PartyBattle(run, new System.Random(4), new[] { foe("Shell", -25, 90) }, false);
+order(battle, null, 0);
+next(battle);
+order(battle, "soothe", 0);
+next(battle);
+order(battle, "echo_cast", 0);
+var echo = step(battle);
+verify("Delayed effects + Survival | An echoed heal becomes Ward at full HP",
+    echo.Item3.Contains("Echo Cast (Soothing Light)") && echo.Item3.Contains("Ward") &&
+    run.Ren.Health == run.Ren.MaxHealth(run.Level));
+
+run = new Glasswake.Expedition(catalog);
+foreach (string id in new[] { "spark", "echo_cast", "cinder_clock" }) run.Apply(item(id));
+battle = new Glasswake.PartyBattle(run, new System.Random(4),
+    new[] { foe("Shell", -10, 90), foe("Moth", -25, 90) }, false);
+order(battle, null, 0);
+next(battle);
+order(battle, "spark", 1);
+next(battle);
+order(battle, "echo_cast", 0);
+var status = step(battle);
+check(status.Item1 == battle.Enemies[1], "Burn did not tick before the echoed action");
+echo = step(battle);
+verify("Delayed effects + Initiative | Echoing Burn arms Cinder Clock on a clean target",
+    echo.Item3.Contains("Echo Cast (Hearth Spark)") && echo.Item3.Contains("will act last") &&
+    battle.StateText(battle.Enemies[0]).Contains("Burn") && battle.UpcomingTurns().Last() == battle.Enemies[0]);
+
+run = new Glasswake.Expedition(catalog);
+foreach (string id in new[] { "lancer", "crosscut_signal", "chain_lightning" }) run.Apply(item(id));
+run.Apply(item("crosscut_signal"), run.Active[1]);
+battle = new Glasswake.PartyBattle(run, new System.Random(4),
+    new[] { foe("Shell", -25, 90), foe("Moth", -25, 90), foe("Sprout", -25, 90) }, false);
+order(battle, "crosscut_signal", 0);
+order(battle, "crosscut_signal", 1);
+next(battle);
+int markedHp = battle.Enemies[1].Health, unmarkedHp = battle.Enemies[2].Health;
+order(battle, "chain_lightning", 0);
+order(battle, "crosscut_signal", 0);
+var arc = step(battle);
+verify("Elements + Party coordination | Chain Lightning uses a teammate's Crosscut Exposure",
+    arc.Item3.Contains("Lightning arcs") && battle.Enemies[1].Health < markedHp && battle.Enemies[2].Health == unmarkedHp);
+
+run = new Glasswake.Expedition(catalog);
+foreach (string id in new[] { "crosscut_signal", "cut_the_signal", "signal_knife" }) run.Apply(item(id));
+var beacon = foe("Beacon", -25, 30);
+beacon.special = "Beacon flare";
+beacon.specialEvery = 1;
+battle = new Glasswake.PartyBattle(run, new System.Random(4), new[] { beacon }, false);
+order(battle, null, 0);
+next(battle);
+int stability = battle.BreakLeft(battle.Enemies[0]);
+order(battle, "crosscut_signal", 0);
+step(battle);
+check(stability - battle.BreakLeft(battle.Enemies[0]) == 2, "Signal Knife applied before Exposed was in play");
+next(battle);
+stability = battle.BreakLeft(battle.Enemies[0]);
+order(battle, "cut_the_signal", 0);
+var cut = step(battle);
+verify("Party coordination + Initiative | Cut the Signal interrupts and drains extra Break from an Exposed target",
+    cut.Item3.Contains("interrupted") && stability - battle.BreakLeft(battle.Enemies[0]) == 4);
+
+run = new Glasswake.Expedition(catalog);
+foreach (string id in new[] { "snare_rune", "snare_knot", "aftershock", "aftershock_badge" }) run.Apply(item(id));
+battle = new Glasswake.PartyBattle(run, new System.Random(4), new[] { foe("Shell", -25, 5) }, false);
+order(battle, "snare_rune", 0);
+var aftermath = drain(battle);
+check(aftermath.Contains("The trap hits") && aftermath.Contains("loses the turn"), "Trap did not open recovery");
+battle.BeginRound();
+order(battle, "aftershock", 0);
+var punish = step(battle);
+verify("Delayed effects + Break | Trap pressure opens the Aftershock recovery window",
+    punish.Item3.Contains("during recovery") && punish.Item4 >= 20);
+
+run = new Glasswake.Expedition(catalog);
+foreach (string id in new[] { "snare_rune", "snare_knot", "focus_rod" }) run.Apply(item(id));
+battle = new Glasswake.PartyBattle(run, new System.Random(4), new[] { foe("Shell", -25, 5) }, false);
+order(battle, "snare_rune", 0);
+step(battle);
+check(battle.Focus(run.Ren) == 1, "The normal Snare Rune hit should spend Focus before the trap hits");
+var trapped = step(battle);
+verify("Delayed effects + Party coordination | A later trap Break refunds Focus through Focus Rod",
+    trapped.Item3.Contains("The trap hits") && battle.Focus(run.Ren) == 2);
+
+run = new Glasswake.Expedition(catalog);
+foreach (string id in new[] { "riptide", "icebreaker", "frost_rod", "break_knot" }) run.Apply(item(id));
+battle = new Glasswake.PartyBattle(run, new System.Random(4), new[] { foe("Shell", -25, 8) }, false);
+order(battle, null, 0);
+next(battle);
+order(battle, "riptide", 0);
+next(battle);
+order(battle, "icebreaker", 0);
+next(battle);
+order(battle, "icebreaker", 0);
+var frozenBreak = step(battle);
+verify("Elements + Break | Icebreaker shatters to earn a Break Knot Focus refund and Ward",
+    frozenBreak.Item3.Contains("ice shatters") && frozenBreak.Item3.Contains("breaks!") &&
+    battle.Focus(run.Ren) == 1 && battle.StateText(run.Ren).Contains("Ward 4"));
+
+run = new Glasswake.Expedition(catalog);
+run.Apply(item("lancer"));
+run.Apply(item("crosscut_signal"));
+run.Apply(item("crosscut_finish"), run.Active[1]);
+run.Apply(item("break_axe"), run.Active[1]);
+battle = new Glasswake.PartyBattle(run, new System.Random(4), new[] { foe("Shell", -25, 10) }, false);
+order(battle, "crosscut_signal", 0);
+order(battle, "crosscut_finish", 0);
+step(battle);
+var cleave = step(battle);
+verify("Party coordination + Break | Faultline Cleaver turns Crosscut into a missed enemy turn",
+    cleave.Item3.Contains("completes Crosscut") && cleave.Item3.Contains("breaks!") && step(battle).Item3.Contains("loses the turn"));
+
+bool decoyProved = false;
+for (int seed = 0; seed < 80 && !decoyProved; seed++)
+{
+    run = new Glasswake.Expedition(catalog);
+    foreach (string id in new[] { "lancer", "reserve_force", "reserve_buckle", "draw_the_sign", "decoy_pin" }) run.Apply(item(id));
+    battle = new Glasswake.PartyBattle(run, new System.Random(seed), new[] { beacon }, false);
+    order(battle, "reserve_force", 0);
+    order(battle, null, 0);
+    next(battle);
+    if (battle.MarkedTarget(battle.Enemies[0]) != run.Active[1]) continue;
+    order(battle, "draw_the_sign", 0);
+    order(battle, null, 0);
+    Tuple<object, object, string, int> action;
+    do { action = step(battle); } while (action != null && action.Item1 != run.Ren);
+    verify("Delayed effects + Party coordination | Reserve Buckle and Decoy Pin shield a redirect",
+        action != null && action.Item3.Contains("spends 9 banked power") && action.Item3.Contains("redirects") &&
+        battle.StateText(run.Ren).Contains("Ward 10") && battle.MarkedTarget(battle.Enemies[0]) == run.Ren);
+    decoyProved = true;
+}
+check(decoyProved, "The Reserve and Decoy fixture never rolled an ally as the special target");
+
+run = new Glasswake.Expedition(catalog);
+run.Apply(item("lancer"));
+run.Apply(item("low_cut"), run.Active[1]);
+run.Apply(item("last_light"));
+run.Apply(item("aftershock_badge"));
+battle = new Glasswake.PartyBattle(run, new System.Random(4), new[] { foe("Swift Shell", 30, 4) }, false);
+order(battle, null, 0);
+order(battle, "low_cut", 0);
+step(battle);
+check(step(battle).Item1 == battle.Enemies[0], "The fixture needs Low Cut to Break the enemy after it already acted");
+check(step(battle).Item3.Contains("breaks!"), "Low Cut did not set up next round's Break");
+next(battle);
+order(battle, "last_light", 0);
+order(battle, null, 0);
+step(battle);
+check(step(battle).Item3.Contains("loses the turn"), "The swift enemy unexpectedly kept its action");
+var lastHit = step(battle);
+verify("Initiative + Break | Acting last is how Last Light reaches the recovery window",
+    lastHit.Item3.Contains("gains 8 power") && lastHit.Item4 >= 22);
+
+return new { CrossFamily = passed.Count, Passed = passed.ToArray() };

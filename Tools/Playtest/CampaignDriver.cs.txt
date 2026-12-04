@@ -15,11 +15,15 @@ namespace Glasswake
         private static void LaunchAcceptanceCampaign()
         {
             string seedArgument = null;
+            string planArgument = Environment.GetEnvironmentVariable("GLASSWAKE_ACCEPTANCE_PLAN");
 #if UNITY_ANDROID && !UNITY_EDITOR
             using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
             using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
             using (var intent = activity.Call<AndroidJavaObject>("getIntent"))
+            {
                 seedArgument = intent.Call<string>("getStringExtra", "glasswakeAcceptance");
+                planArgument = intent.Call<string>("getStringExtra", "glasswakePlan");
+            }
 #else
             var arguments = Environment.GetCommandLineArgs();
             int index = Array.IndexOf(arguments, "-glasswake-acceptance");
@@ -28,11 +32,11 @@ namespace Glasswake
             if (int.TryParse(seedArgument, out int seed))
             {
                 var game = FindFirstObjectByType<GlasswakeGame>();
-                if (game != null) game.StartCoroutine(game.AcceptanceDriver(seed));
+                if (game != null) game.StartCoroutine(game.AcceptanceDriver(seed, planArgument));
             }
         }
 
-        private IEnumerator AcceptanceDriver(int seed)
+        private IEnumerator AcceptanceDriver(int seed, string planId)
         {
             yield return null;
             Application.runInBackground = true;
@@ -50,7 +54,7 @@ namespace Glasswake
                 Debug.Log(entry);
             }
 
-            var campaign = PlayAcceptanceCampaign(seed, output, Record);
+            var campaign = PlayAcceptanceCampaign(seed, output, Record, planId);
             while (true)
             {
                 bool running;
@@ -73,7 +77,7 @@ namespace Glasswake
             Application.Quit(0);
         }
 
-        private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record)
+        private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
             // Keep the test's local checkpoint independent of a player's expedition.
             checkpointKey = $"Glasswake.Acceptance.{seed}";
@@ -84,12 +88,16 @@ namespace Glasswake
             while (phase == Phase.Arrival && Time.unscaledTime - started < 30) yield return null;
             AcceptanceAssert(phase == Phase.Field, "The title button did not open Castle Green.");
             random = new System.Random(seed);
-            run.TrackedBuild = run.Catalog.FindBuild("fire");
+            var plan = FindCampaignPlan(planId);
+            run.TrackedBuild = run.Catalog.FindBuild(plan?.Opening ?? "fire");
             record($"START | {Application.platform} | seed={seed} | {Application.version} | {Screen.width}x{Screen.height}");
+            if (plan != null) record($"BUILD START | {plan.Id} | {run.TrackedBuild.name}");
 
             var directions = new[] { Vector2.up, Vector2.left, Vector2.down, Vector2.right };
             int wave = 0, wildWins = 0, gateWins = 0, orderCount = 0, plannedGuards = 0, plannedSkills = 0;
             bool lastBattleWasGate = false, fightLogged = false, introCaptured = false, crowdCaptured = false;
+            bool earlyTactic = false, pivoted = false, bossPayoff = false;
+            float lastObservedContact = -1;
             int maxFramesAtScreen = 36000, framesAtScreen = 0;
             var previousScreen = phase;
             while (phase is not (Phase.Defeat or Phase.Victory))
@@ -158,10 +166,30 @@ namespace Glasswake
                                 AcceptanceCapture(output, $"{seed}-crowded-battle.png");
                             }
                         }
+                        if (plan != null && impactPresented && lastActor != null && actionStarted != lastObservedContact)
+                        {
+                            lastObservedContact = actionStarted;
+                            if (lastActor is PartyMember || plan.IsOutcome(report))
+                                record($"CONTACT | wave={wave + 1} | gate={boss} | round={battle.Round} | {report}");
+                            if (!earlyTactic && wave == 0 && plan.IsOpening(report))
+                            {
+                                earlyTactic = true;
+                                record($"EARLY BUILD | {run.TrackedBuild.name} | {report}");
+                                yield return new WaitForEndOfFrame();
+                                AcceptanceCapture(output, $"{seed}-early-build.png");
+                            }
+                            if (!bossPayoff && boss && pivoted && plan.IsOutcome(report))
+                            {
+                                bossPayoff = true;
+                                record($"BOSS PAYOFF | {run.TrackedBuild.name} | {report}");
+                                yield return new WaitForEndOfFrame();
+                                AcceptanceCapture(output, $"{seed}-boss-payoff.png");
+                            }
+                        }
                         var member = battle.Selecting;
                         if (member != null)
                         {
-                            var order = AcceptanceOrder(member);
+                            var order = AcceptanceOrder(member, plan, pivoted);
                             Submit(order.Order, order.Target, order.Skill);
                             orderCount++;
                             if (order.Order == Order.Skill) plannedSkills++;
@@ -179,11 +207,20 @@ namespace Glasswake
                             AcceptanceCapture(output, $"{seed}-gate-{wave + 1}-rewards.png");
                         }
                         else wildWins++;
-                        AcceptanceChooseReward(record);
+                        AcceptanceChooseReward(record, plan);
                         fightLogged = false;
                         break;
 
                     case Phase.Camp:
+                        if (plan != null && !pivoted)
+                        {
+                            pivoted = true;
+                            AcceptanceTrackBuild(plan.Pivot);
+                            record($"PIVOT | wave={wave + 1} | track={run.TrackedBuild.name}");
+                            yield return new WaitForEndOfFrame();
+                            AcceptanceCapture(output, $"{seed}-pivot.png");
+                        }
+                        if (plan != null) AcceptanceBuyTrackedLesson(record);
                         AcceptanceShop(record);
                         AcceptanceClick(wave == catalog.waves.Length - 1 ? "Take the road home" : "Enter the next region");
                         break;
@@ -199,14 +236,14 @@ namespace Glasswake
 
             AcceptanceAssert(phase == Phase.Victory && gateWins == 3, $"Run ended at {phase}, wave {wave + 1}, {gateWins} gate wins.");
             AcceptanceAssert(plannedSkills > 0 && plannedGuards > 0, "Campaign did not exercise skills and Guard.");
+            AcceptanceAssert(plan == null || earlyTactic && pivoted && bossPayoff,
+                $"Build goals were incomplete. Early tactic {earlyTactic}, pivot {pivoted}, boss payoff {bossPayoff}.");
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-victory.png");
             record($"VICTORY | waves={gateWins} | battles={run.BattlesWon} | orders={orderCount} | skills={plannedSkills} | guards={plannedGuards}");
             AcceptanceClick("Plan a build");
-            var nextPlan = rulesOverlay.GetComponentsInChildren<Button>().First(button => button.name == "Track build");
-            nextPlan.onClick.Invoke();
+            AcceptanceTrackBuild("leech");
             var tracked = run.TrackedBuild;
-            AcceptanceClick("Close");
             AcceptanceClick("Begin another expedition");
             AcceptanceAssert(phase == Phase.Field && run.Wave == 0 && run.BattlesWon == 0 && run.TrackedBuild == tracked,
                 "Second expedition did not start cleanly with its selected build.");
@@ -216,11 +253,17 @@ namespace Glasswake
             record($"PASS | replay={tracked.name} | first region={run.CurrentWave.region}");
         }
 
-        private (Order Order, EnemySlot Target, SkillDefinition Skill) AcceptanceOrder(PartyMember member)
+        private (Order Order, EnemySlot Target, SkillDefinition Skill) AcceptanceOrder(PartyMember member, CampaignPlan plan, bool pivoted)
         {
-            if (battle.Threatened(member)) return (Order.Guard, null, null);
             var enemies = battle.Enemies.Where(enemy => enemy.Health > 0).OrderByDescending(battle.Broken).ThenBy(enemy => enemy.Health).ToArray();
             var target = enemies[0];
+            bool threatened = battle.Threatened(member);
+            if (plan != null && PickBuildOrder(member, enemies, plan, pivoted, out var planned) &&
+                (!threatened || planned.Skill?.Tactic == TurnTactic.InterruptSpecial &&
+                    battle.MarkedTarget(planned.Target) == member &&
+                    Array.IndexOf(battle.UpcomingTurns().ToArray(), member) < Array.IndexOf(battle.UpcomingTurns().ToArray(), planned.Target)))
+                return planned;
+            if (threatened) return (Order.Guard, null, null);
             var stats = member.Stats(run.Level);
             bool healing = run.Active.Any(ally => ally.Health > 0 && ally.Health * 10 < ally.MaxHealth(run.Level) * 7);
             var skill = member.Skills.Where(option => option.cost <= battle.Focus(member))
@@ -234,9 +277,10 @@ namespace Glasswake
                 ? (Order.Guard, null, null) : (Order.Attack, target, null);
         }
 
-        private void AcceptanceChooseReward(Action<string> record)
+        private void AcceptanceChooseReward(Action<string> record, CampaignPlan plan)
         {
-            var reward = offers.FirstOrDefault(item => item.Recruit && run.Active.Count < Expedition.PartyLimit && run.Find(item) == null)
+            var reward = (plan != null ? SuggestedCampaignReward(offers) : null)
+                ?? offers.FirstOrDefault(item => item.Recruit && run.Active.Count < Expedition.PartyLimit && run.Find(item) == null)
                 ?? offers.FirstOrDefault(item => item.Equipment && item.build == run.TrackedBuild.id && !run.OwnedEquipment.Contains(item))
                 ?? offers.FirstOrDefault(item => item.Lesson && item.id == run.TrackedBuild.lesson)
                 ?? offers.FirstOrDefault(item => item.Recruit && run.Find(item) != null)
@@ -262,7 +306,9 @@ namespace Glasswake
 
         private void AcceptanceAssign(RewardDefinition reward)
         {
-            var recipient = reward.Lesson ? run.Active.First(ally => ally.CanLearn(reward))
+            var recipient = reward.id == "crosscut_finish" && run.Active.Skip(1).Any(ally => ally.CanLearn(reward))
+                ? run.Active.Skip(1).First(ally => ally.CanLearn(reward))
+                : reward.Lesson ? run.Active.First(ally => ally.CanLearn(reward))
                 : reward.build == run.TrackedBuild.id ? run.Ren : run.Active.OrderBy(ally => ally.Gear.ContainsKey(reward.slot)).First();
             AcceptanceClick((reward.Lesson ? "Teach " : "Equip on ") + recipient.Name);
         }

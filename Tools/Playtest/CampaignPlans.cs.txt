@@ -1,0 +1,136 @@
+#if GLASSWAKE_ACCEPTANCE
+using System;
+using System.Linq;
+using UnityEngine.UI;
+
+namespace Glasswake
+{
+    public sealed partial class GlasswakeGame
+    {
+        private sealed class CampaignPlan
+        {
+            public readonly string Id, Opening, Pivot, EarlySkill, EarlyEffect, Payoff, PayoffSkill;
+
+            public CampaignPlan(string id, string opening, string pivot, string earlySkill, string earlyEffect,
+                string payoff, string payoffSkill = "")
+            {
+                (Id, Opening, Pivot, EarlySkill, EarlyEffect, Payoff, PayoffSkill) =
+                    (id, opening, pivot, earlySkill, earlyEffect, payoff, payoffSkill);
+            }
+
+            public bool IsOpening(string log) => log != null && log.Contains(EarlySkill) && log.Contains(EarlyEffect);
+            public bool IsOutcome(string log) => log != null && log.Contains(Payoff) && log.Contains(PayoffSkill);
+        }
+
+        private static readonly CampaignPlan[] CampaignPlans =
+        {
+            new("ember", "fire", "tempo", "Hearth Spark", "Burn applied", "will act last"),
+            new("bulwark", "leech", "guard", "Twin Thrust", "recovers", "counters for"),
+            new("signal", "interrupt", "break", "Cut the Signal", "interrupted", "breaks!", "Low Cut"),
+            new("fault", "break", "crit", "Low Cut", "breaks!", "completes Crosscut"),
+            new("relay", "focus", "regen", "Focus Relay", "gains", "charged spell hits"),
+            new("reserve", "desperate", "poison", "Reserve Force", "banks 9", "Detonates")
+        };
+
+        private static CampaignPlan FindCampaignPlan(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            var plan = Array.Find(CampaignPlans, candidate => candidate.Id == id);
+            AcceptanceAssert(plan != null, "Unknown build campaign " + id);
+            return plan;
+        }
+
+        private void AcceptanceTrackBuild(string id)
+        {
+            var guide = run.Catalog.FindBuild(id);
+            AcceptanceAssert(guide != null, "Missing guide " + id);
+            int page = Array.IndexOf(RunCatalog.BuildFamilies, guide.family);
+            // The authored profiles have one page of four builds per family.
+            ShowBuildGuide(page);
+            var family = run.Catalog.builds.Where(build => build.family == guide.family).ToArray();
+            var controls = rulesOverlay.GetComponentsInChildren<Button>()
+                .Where(button => button.name is "Track build" or "Untrack").ToArray();
+            if (run.TrackedBuild != guide) controls[Array.IndexOf(family, guide)].onClick.Invoke();
+            AcceptanceAssert(run.TrackedBuild == guide, "The planner did not track " + id);
+            AcceptanceClick("Close");
+        }
+
+        private bool LessonOwned(RewardDefinition item) => run.StoredLessons.Contains(item) ||
+            run.Active.Any(member => member.Lessons.Contains(item));
+
+        private RewardDefinition SuggestedCampaignReward(RewardDefinition[] available)
+        {
+            var guide = run.TrackedBuild;
+            var starter = available.FirstOrDefault(item => item.id == guide.lesson && !LessonOwned(item));
+            var recruit = available.FirstOrDefault(item => item.Recruit && run.Active.Count < Expedition.PartyLimit && run.Find(item) == null);
+            var gear = available.FirstOrDefault(item => item.id == guide.starterGear && !run.OwnedEquipment.Contains(item));
+            var follow = available.FirstOrDefault(item => item.id == guide.followUpLesson && !LessonOwned(item));
+            return starter ?? (run.Active.Count < 2 ? recruit : null) ?? gear ?? follow ?? recruit;
+        }
+
+        private void AcceptanceBuyTrackedLesson(Action<string> record)
+        {
+            AcceptanceClick("Skills");
+            var guide = run.TrackedBuild;
+            var lesson = campLessonOffers.FirstOrDefault(item => (item.id == guide.lesson || item.id == guide.followUpLesson) &&
+                !LessonOwned(item) && item.ShopPrice <= run.Gold);
+            if (lesson != null)
+            {
+                ChooseReward(lesson, true);
+                AcceptanceAssign(lesson);
+                record($"CAMP LESSON | {lesson.name}");
+            }
+            AcceptanceClick("Gear");
+            var starter = run.Catalog.rewards.FirstOrDefault(item => item.id == guide.starterGear);
+            if (starter != null && !run.OwnedEquipment.Contains(starter) && !offers.Contains(starter) &&
+                run.Gold >= starter.ShopPrice + RewardDraft.RefreshCost(run.Wave, paidRefreshes))
+                AcceptanceClick("Refresh offers");
+        }
+
+        private bool PickBuildOrder(PartyMember member, EnemySlot[] enemies, CampaignPlan plan, bool pivoted,
+            out (Order Order, EnemySlot Target, SkillDefinition Skill) order)
+        {
+            order = default;
+            var guide = run.TrackedBuild;
+            var lesson = member.Lessons.FirstOrDefault(item => item.id == guide.lesson);
+            var followUp = member.Lessons.FirstOrDefault(item => item.id == guide.followUpLesson);
+            var target = enemies[0];
+            bool BeforePrimary(EnemySlot enemy)
+            {
+                var turns = battle.UpcomingTurns().ToArray();
+                return Array.IndexOf(turns, enemy) > Array.IndexOf(turns, member);
+            }
+            var chosen = lesson?.teaches;
+            if (pivoted && plan.Id == "bulwark" && member.Gear.Values.Any(item => item.id == "counter_seal") &&
+                (battle.Threatened(member) || battle.Round % 2 == 0))
+            {
+                order = (Order.Guard, null, null);
+                return true;
+            }
+            if (followUp?.teaches.Team == TeamTactic.FinishPair)
+            {
+                var marked = enemies.FirstOrDefault(enemy => battle.StateText(enemy).Contains("Crosscut"));
+                if (marked != null) { target = marked; chosen = followUp.teaches; }
+            }
+            if (followUp?.teaches.Element == ElementTactic.DetonatePoison)
+            {
+                var poisoned = enemies.FirstOrDefault(enemy => battle.StateText(enemy).Contains("Poison"));
+                if (poisoned != null) { target = poisoned; chosen = followUp.teaches; }
+            }
+            if (chosen?.Tactic == TurnTactic.InterruptSpecial)
+            {
+                var threat = enemies.FirstOrDefault(enemy => battle.SpecialThisRound(enemy) && BeforePrimary(enemy));
+                if (threat != null) target = threat;
+            }
+            if (chosen?.Tactic == TurnTactic.Delay)
+            {
+                var delayed = enemies.FirstOrDefault(BeforePrimary);
+                if (delayed != null) target = delayed;
+            }
+            if (chosen == null || chosen.cost > battle.Focus(member) || target.Health <= 4) return false;
+            order = (Order.Skill, target, chosen);
+            return true;
+        }
+    }
+}
+#endif
