@@ -89,8 +89,13 @@ namespace Glasswake
             roster = new RosterProgress();
             unlocked.Clear();
             Open(Phase.Arrival);
-            AcceptanceClick("New expedition");
             bool fieldReview = planId == "field-ui";
+            if (fieldReview)
+            {
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, $"{seed}-opening-title.png");
+            }
+            AcceptanceClick("New expedition");
             if (planId == "review" || fieldReview)
             {
                 var previews = GetComponentsInChildren<Button>().Where(button => button.name.StartsWith("Preview ")).ToArray();
@@ -108,6 +113,8 @@ namespace Glasswake
             random = new System.Random(seed);
             if (fieldReview)
             {
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, $"{seed}-opening-castle.png");
                 yield return PlayFieldReview(seed, output, record);
                 yield break;
             }

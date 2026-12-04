@@ -798,7 +798,7 @@ namespace Glasswake
         private void RenderField(bool moving, float dt)
         {
             var view = new Vector2(FieldWidth, FieldHeight) / FieldScale;
-            float gateLookAhead = 62 * Mathf.Clamp01(1 - Vector2.Distance(position, region.Entry) / 125);
+            float gateLookAhead = (run.Wave == 0 ? 89 : 62) * Mathf.Clamp01(1 - Vector2.Distance(position, region.Entry) / 125);
             var target = new Vector2(Mathf.Clamp(position.x - view.x / 2, 0, region.Width - view.x),
                 Mathf.Clamp(position.y - view.y / 2 - gateLookAhead, 0, region.Height - view.y));
             if (!cameraReady) cameraPosition = target;

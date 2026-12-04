@@ -163,6 +163,14 @@ check(!run.NeedsRest && companion.Health == companion.MaxHealth(), "Rest did not
 foreach (var wave in catalog.waves)
 {
     var map = new Glasswake.RegionMap(wave);
+    if (wave == catalog.waves[0])
+    {
+        var approach = map.Entry - UnityEngine.Vector2.up * Glasswake.RegionMap.TileSize;
+        check(map.Move(map.Entry, approach - map.Entry) == approach &&
+            map.Move(approach, -UnityEngine.Vector2.up * Glasswake.RegionMap.TileSize) == approach &&
+            map.TerrainAt(approach) == Glasswake.EncounterTerrain.Courtyard,
+            "The opening courtyard became blocked or the castle gate lost its collision.");
+    }
     check(wave.supplies.Any(site => site.mana > 0) && wave.supplies.All(site => map.CanEncounter(site.Position)),
         "A region is missing Mana supplies or a supply is on blocked terrain");
     var supplies = wave.supplies.Select(site => site.Position).ToArray();

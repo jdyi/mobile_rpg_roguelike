@@ -324,6 +324,105 @@ def stone_gate(p, x, y, w, h, stone):
         p.box(rib,y+16,1,h-17,stone[1])
 
 STONE=(REN_NAVY,"45516d","758098","adb4bf")
+KEEP_STONE=("263248","536378","8b9da7","c1c4af")
+KEEP_STONE_SHADE=("253044","48566d","718697","a4b6b6")
+KEEP_ROOF=("172f44","244e60","387b7e","76af9e")
+KEEP_BRASS=("7d543f","d9a768","ffdc9a")
+
+def keep_lancet(p, x, y, half_width, height, pane="f2b975"):
+    p.shape([(x-half_width,y+height),(x-half_width,y+half_width+2),(x,y),
+             (x+half_width,y+half_width+2),(x+half_width,y+height)],KEEP_STONE[3])
+    p.poly([(x-half_width+2,y+height-2),(x-half_width+2,y+half_width+2),(x,y+4),
+            (x+half_width-2,y+half_width+2),(x+half_width-2,y+height-2)],INK)
+    p.box(x-1,y+half_width+2,2,height-half_width-4,pane)
+    p.box(x-half_width-2,y+height,half_width*2+5,2,KEEP_STONE[1])
+    p.box(x-half_width-1,y+height,half_width*2+3,1,KEEP_STONE[3])
+
+def keep_roof(p, x, top, width, height):
+    half=width//2
+    bottom=top+height
+    p.shape([(x,top),(x+6,top+height//3),(x+half-5,bottom-7),(x+half,bottom),
+             (x-half,bottom),(x-half+5,bottom-7),(x-6,top+height//3)],KEEP_ROOF[1])
+    p.poly([(x,top+3),(x-5,top+height//3+2),(x-half+3,bottom-2),(x-7,bottom-2)],KEEP_ROOF[2])
+    p.poly([(x,top+6),(x+5,top+height//3+4),(x+half-4,bottom-2),(x+7,bottom-2)],KEEP_ROOF[0])
+    for row in range(top+13,bottom-1,6):
+        span=max(3,(half-3)*(row-top)//height)
+        p.line(x-span,row,x-2,row,KEEP_ROOF[1])
+        p.line(x+4,row,x+span,row,KEEP_ROOF[1])
+    p.line(x-1,top+3,x-6,top+height//3+2,KEEP_ROOF[3])
+    p.line(x-6,top+height//3+2,x-half+6,bottom-7,KEEP_ROOF[3])
+    p.box(x-half+1,bottom,width-1,2,KEEP_ROOF[0])
+    p.box(x-half+2,bottom-1,width-3,1,KEEP_ROOF[2])
+    p.box(x-1,top-6,3,8,KEEP_BRASS[1])
+    p.box(x-2,top-4,5,2,KEEP_BRASS[2])
+
+def keep_banner(p, x, y):
+    p.shape([(x-7,y),(x+7,y),(x+6,y+24),(x,y+32),(x-6,y+24)],KEEP_ROOF[1])
+    p.line(x-5,y+2,x-5,y+22,KEEP_ROOF[3])
+    p.line(x+5,y+2,x+5,y+22,KEEP_ROOF[0])
+    p.box(x-9,y-1,19,2,KEEP_BRASS[0])
+    p.box(x-7,y-1,15,1,KEEP_BRASS[1])
+    p.poly([(x,y+7),(x+4,y+13),(x,y+19),(x-4,y+13)],KEEP_BRASS[1])
+    p.line(x,y+9,x,y+15,KEEP_BRASS[2])
+
+def keep_gate(p, x, y, width, height):
+    stone_gate(p,x,y,width,height,KEEP_STONE)
+    center=x+width//2
+    for side in (-1,1):
+        pillar=center+side*(width//2+4)
+        p.box(pillar-2,y+13,5,height-13,KEEP_STONE[1])
+        p.box(pillar-1,y+13,2,height-13,KEEP_STONE[3])
+        p.box(pillar-4,y+22,9,3,KEEP_BRASS[0])
+        p.box(pillar-2,y+17,5,6,KEEP_BRASS[1])
+        p.box(pillar,y+17,2,4,KEEP_BRASS[2])
+    p.poly([(center,y-3),(center+4,y+2),(center,y+7),(center-4,y+2)],KEEP_BRASS[1])
+    p.box(center-1,y,2,3,KEEP_BRASS[2])
+
+def opening_keep():
+    p=Raster(204,183)
+    masonry(p,20,97,164,80,KEEP_STONE_SHADE)
+    for x in range(23,182,15):
+        p.box(x,91,9,10,KEEP_STONE_SHADE[0])
+        p.box(x+1,92,7,6,KEEP_STONE_SHADE[2])
+        p.box(x+1,92,7,1,KEEP_STONE_SHADE[3])
+
+    # The bell tower rises behind the gatehouse and ends in a narrow copper spire.
+    masonry(p,77,45,51,102,KEEP_STONE_SHADE)
+    keep_roof(p,102,9,65,45)
+    p.box(81,56,42,3,KEEP_STONE[3])
+    keep_lancet(p,102,65,10,22,"9ce7db")
+    for center in (54,150):
+        masonry(p,center-15,71,30,83,KEEP_STONE_SHADE)
+        keep_roof(p,center,42,38,38)
+        keep_lancet(p,center,85,5,16)
+
+    # Angle the sides of the bastions into shadow to keep the footprint readable.
+    for center in (30,174):
+        x=center-21
+        p.shape([(x,106),(x+8,97),(x+36,97),(x+42,107),
+                 (x+42,168),(x+36,178),(x+8,178),(x,168)],KEEP_STONE_SHADE[1])
+        masonry(p,x+7,103,29,74,KEEP_STONE)
+        p.line(x+1,113,x+1,167,KEEP_STONE_SHADE[3])
+        p.box(x+4,106,34,3,KEEP_STONE[3])
+        keep_roof(p,center,58,52,43)
+        keep_lancet(p,center,118,6,17)
+        p.box(x+4,165,34,3,KEEP_STONE[1])
+        p.box(x+5,166,32,1,KEEP_STONE[3])
+
+    masonry(p,58,105,89,73,KEEP_STONE)
+    p.shape([(53,117),(53,111),(68,103),(77,101),(92,93),(102,89),
+             (113,93),(128,101),(137,103),(152,111),(152,117)],KEEP_ROOF[1])
+    p.line(54,112,102,90,KEEP_ROOF[3])
+    p.line(102,91,149,112,KEEP_ROOF[2])
+    p.box(61,117,83,2,KEEP_STONE[3])
+    keep_banner(p,65,126)
+    keep_banner(p,139,126)
+    keep_gate(p,81,135,42,42)
+    p.box(12,178,180,3,KEEP_STONE[0])
+    p.box(12,181,180,2,KEEP_STONE[1])
+    p.box(76,178,52,2,KEEP_STONE[3])
+    p.box(72,181,60,2,KEEP_STONE[3])
+    return p
 
 def castle_sprite(region):
     roof=region[2]
@@ -485,7 +584,7 @@ def make_map(index, region, wave=None):
         p.poly([(x,y+h//2),(x+w//5,y+2),(x+3*w//5,y),(x+w,y+h//3),
                 (x+4*w//5,y+h),(x+w//4,y+h)],tone)
     tree,flower,stone,cottage,fountain=field_props(region)
-    castle=castle_sprite(region)
+    castle=opening_keep() if index==0 else castle_sprite(region)
     for y,row in enumerate(terrain):
         for x,kind in enumerate(row):
             px,py=x*TILE,y*TILE
@@ -540,7 +639,34 @@ def make_map(index, region, wave=None):
         stamp_at_feet(p,asset,px,py,mirror)
     p.save(name)
     (OUT/(name+"_terrain.txt")).write_text("\n".join("".join(row) for row in terrain), encoding="ascii")
-    return p
+
+def opening_title():
+    p=Raster(320,180)
+    for top,bottom,tone in ((0,24,"243b58"),(24,44,"335671"),(44,64,"467d8a"),(64,98,"73a69d")):
+        p.box(0,top,320,bottom-top,tone)
+    for x,y,width in ((26,21,26),(105,34,23),(149,17,44),(226,26,40),(287,36,23)):
+        p.poly([(x,y+5),(x+width//4,y+2),(x+width//2,y),(x+width-5,y+3),
+                (x+width,y+6),(x+4,y+7)],"90b4a8")
+        p.line(x+4,y+6,x+width-3,y+6,"6b979b")
+    p.poly([(0,80),(24,61),(39,65),(57,49),(78,63),(97,61),(125,76),(145,60),
+            (162,65),(184,53),(211,69),(235,52),(270,73),(300,60),(319,72),
+            (319,127),(0,127)],"507b81")
+    p.poly([(0,93),(25,76),(56,86),(72,78),(112,90),(160,76),(180,86),
+            (215,72),(252,85),(275,77),(319,94),(319,143),(0,143)],"416c6e")
+    p.box(0,114,320,66,"377759")
+    p.poly([(0,126),(24,121),(60,127),(104,118),(147,125),(170,117),(225,123),
+            (254,118),(319,126),(319,179),(0,179)],"589370")
+    p.poly([(77,145),(98,145),(97,151),(128,179),(48,179),(75,152)],"7e6659")
+    p.poly([(79,145),(95,145),(94,152),(119,179),(54,179),(78,152)],"ab8b70")
+    for row,left,right in ((157,77,99),(166,69,106),(177,62,116)):
+        p.line(left,row,right,row,"d4b68a")
+    tree=field_props(REGIONS[0])[0]
+    for x,y in ((10,121),(27,132),(151,129),(179,120),(186,147),(207,128),(243,149),(286,115),(309,134)):
+        stamp_at_feet(p,tree,x,y,x%2==0)
+    stamp_at_feet(p,scale_sprite(opening_keep(),154,138),87,151)
+    for x,y in ((9,174),(24,155),(146,172),(177,174),(229,172),(290,167)):
+        stamp_at_feet(p,tree,x,y,x%2==0)
+    p.save("arrival")
 
 def house_art():
     room=Raster(240,160)
@@ -597,19 +723,29 @@ def arena(index):
     for x,y in ((21,64),(58,91),(109,74),(244,71),(289,91)):
         p.box(x,y,5,1,grass[0]); p.box(x+1,y-2,1,2,grass[2]); p.box(x+3,y-3,1,3,grass[3])
     if index in (0,3):
-        wall=STONE if index==0 else ("392c44","5d405b","8e6779","c28c91")
+        wall=KEEP_STONE if index==0 else ("392c44","5d405b","8e6779","c28c91")
         masonry(p,0,15,320,31,wall)
         for x in (19,84,223,287):
-            masonry(p,x,8,14,38,wall)
+            masonry(p,x,8,14,38,KEEP_STONE_SHADE if index==0 else wall)
             p.box(x-2,8,18,3,wall[3])
             p.box(x-1,42,16,3,wall[3])
-        for x in (48,102,200,258):
-            p.shape([(x,33),(x,25),(x+4,21),(x+8,25),(x+8,33)],INK)
-            p.box(x+4,25,1,6,water[3])
-        stone_gate(p,136,20,48,24,wall)
-        for x in (121,192):
-            p.box(x,28,3,12,wall[1]); p.box(x-2,27,7,3,"bf714d")
-            p.box(x,24,3,5,"ffb45e"); p.box(x+1,26,1,3,"fff1ac")
+        if index==0:
+            p.box(0,13,320,2,KEEP_STONE[3])
+            for x in (51,106,211,268):
+                keep_lancet(p,x,21,5,13,"9ce7db")
+            for x in (72,244):
+                keep_banner(p,x,15)
+            keep_gate(p,135,18,50,27)
+            p.box(128,45,65,2,KEEP_STONE[1])
+            p.box(126,47,69,1,KEEP_STONE[3])
+        else:
+            for x in (48,102,200,258):
+                p.shape([(x,33),(x,25),(x+4,21),(x+8,25),(x+8,33)],INK)
+                p.box(x+4,25,1,6,water[3])
+            stone_gate(p,136,20,48,24,wall)
+            for x in (121,192):
+                p.box(x,28,3,12,wall[1]); p.box(x-2,27,7,3,"bf714d")
+                p.box(x,24,3,5,"ffb45e"); p.box(x+1,26,1,3,"fff1ac")
     else:
         tree=field_props(REGIONS[index])[0]
         # Layer larger square canopy clusters behind the foreground tree line.
@@ -1536,7 +1672,14 @@ if __name__=="__main__":
     parser.add_argument("--cast-only",action="store_true",help="Regenerate party animation, monsters, equipment, and combat effects.")
     parser.add_argument("--supplies-only",action="store_true",help="Regenerate the two field recovery bottles.")
     parser.add_argument("--interface-only",action="store_true",help="Regenerate the battle and roster interface sprites.")
+    parser.add_argument("--opening-only",action="store_true",help="Regenerate the opening map, courtyard, and title artwork.")
     options=parser.parse_args()
+    if options.opening_only:
+        wave=json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))["waves"][0]
+        make_map(0,REGIONS[0],wave)
+        arena(0)
+        opening_title()
+        raise SystemExit(0)
     draw_battle_interface()
     if options.interface_only:
         raise SystemExit(0)
@@ -1553,12 +1696,8 @@ if __name__=="__main__":
     house_art()
     waves={wave["mapArt"]:wave for wave in json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))["waves"]}
     for i,region in enumerate(REGIONS):
-        world=make_map(i,region,waves.get(region[0]))
+        make_map(i,region,waves.get(region[0]))
         arena(i)
         for terrain in ("meadow","road","grove","riverside"):
             local_arena(i,terrain)
-        if i==0:
-            # The title puts the castle on the left of the menu panel.
-            title=Raster(320,180)
-            title.stamp(world,-650,-72)
-            title.save("arrival")
+    opening_title()

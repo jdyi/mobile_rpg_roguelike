@@ -82,3 +82,7 @@ The follow-up review considered how a returning player recognizes a save, how a 
 The focused review verifies the field bottle assets against their resource types, checks both full-map markers, and exercises pause, gear, and save through the actual menu actions. The campaign review checks the default title-screen action after the second set of results and starts the next expedition with the newly available lead.
 
 The Android touch pass started a fresh expedition, opened the field menu, and saved with 02:54 on the gate timer. After force-stopping and reopening the test app, the title screen showed the same saved party and timer. The replacement prompt kept the save when declined, and Continue expedition returned Ren to the castle entrance with full HP and Mana.
+
+## Opening castle
+
+The new keep uses a five-spire silhouette, dark teal roofs, lit lancet windows, and brass diamond banners. The title gives the keep its own valley composition and the opening camera holds the entire roofline and gate in frame. The courtyard arena repeats the keep's stone and banner details. Run `python Art/DrawGlasswake.py --opening-only` to regenerate these assets. The focused review captures the title and the first field frame. The resource suite also checks that the approach is walkable and the gate is solid.
