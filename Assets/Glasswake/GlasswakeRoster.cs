@@ -126,12 +126,13 @@ namespace Glasswake
                 bool open = LeaderUnlocked(leader);
                 float x = 529 + i % 4 * 180;
                 float y = 111 + i / 4 * 173;
-                var card = ui.Action("", x, y, 167, 157, () => { selectedLeader = leader; Open(Phase.Roster); }, selected == leader);
+                var card = ui.Action("", x, y, 167, 157, () => { selectedLeader = leader; Open(Phase.Roster); });
                 card.name = "Preview " + leader.name.Split(',')[0];
+                if (selected == leader) ui.Frame(0, 0, 167, 157, Gold, Panel, card.transform);
                 var portrait = ui.Picture(leader.art, 27, 7, 113, 101, card.transform);
-                if (!open) portrait.color = new Color(.83f, .85f, .92f, .68f);
+                if (!open && selected != leader) portrait.color = new Color(.90f, .92f, .97f, .88f);
                 ui.Label(leader.name.Split(',')[0], 8, 106, 151, 24, 19, Cream, TextAnchor.MiddleCenter, true, card.transform);
-                ui.Label(open ? "Unlocked" : "Locked", 8, 130, 151, 20, 14, open ? Mint : Muted, TextAnchor.MiddleCenter, parent: card.transform);
+                ui.Label(open ? "Unlocked" : "Locked", 8, 130, 151, 20, 14, open ? Mint : Gold, TextAnchor.MiddleCenter, parent: card.transform);
             }
             ui.Action("Back", 33, 646, 154, 49, () => Open(rosterReturn));
             var next = leaders.Where(leader => !LeaderUnlocked(leader))

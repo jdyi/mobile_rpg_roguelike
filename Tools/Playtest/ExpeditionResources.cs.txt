@@ -41,6 +41,17 @@ check(relay.Active[1].Character == catalog.starter && relay.Active[2].MaxMana ==
 var run = new Glasswake.Expedition(catalog);
 check(run.Leader.Skills.Contains(reward("aether_dart").teaches) && !run.Leader.CanLearn(reward("aether_dart")),
     "Ren cannot spend Mana on the first turn or can learn his opening spell twice");
+foreach (var skill in run.Leader.Skills)
+{
+    var trial = new Glasswake.PartyBattle(run, new System.Random(4), new[] { scout }, false);
+    check(trial.Submit(Glasswake.Order.Skill, trial.Enemies[0], skill), "An opening skill could not be queued");
+    var stats = run.Leader.Stats(run.Level);
+    int stat = skill.Type == Glasswake.DamageType.Magic ? stats.magic : stats.melee;
+    int scaled = Glasswake.DamageRules.Scale(stat, skill.scaling * skill.hits, skill.power, stats.damagePercent);
+    int actual = step(trial).Damage;
+    check(actual == scaled || actual == scaled + (scaled + 1) / 2, $"{skill.name} used the wrong scaling stat");
+    run.Rest();
+}
 run.Apply(reward("mana_lantern"));
 run.Apply(reward("pip"));
 var ren = run.Leader;
