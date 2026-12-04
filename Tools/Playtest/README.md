@@ -10,3 +10,5 @@ Set `GLASSWAKE_AUDIT_OUTPUT` to the absolute player executable or APK path. Run 
 The check uses the campaign's collision, encounter, action resolution, loot, camp, and replay handlers. It fast-forwards unused field time through the same countdown and uses scripted movement and battle orders. Combat animation and boss introductions run in real time. It accepts no rewards or wins outside the game rules. Output is written to the chosen directory or to the `acceptance` folder in Unity's persistent-data directory. The log also streams to the Unity player log. A successful run records all three gate wins, `VICTORY`, and `PASS`, with captures of battle, each gate reward, the ending, and the second expedition.
 
 Run BuildTactics.cs.txt with Unity MCP's execute_code tool in Play Mode to check starter builds across 288 deterministic drafts.
+
+Run `InitiativeTactics.cs.txt` with Unity MCP's execute_code tool to check four turn-order skills, four item interactions, and 384 seeded opening drafts. The checks submit orders through `PartyBattle` and inspect the resulting queue, combat messages, and effects.

@@ -1,0 +1,131 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string, Glasswake.RewardDefinition> reward = id => catalog.rewards.Single(entry => entry.id == id);
+Action<bool, string> check = (ok, message) => { if (!ok) throw new Exception(message); };
+Func<string, int, Glasswake.FoeDefinition> foe = (name, speed) => new Glasswake.FoeDefinition
+{
+    name = name, health = 160, power = 4, speed = speed, stability = 20, attack = "Swipe",
+    specialEvery = 1, special = "Gale", specialStatus = "Burn", statusRounds = 2
+};
+Func<Glasswake.PartyBattle, Tuple<object, object, string, Glasswake.BattleImpact>> advance = battle =>
+{
+    object actor, target;
+    string log;
+    Glasswake.BattleImpact impact;
+    check(battle.ResolveNext(out actor, out target, out log, out impact), "Expected a queued action");
+    return Tuple.Create(actor, target, log, impact);
+};
+Action<Glasswake.PartyBattle> finish = battle =>
+{
+    object actor, target;
+    string log;
+    Glasswake.BattleImpact impact;
+    for (int i = 0; i < 32; i++)
+        if (!battle.ResolveNext(out actor, out target, out log, out impact)) return;
+    throw new Exception("The current round did not terminate");
+};
+Func<Glasswake.Expedition> party = () =>
+{
+    var expedition = new Glasswake.Expedition(catalog);
+    expedition.Apply(reward("lancer"));
+    return expedition;
+};
+var foes = new[] { foe("Gate keeper", 3), foe("Road wisp", -20) };
+
+var delay = party();
+delay.Apply(reward("dusk_step"));
+var fight = new Glasswake.PartyBattle(delay, new System.Random(4), foes, false);
+check(fight.Submit(Glasswake.Order.Skill, fight.Enemies[0], reward("dusk_step").teaches), "Delay was not selectable");
+check(fight.Submit(Glasswake.Order.Attack, fight.Enemies[1]), "Secondary order was not selectable");
+check(advance(fight).Item1 == delay.Ren && fight.UpcomingTurns().Last() == fight.Enemies[0], "Delay did not move the target to last");
+check(fight.UpcomingTurns().Distinct().Count() == 3, "Delay duplicated a turn");
+finish(fight);
+
+var cinder = new Glasswake.Expedition(catalog);
+cinder.Apply(reward("cinder_clock"));
+cinder.Apply(reward("spark"));
+fight = new Glasswake.PartyBattle(cinder, new System.Random(4), foes, false);
+fight.Submit(Glasswake.Order.Skill, fight.Enemies[0], reward("spark").teaches);
+check(advance(fight).Item3.Contains("will act last") && fight.UpcomingTurns().Last() == fight.Enemies[0],
+    "Cinder Clock did not combine with the Burn applied by Hearth Spark");
+finish(fight);
+fight = new Glasswake.PartyBattle(cinder, new System.Random(4), foes, false);
+fight.Submit(Glasswake.Order.Skill, fight.Enemies[0]);
+check(!advance(fight).Item3.Contains("will act last") && fight.UpcomingTurns().First() == fight.Enemies[0],
+    "Cinder Clock delayed a target without Burn");
+finish(fight);
+
+var captain = party();
+captain.Apply(reward("call_the_play"));
+captain.Apply(reward("handoff_standard"));
+var handoffFoes = new[] { foe("Close rival", 7), foe("Second rival", -20) };
+handoffFoes[1].stability = 2;
+var overtaken = false;
+for (int seed = 0; seed < 100 && !overtaken; seed++)
+{
+    fight = new Glasswake.PartyBattle(captain, new System.Random(seed), handoffFoes, false);
+    var before = fight.UpcomingTurns().ToArray();
+    if (before[0] != captain.Ren || before[1] != fight.Enemies[0]) continue;
+    fight.Submit(Glasswake.Order.Skill, fight.Enemies[1], reward("call_the_play").teaches);
+    fight.Submit(Glasswake.Order.Attack, fight.Enemies[0]);
+    check(advance(fight).Item1 == captain.Ren && fight.UpcomingTurns().First() == captain.Active[1],
+        "Call the Play did not advance the secondary character ahead of the enemy");
+    check(advance(fight).Item1 == captain.Active[1] && !fight.UpcomingTurns().Contains(captain.Active[1]),
+        "The secondary character received a duplicate turn");
+    finish(fight);
+
+    fight = new Glasswake.PartyBattle(captain, new System.Random(seed), handoffFoes, false);
+    fight.Submit(Glasswake.Order.Skill, fight.Enemies[1]);
+    fight.Submit(Glasswake.Order.Attack, fight.Enemies[0]);
+    check(advance(fight).Item3.Contains("breaks!") && fight.UpcomingTurns().First() == captain.Active[1],
+        "Handoff Standard did not turn a Break into an immediate secondary action");
+    finish(fight);
+    overtaken = true;
+}
+check(overtaken, "The seed search did not find a meaningful turn swap");
+
+var closer = new Glasswake.Expedition(catalog);
+closer.Apply(reward("last_light"));
+closer.Apply(reward("gloaming_edge"));
+fight = new Glasswake.PartyBattle(closer, new System.Random(4), foes, false);
+fight.Submit(Glasswake.Order.Skill, fight.Enemies[0], reward("last_light").teaches);
+check(fight.UpcomingTurns().Last() == closer.Ren, "Last Light did not expose Ren to both enemy turns");
+check(advance(fight).Item1 == fight.Enemies[0] && advance(fight).Item1 == fight.Enemies[1], "A foe did not act before Last Light");
+var closingHit = advance(fight);
+check(closingHit.Item1 == closer.Ren, "Ren did not finish the round");
+finish(fight);
+var soloCloser = new Glasswake.Expedition(catalog);
+soloCloser.Apply(reward("last_light"));
+fight = new Glasswake.PartyBattle(soloCloser, new System.Random(4), foes, false);
+fight.Submit(Glasswake.Order.Skill, fight.Enemies[0], reward("last_light").teaches);
+advance(fight);
+advance(fight);
+check(closingHit.Item4.Damage >= advance(fight).Item4.Damage + 3,
+    "Gloaming Edge did not improve the same seeded closing attack");
+finish(fight);
+
+var cutter = new Glasswake.Expedition(catalog);
+cutter.Apply(reward("cut_the_signal"));
+cutter.Apply(reward("silence_pin"));
+fight = new Glasswake.PartyBattle(cutter, new System.Random(4), new[] { foes[0] }, true);
+check(fight.SpecialThisRound(fight.Enemies[0]) && fight.Threatened(cutter.Ren), "The boss special was not telegraphed");
+fight.Submit(Glasswake.Order.Skill, fight.Enemies[0], reward("cut_the_signal").teaches);
+check(advance(fight).Item3.Contains("Gale interrupted") && !fight.SpecialThisRound(fight.Enemies[0]) && !fight.Threatened(cutter.Ren),
+    "The special or its target remained after interruption");
+check(fight.StateText(cutter.Ren).Contains("Ward 5") && advance(fight).Item3.StartsWith("Swipe hits") &&
+    !fight.StateText(cutter.Ren).Contains("Burn"), "Silence Pin or the replacement normal attack did not resolve");
+finish(fight);
+fight.BeginRound();
+check(fight.SpecialThisRound(fight.Enemies[0]), "Interruption canceled a future round's special");
+
+foreach (var id in new[] { "tempo", "handoff", "closer", "interrupt" })
+{
+    var guide = catalog.FindBuild(id);
+    for (int seed = 0; seed < 96; seed++)
+    {
+        var run = new Glasswake.Expedition(catalog) { TrackedBuild = guide };
+        var offers = Glasswake.RewardDraft.Roll(run, new System.Random(seed), 1);
+        check(offers.Count(entry => entry.Recruit) == 2 && offers.Contains(reward(guide.lesson)) &&
+            offers.Contains(reward(guide.starterGear)), "Opening draft missed the starter for " + id);
+    }
+}
+return new { InitiativeTactics = 4, RuntimeCombos = 4, OpeningDrafts = 384, QueueTerminates = true };

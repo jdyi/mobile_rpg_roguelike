@@ -24,6 +24,250 @@
   },
   "rewards": [
     {
+      "id": "dusk_step",
+      "name": "Dusk Step",
+      "category": "Skill",
+      "art": "item_rout",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Hit a foe before it acts to move its turn to the end of this round.",
+      "teaches": {
+        "name": "Dusk Step",
+        "damage": "Melee",
+        "scaling": 95,
+        "power": 0,
+        "cost": 1,
+        "hits": 1,
+        "effect": "pierce",
+        "turnTactic": "Delay"
+      }
+    },
+    {
+      "id": "call_the_play",
+      "name": "Call the Play",
+      "category": "Skill",
+      "art": "item_soothe",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Hit, then move the next queued secondary character to the front.",
+      "teaches": {
+        "name": "Call the Play",
+        "damage": "Melee",
+        "scaling": 90,
+        "power": 0,
+        "cost": 1,
+        "hits": 1,
+        "effect": "pierce",
+        "turnTactic": "AdvanceSecondary"
+      }
+    },
+    {
+      "id": "last_light",
+      "name": "Last Light",
+      "category": "Skill",
+      "art": "item_low_cut",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Act last. Hit harder if all foes have had their turns.",
+      "teaches": {
+        "name": "Last Light",
+        "damage": "Melee",
+        "scaling": 115,
+        "power": 1,
+        "cost": 1,
+        "hits": 1,
+        "effect": "pierce",
+        "turnTactic": "ActLast"
+      }
+    },
+    {
+      "id": "cut_the_signal",
+      "name": "Cut the Signal",
+      "category": "Skill",
+      "art": "item_twin",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "If the target has a special queued, it makes a normal attack instead.",
+      "teaches": {
+        "name": "Cut the Signal",
+        "damage": "Melee",
+        "scaling": 115,
+        "power": 0,
+        "cost": 2,
+        "hits": 1,
+        "effect": "pierce",
+        "turnTactic": "InterruptSpecial"
+      }
+    },
+    {
+      "id": "cinder_clock",
+      "name": "Cinder Clock",
+      "category": "Equipment",
+      "family": "tempo",
+      "slot": "Sigil",
+      "art": "item_tempo_flag",
+      "wornArt": "sigil",
+      "tier": 3,
+      "price": 27,
+      "detail": "Your skills push Burning foes to the end of the round if they have yet to act.",
+      "build": "tempo",
+      "stats": {
+        "speed": 2
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "DelayBurning",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "handoff_standard",
+      "name": "Handoff Standard",
+      "category": "Equipment",
+      "family": "handoff",
+      "slot": "Relic",
+      "art": "item_secondary_flag",
+      "wornArt": "relic",
+      "tier": 2,
+      "price": 18,
+      "detail": "When you Break a foe, the next queued secondary character moves up to act next.",
+      "build": "handoff",
+      "stats": {
+        "health": 3
+      },
+      "effects": [
+        {
+          "trigger": "Break",
+          "kind": "AdvanceOnBreak",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "crew_whistle",
+      "name": "Crew Whistle",
+      "category": "Equipment",
+      "family": "handoff",
+      "slot": "Sigil",
+      "art": "item_focus_coil",
+      "wornArt": "sigil",
+      "tier": 3,
+      "price": 27,
+      "detail": "Your first round starts with 1 extra Focus. Guard also gives secondary allies 1 Focus.",
+      "build": "handoff",
+      "stats": {},
+      "effects": [
+        {
+          "trigger": "BattleStart",
+          "kind": "Focus",
+          "amount": 1
+        },
+        {
+          "trigger": "Guard",
+          "kind": "SecondaryFocus",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "gloaming_edge",
+      "name": "Gloaming Edge",
+      "category": "Equipment",
+      "family": "closer",
+      "slot": "Blade",
+      "art": "item_tempo_blade",
+      "wornArt": "sword",
+      "tier": 2,
+      "price": 18,
+      "detail": "Your skills gain 3 power once all foes have had their turns.",
+      "build": "closer",
+      "stats": {
+        "melee": 2
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "AfterFoes",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "eventide_brooch",
+      "name": "Eventide Brooch",
+      "category": "Equipment",
+      "family": "closer",
+      "slot": "Sigil",
+      "art": "item_luck_charm",
+      "wornArt": "sigil",
+      "tier": 3,
+      "price": 27,
+      "detail": "Guard grants 4 Ward. Your free attacks gain 3 power once all foes have had their turns.",
+      "build": "closer",
+      "stats": {},
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Barrier",
+          "amount": 4
+        },
+        {
+          "trigger": "Attack",
+          "kind": "AfterFoes",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "silence_pin",
+      "name": "Silence Pin",
+      "category": "Equipment",
+      "family": "interrupt",
+      "slot": "Sigil",
+      "art": "item_pierce_pin",
+      "wornArt": "sigil",
+      "tier": 2,
+      "price": 18,
+      "detail": "When your skill interrupts a special, gain 5 Ward against the replacement attack.",
+      "build": "interrupt",
+      "stats": {
+        "speed": 2
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "CancelWard",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "signal_knife",
+      "name": "Signal Knife",
+      "category": "Equipment",
+      "family": "interrupt",
+      "slot": "Blade",
+      "art": "item_pierce_spear",
+      "wornArt": "sword",
+      "tier": 3,
+      "price": 27,
+      "detail": "Your skills take 2 extra Break from Exposed enemies.",
+      "build": "interrupt",
+      "stats": {
+        "speed": 3
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Stagger",
+          "amount": 2,
+          "status": "Exposed"
+        }
+      ]
+    },
+    {
       "id": "lancer",
       "name": "Iona, the Lantern",
       "category": "Recruit",
@@ -2450,6 +2694,30 @@
   ],
   "builds": [
     {
+      "id": "handoff",
+      "name": "Handoff Captain",
+      "plan": "Pull a secondary character ahead of a threat. Set up their best turn with Break or Focus.",
+      "skills": "Call the Play / Guard",
+      "lesson": "call_the_play",
+      "starterGear": "handoff_standard"
+    },
+    {
+      "id": "closer",
+      "name": "Last Light",
+      "plan": "Let enemies act before you. Plan your defenses around the risk and land a stronger closing blow.",
+      "skills": "Last Light / Guard",
+      "lesson": "last_light",
+      "starterGear": "gloaming_edge"
+    },
+    {
+      "id": "interrupt",
+      "name": "Signal Cutter",
+      "plan": "Act before a telegraphed special to turn it into an ordinary attack. Expose the target to help the party Break it.",
+      "skills": "Cut the Signal / Mark",
+      "lesson": "cut_the_signal",
+      "starterGear": "silence_pin"
+    },
+    {
       "id": "leech",
       "name": "Blood Drinker",
       "plan": "Convert damage into recovery. Use a hard-hitting skill while wounded.",
@@ -2545,9 +2813,10 @@
     {
       "id": "tempo",
       "name": "Tempo Duelist",
-      "plan": "Act before enemy specials and convert initiative into early disruption.",
-      "skills": "Rally, Rallying Blow or Pierce",
-      "lesson": "rout"
+      "plan": "Hit before a threat to push it behind the party, then build Haste or delay Burning targets with the Cinder Clock.",
+      "skills": "Dusk Step / Rallying Blow",
+      "lesson": "dusk_step",
+      "starterGear": "tempo_blade"
     },
     {
       "id": "execute",

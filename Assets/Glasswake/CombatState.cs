@@ -9,7 +9,8 @@ namespace Glasswake
     public enum GearEffect
     {
         Status = 1, SelfStatus, Power, Execute, Exploit, Stagger, Focus, Barrier, Heal, Leech, Cleanse, Drain,
-        Mastery, ArmorPierce, FlurryPower, FlurryPressure, Riposte, SecondaryFocus, LastStand, LastWard
+        Mastery, ArmorPierce, FlurryPower, FlurryPressure, Riposte, SecondaryFocus, LastStand, LastWard,
+        DelayBurning, AfterFoes, CancelWard, AdvanceOnBreak
     }
 
     [Serializable]
@@ -31,8 +32,11 @@ namespace Glasswake
                 ((Kind == GearEffect.Mastery || (Kind is GearEffect.Exploit or GearEffect.Stagger) && !string.IsNullOrEmpty(status)) &&
                  (!Enum.TryParse(status, out Status) || !CombatState.IsHarmful(Status))) ||
                 ((Kind is GearEffect.Power or GearEffect.Execute or GearEffect.Exploit or GearEffect.Stagger or GearEffect.Status or GearEffect.Drain
-                    or GearEffect.Leech or GearEffect.Mastery or GearEffect.ArmorPierce or GearEffect.FlurryPower or GearEffect.FlurryPressure or GearEffect.LastStand) &&
-                 Trigger is not (GearTrigger.Attack or GearTrigger.Strike or GearTrigger.Skill)))
+                    or GearEffect.Leech or GearEffect.Mastery or GearEffect.ArmorPierce or GearEffect.FlurryPower or GearEffect.FlurryPressure or GearEffect.LastStand
+                    or GearEffect.DelayBurning or GearEffect.AfterFoes or GearEffect.CancelWard) &&
+                 Trigger is not (GearTrigger.Attack or GearTrigger.Strike or GearTrigger.Skill)) ||
+                Kind == GearEffect.DelayBurning && amount != 1 ||
+                Kind == GearEffect.AdvanceOnBreak && (Trigger != GearTrigger.Break || amount != 1))
                 throw new InvalidOperationException("Invalid gear effect for " + item + ": " + trigger + "/" + kind);
         }
     }

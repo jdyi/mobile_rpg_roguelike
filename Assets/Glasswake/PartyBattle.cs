@@ -59,7 +59,7 @@ namespace Glasswake
         public int FormationIndex { get; }
     }
 
-    public sealed class PartyBattle
+    public sealed partial class PartyBattle
     {
         private sealed class Turn
         {
@@ -73,7 +73,8 @@ namespace Glasswake
 
         private sealed class GearResolution
         {
-            public int Power, Pressure, Leech, Drain, Recovery, Hits, ArmorPierce, Riposte;
+            public int Power, Pressure, Leech, Drain, Recovery, Hits, ArmorPierce, Riposte, CancelWard;
+            public bool DelayBurning;
             public readonly Dictionary<CombatStatus, int> Mastery = new();
             public readonly List<GearEffectDefinition> Inflict = new();
             public readonly List<string> Notes = new();
@@ -123,14 +124,15 @@ namespace Glasswake
         public int Focus(PartyMember member) => focus[member];
         public Order? Planned(PartyMember member) => orders.Find(x => x.Member == member)?.Order;
         public bool Enraged(EnemySlot enemy) => enraged.Contains(enemy);
-        public bool SpecialThisRound(EnemySlot enemy) => enemy.Definition.specialEvery > 0 &&
+        public bool SpecialThisRound(EnemySlot enemy) => !interruptedSpecials.Contains(enemy) && enemy.Definition.specialEvery > 0 &&
             (Round + enemy.FormationIndex) % (Enraged(enemy) ? Math.Max(2, enemy.Definition.specialEvery - 1) : enemy.Definition.specialEvery) == 0;
         public string StateText(PartyMember member) => states[member].Summary();
         public string StateText(EnemySlot enemy, bool showBreak = true) => enemy.State.Summary(showBreak);
         public bool Broken(EnemySlot enemy) => enemy.State.Broken;
         public int BreakLeft(EnemySlot enemy) => enemy.State.Stability;
         public float StabilityFraction(EnemySlot enemy) => enemy.State.Stability / (float)enemy.State.MaxStability;
-        public PartyMember MarkedTarget(EnemySlot enemy) => markedTargets.TryGetValue(enemy, out var target) && target.Health > 0 ? target : null;
+        public PartyMember MarkedTarget(EnemySlot enemy) => !interruptedSpecials.Contains(enemy) &&
+            markedTargets.TryGetValue(enemy, out var target) && target.Health > 0 ? target : null;
         public bool Threatened(PartyMember member) => Enemies.Any(enemy =>
             enemy.Health > 0 && !Broken(enemy) && MarkedTarget(enemy) == member);
         public IEnumerable<object> UpcomingTurns()
@@ -145,7 +147,11 @@ namespace Glasswake
         private int Initiative(object unit)
         {
             if (unit is PartyMember member)
-                return Speed(member.Speed(run.Level), states[member]) + initiativeRolls[member] + (Planned(member) == Order.Guard ? 50 : 0);
+            {
+                var command = orders.Find(turn => turn.Member == member);
+                if (command?.Skill?.Tactic == TurnTactic.ActLast) return int.MinValue;
+                return Speed(member.Speed(run.Level), states[member]) + initiativeRolls[member] + (command?.Order == Order.Guard ? 50 : 0);
+            }
             var enemy = (EnemySlot)unit;
             return Speed(enemy.Speed, enemy.State) + initiativeRolls[enemy];
         }
@@ -183,6 +189,7 @@ namespace Glasswake
         {
             Round++;
             guarded.Clear();
+            interruptedSpecials.Clear();
             orders.Clear();
             foreach (var member in run.Active.Where(x => x.Health > 0))
             {
@@ -376,6 +383,12 @@ namespace Glasswake
                     case GearEffect.LastWard:
                         if (member.Health * 2 <= member.MaxHealth(run.Level)) state.Barrier = Math.Min(24, state.Barrier + amount);
                         break;
+                    case GearEffect.DelayBurning: result.DelayBurning = true; break;
+                    case GearEffect.AfterFoes:
+                        if (FoesHaveActed) result.Power += amount;
+                        break;
+                    case GearEffect.CancelWard: result.CancelWard += amount; break;
+                    case GearEffect.AdvanceOnBreak: AdvanceSecondary(member, result); break;
                 }
             }
         }
@@ -441,6 +454,11 @@ namespace Glasswake
             var gear = new GearResolution { Hits = hits };
             ApplyGear(member, GearTrigger.Strike, gear, enemy);
             ApplyGear(member, skill != null ? GearTrigger.Skill : GearTrigger.Attack, gear, enemy);
+            if (skill?.Tactic == TurnTactic.ActLast && FoesHaveActed)
+            {
+                gear.Power += 8;
+                gear.Notes.Add("The final strike gains 8 power.");
+            }
             int rawDamage = DamageRules.Scale(power, (skill?.scaling ?? 60) * hits,
                 bonus + (skill?.power ?? 0) + gear.Power, stats.damagePercent);
             int damage = MitigateStrike(enemy, rawDamage, type, skill?.pierce == true, gear.ArmorPierce);
@@ -463,6 +481,7 @@ namespace Glasswake
             foreach (var status in gear.Inflict)
                 if (enemy.Health > 0 && enemy.State.Apply(status.Status, status.amount + gear.Mastery.GetValueOrDefault(status.Status), status.rounds, Round))
                     gear.Notes.Add(status.Status + " applied.");
+            ResolveTurnTactic(member, skill, enemy, gear);
             if (enemy.Health > 0 && enemy.State.Stagger((skill?.BreakDamage ?? 1) + gear.Pressure))
             {
                 gear.Notes.Add(foe.name + " breaks!");

@@ -4,6 +4,7 @@ using UnityEngine;
 namespace Glasswake
 {
     public enum DamageType { Melee, Magic }
+    public enum TurnTactic { None, Delay, AdvanceSecondary, ActLast, InterruptSpecial }
 
     [Serializable]
     public struct BuildStats
@@ -42,10 +43,11 @@ namespace Glasswake
     [Serializable]
     public sealed class SkillDefinition
     {
-        public string name, damage, effect, status;
+        public string name, damage, effect, status, turnTactic;
         public int cost, scaling, power, pressure, hits = 1, healing, strength, rounds, splash, extraTargets;
         public bool pierce, guard, spreadStatus;
         public DamageType Type => damage == "Magic" ? DamageType.Magic : DamageType.Melee;
+        [NonSerialized] public TurnTactic Tactic;
         public int BreakDamage => hits + 1 + pressure;
         public string ScalingText => Type + " " + scaling + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " Focus" +
             (extraTargets > 0 ? "  /  Splash +" + extraTargets : "");
@@ -56,6 +58,8 @@ namespace Glasswake
                 scaling <= 0 || hits <= 0 || hits > 3 || string.IsNullOrWhiteSpace(effect) ||
                 extraTargets < 0 || extraTargets >= Expedition.FormationLimit || splash < 0 || splash > 100 ||
                 (splash > 0) != (extraTargets > 0) || spreadStatus && (splash == 0 || string.IsNullOrEmpty(status)) ||
+                (!string.IsNullOrEmpty(turnTactic) && (!Enum.TryParse(turnTactic, out Tactic) ||
+                    !Enum.IsDefined(typeof(TurnTactic), Tactic) || Tactic == TurnTactic.None)) ||
                 (!string.IsNullOrEmpty(status) && (!Enum.TryParse(status, out CombatStatus parsed) ||
                     !Enum.IsDefined(typeof(CombatStatus), parsed) || rounds <= 0 || strength <= 0)))
                 throw new InvalidOperationException("Invalid skill for " + id);
