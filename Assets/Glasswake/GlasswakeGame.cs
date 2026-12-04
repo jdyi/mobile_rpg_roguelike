@@ -1457,7 +1457,7 @@ namespace Glasswake
                 ((Image)targets[i].targetGraphic).color = enemy.Health <= 0 ? Ink : enemy == selectedTarget ? BattleSelection : special ? BattleThreat : BattleRow;
                 targetAccents[i].color = enemy.Health <= 0 ? BattleEdge : enemy == selectedTarget ? Gold : special ? Rose : BattleEdge;
                 var health = targetHealth[i];
-                health.text = enemy.Health + " HP" + (special && !battle.Broken(enemy) ? " !" : "");
+                health.text = enemy.Health + " HP" + (!grid && special && !battle.Broken(enemy) ? " !" : "");
                 health.color = label.color;
                 var marked = battle.MarkedTarget(enemy);
                 string warning = special && !battle.Broken(enemy)

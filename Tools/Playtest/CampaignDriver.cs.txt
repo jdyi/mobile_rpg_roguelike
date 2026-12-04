@@ -274,6 +274,9 @@ namespace Glasswake
             StartBattle(Enumerable.Range(0, Expedition.FormationLimit).Select(i => foes[i % foes.Length]).ToArray(), false);
             AcceptanceAssert(targets.Count == 8 && battleParty.Count == 4 && turnOrder.Count == 12 &&
                 targets.All(target => target.interactable), "The crowded battle lost a target, party row, or initiative slot.");
+            AcceptanceAssert(targets.Select((target, index) => target.GetComponentInChildren<Text>().text
+                .EndsWith(battle.Enemies[index].Definition.name)).All(fullName => fullName),
+                "The compact target cards cropped an enemy name.");
             targets[7].onClick.Invoke();
             AcceptanceAssert(selectedTarget == battle.Enemies[7], "The last target card could not be selected.");
             yield return new WaitForSecondsRealtime(.35f);

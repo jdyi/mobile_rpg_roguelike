@@ -112,13 +112,17 @@ namespace Glasswake
                 var button = ui.Action("", 33 + (grid ? i / 4 * 168 : 0), 552 + i % 4 * (height + 3), width, height, () => ChooseTarget(enemy));
                 button.name = "Target " + enemy.Definition.name;
                 targetAccents.Add(ui.Box(0, 0, 2, height, BattleEdge, button.transform));
-                int healthWidth = grid ? 42 : 72;
                 int lineHeight = compact ? 17 : 21;
-                int fontSize = grid ? 13 : 16;
-                ui.Label("", 8, 0, width - 21 - healthWidth, lineHeight, fontSize, Cream, bold: true, parent: button.transform);
-                targetHealth.Add(ui.Label("", width - 8 - healthWidth, 0, healthWidth, lineHeight, fontSize,
-                    Cream, TextAnchor.MiddleRight, parent: button.transform));
-                targetStates.Add(ui.Label("", 8, lineHeight, width - 16, compact ? 12 : 15, grid ? 11 : 13, Muted, parent: button.transform));
+                const int healthWidth = 72, compactHealthWidth = 45;
+                ui.Label("", 8, 0, width - (grid ? 16 : 21 + healthWidth), lineHeight, grid ? 13 : 16,
+                    Cream, bold: true, parent: button.transform);
+                targetHealth.Add(grid
+                    ? ui.Label("", width - 8 - compactHealthWidth, lineHeight, compactHealthWidth, 12, 11,
+                        Cream, TextAnchor.MiddleRight, parent: button.transform)
+                    : ui.Label("", width - 8 - healthWidth, 0, healthWidth, lineHeight, 16,
+                        Cream, TextAnchor.MiddleRight, parent: button.transform));
+                targetStates.Add(ui.Label("", 8, lineHeight, width - 16 - (grid ? compactHealthWidth + 4 : 0),
+                    compact ? 12 : 15, grid ? 11 : 13, Muted, parent: button.transform));
                 ui.Box(9, height - 3, width - 18, 3, Ink, button.transform);
                 targetBreakBars.Add(ui.Box(9, height - 3, width - 18, 3, Gold, button.transform));
                 targets.Add(button);
