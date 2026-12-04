@@ -12,3 +12,5 @@ The check uses the campaign's collision, encounter, action resolution, loot, cam
 Run BuildTactics.cs.txt with Unity MCP's execute_code tool in Play Mode to check starter builds across 288 deterministic drafts.
 
 Run `InitiativeTactics.cs.txt` with Unity MCP's execute_code tool to check four turn-order skills, four item interactions, and 384 seeded opening drafts. The checks submit orders through `PartyBattle` and inspect the resulting queue, combat messages, and effects.
+
+Run `ElementTactics.cs.txt` the same way to check four elemental tactics, five interactions, and 384 opening drafts. The cases exercise payoff timing, target selection, status consumption, and the transition from starter lesson to follow-up.

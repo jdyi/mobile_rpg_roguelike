@@ -24,6 +24,87 @@
   },
   "rewards": [
     {
+      "id": "wildfire",
+      "name": "Wildfire",
+      "category": "Skill",
+      "art": "item_spark",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Burn a foe. If it already had Burn, spread half its Burn to two nearby foes.",
+      "teaches": {
+        "name": "Wildfire",
+        "damage": "Magic",
+        "scaling": 110,
+        "cost": 1,
+        "hits": 1,
+        "effect": "omen",
+        "elementTactic": "SpreadBurn",
+        "status": "Burn",
+        "strength": 2,
+        "rounds": 2
+      }
+    },
+    {
+      "id": "icebreaker",
+      "name": "Icebreaker",
+      "category": "Skill",
+      "art": "item_riptide",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Chill foes, freeze Chilled foes, or shatter Frozen foes for extra power and 2 Break.",
+      "teaches": {
+        "name": "Icebreaker",
+        "damage": "Magic",
+        "scaling": 90,
+        "cost": 1,
+        "hits": 1,
+        "effect": "omen",
+        "elementTactic": "Shatter",
+        "status": "Chill",
+        "strength": 3,
+        "rounds": 2
+      }
+    },
+    {
+      "id": "chain_lightning",
+      "name": "Chain Lightning",
+      "category": "Skill",
+      "art": "item_clearmind",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Expose your target. A hit on an Exposed foe arcs to two other Exposed foes.",
+      "teaches": {
+        "name": "Chain Lightning",
+        "damage": "Magic",
+        "scaling": 100,
+        "cost": 1,
+        "hits": 1,
+        "effect": "omen",
+        "elementTactic": "ChainMarked",
+        "status": "Exposed",
+        "strength": 2,
+        "rounds": 2
+      }
+    },
+    {
+      "id": "venom_burst",
+      "name": "Venom Burst",
+      "category": "Skill",
+      "art": "item_briarhand",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Consume Poison on your target to gain 3 power for each point of Poison.",
+      "teaches": {
+        "name": "Venom Burst",
+        "damage": "Magic",
+        "scaling": 95,
+        "cost": 1,
+        "hits": 1,
+        "effect": "omen",
+        "elementTactic": "DetonatePoison"
+      }
+    },
+    {
       "id": "dusk_step",
       "name": "Dusk Step",
       "category": "Skill",
@@ -2728,31 +2809,38 @@
     {
       "id": "fire",
       "name": "Cinder Mage",
-      "plan": "Cast Burn spells, build up their tick damage, then punish burning foes.",
-      "skills": "Hearth Spark or Cinder Fan",
+      "plan": "Build Burn on one target, then spread stronger Burn to nearby foes.",
+      "skills": "Hearth Spark / Wildfire",
       "lesson": "spark",
-      "starterGear": "fire_rod"
+      "starterGear": "fire_rod",
+      "followUpLesson": "wildfire"
     },
     {
       "id": "poison",
       "name": "Spore Alchemist",
-      "plan": "Make Poison your long-fight damage engine. Guard while it ticks.",
-      "skills": "Spore or Briar Grasp",
-      "lesson": "briarhand"
+      "plan": "Grow Poison with Briar Grasp. Choose whether to keep its damage ticking or cash out with Venom Burst.",
+      "skills": "Briar Grasp / Venom Burst",
+      "lesson": "briarhand",
+      "followUpLesson": "venom_burst",
+      "starterGear": "poison_wand"
     },
     {
       "id": "frost",
       "name": "Winter Controller",
-      "plan": "Chill the fastest enemy, then act first and hammer its Break bar.",
-      "skills": "Frostbite or Riptide",
-      "lesson": "riptide"
+      "plan": "Chill to slow a threat. Freeze it with Icebreaker and choose when to shatter the ice for damage and Break.",
+      "skills": "Riptide / Icebreaker",
+      "lesson": "riptide",
+      "followUpLesson": "icebreaker",
+      "starterGear": "frost_rod"
     },
     {
       "id": "mark",
       "name": "Mark and Shatter",
-      "plan": "Expose targets with Magic before a second fighter unloads.",
-      "skills": "Mirror Mark",
-      "lesson": "mirror_mark"
+      "plan": "Expose enemies across the formation, then chain lightning through the marked group.",
+      "skills": "Chain Lightning / Mirror Mark",
+      "lesson": "chain_lightning",
+      "followUpLesson": "mirror_mark",
+      "starterGear": "mark_mirror"
     },
     {
       "id": "break",

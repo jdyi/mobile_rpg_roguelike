@@ -300,7 +300,8 @@ namespace Glasswake
             return false;
         }
 
-        private static int Speed(int speed, CombatState state) => speed + state.Strength(CombatStatus.Haste) - state.Strength(CombatStatus.Chill);
+        private static int Speed(int speed, CombatState state) => speed + state.Strength(CombatStatus.Haste) -
+            Math.Max(state.Strength(CombatStatus.Chill), state.Strength(CombatStatus.Frozen));
 
         private static bool HasRoundTick(CombatState state, bool hurt) => state.Strength(CombatStatus.Poison) > 0 ||
             state.Strength(CombatStatus.Burn) > 0 || hurt && state.Strength(CombatStatus.Regen) > 0;
@@ -454,6 +455,8 @@ namespace Glasswake
             var gear = new GearResolution { Hits = hits };
             ApplyGear(member, GearTrigger.Strike, gear, enemy);
             ApplyGear(member, skill != null ? GearTrigger.Skill : GearTrigger.Attack, gear, enemy);
+            var element = skill?.Element ?? ElementTactic.None;
+            int elementalSetup = PrepareElementStrike(element, enemy, gear);
             if (skill?.Tactic == TurnTactic.ActLast && FoesHaveActed)
             {
                 gear.Power += 8;
@@ -490,6 +493,7 @@ namespace Glasswake
             if (gear.Drain > 0 && enemy.Health > 0)
                 enemy.State.Apply(CombatStatus.Weaken, gear.Drain, 1, Round);
             int splashDamage = skill != null && skill.extraTargets > 0 ? ResolveSplash(skill, enemy, rawDamage, gear) : 0;
+            splashDamage += ResolveElementStrike(element, elementalSetup, enemy, rawDamage, gear);
             int lifeSteal = Mathf.FloorToInt((damage + splashDamage) * Mathf.Clamp(stats.lifeSteal, 0, 45) / 100f);
             gear.Recovery += Recover(member, Math.Min(damage + splashDamage, gear.Leech) + lifeSteal);
             if (gear.Recovery > 0)

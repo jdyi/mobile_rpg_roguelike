@@ -28,7 +28,7 @@ namespace Glasswake
     [Serializable]
     public sealed class BuildGuide
     {
-        public string id, name, plan, skills, lesson, starterGear;
+        public string id, name, plan, skills, lesson, starterGear, followUpLesson;
     }
 
     [Serializable]
@@ -108,6 +108,8 @@ namespace Glasswake
                 string.IsNullOrWhiteSpace(x.plan) || rewards.Count(item => item.Equipment && item.build == x.id) < 2 ||
                 rewards.Where(item => item.Equipment && item.build == x.id).Select(item => item.slot).Distinct().Count() < 2 ||
                 !string.IsNullOrEmpty(x.lesson) && !rewards.Any(item => item.Lesson && item.id == x.lesson) ||
+                !string.IsNullOrEmpty(x.followUpLesson) && (x.followUpLesson == x.lesson ||
+                    !rewards.Any(item => item.Lesson && item.id == x.followUpLesson)) ||
                 !string.IsNullOrEmpty(x.starterGear) && !rewards.Any(item => item.Equipment && item.id == x.starterGear &&
                     item.build == x.id && item.tier <= 2)) ||
                 builds.Select(x => x.id).Distinct().Count() != builds.Length ||
@@ -461,7 +463,7 @@ namespace Glasswake
             var stock = run.Catalog.rewards.Where(x => x.tier <= cap && run.CanAcquire(x) && (lessons ? x.Lesson : x.Equipment) &&
                 (previous == null || !previous.Contains(x))).ToList();
             var offers = new List<RewardDefinition>(4);
-            var tracked = lessons ? stock.Find(x => x.id == run.TrackedBuild?.lesson) : TrackedGear(run, stock, random);
+            var tracked = lessons ? TrackedLesson(run, stock) : TrackedGear(run, stock, random);
             if (tracked != null)
             {
                 offers.Add(tracked);
@@ -488,8 +490,7 @@ namespace Glasswake
                 (!entry.Lesson || run.CanAcquire(entry)) &&
                 (previous == null || !previous.Contains(entry))).ToArray();
             var trackedGear = TrackedGear(run, available, random);
-            var trackedLesson = run.TrackedBuild?.lesson is string lessonId
-                ? Array.Find(available, entry => entry.Lesson && entry.id == lessonId) : null;
+            var trackedLesson = TrackedLesson(run, available);
             int luck = run.Luck;
             for (int i = 0; i < 4; i++)
             {
@@ -558,6 +559,16 @@ namespace Glasswake
                 !run.OwnedEquipment.Contains(x)).ToArray();
             var starter = Array.Find(matches, item => item.id == run.TrackedBuild.starterGear);
             return starter ?? (matches.Length == 0 ? null : matches[random.Next(matches.Length)]);
+        }
+
+        private static RewardDefinition TrackedLesson(Expedition run, IEnumerable<RewardDefinition> candidates)
+        {
+            var guide = run.TrackedBuild;
+            if (guide == null) return null;
+            var relevant = candidates.Where(entry => entry.Lesson && (entry.id == guide.lesson || entry.id == guide.followUpLesson) &&
+                !run.Active.Any(member => member.Lessons.Contains(entry))).ToArray();
+            return Array.Find(relevant, entry => entry.id == guide.lesson) ??
+                Array.Find(relevant, entry => entry.id == guide.followUpLesson);
         }
 
         public static bool IsRecruit(int stage, int slot, double roll)

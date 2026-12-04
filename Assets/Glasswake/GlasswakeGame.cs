@@ -1144,7 +1144,7 @@ namespace Glasswake
             ui.Label("Hits drain the Break meter. At zero, the enemy takes extra damage and misses its next action.",
                 285, 222, 705, 69, 19, Cream, TextAnchor.UpperLeft, parent: parent);
             ui.Label("STATUSES", 285, 301, 650, 22, 16, Gold, bold: true, parent: parent);
-            ui.Label("Burn and Poison deal damage each round. Chill slows turns, Weaken cuts attack, and Exposed adds damage taken from later hits.",
+            ui.Label("Burn and Poison deal damage each round. Chill and Frozen slow turns. Weaken cuts attack. Exposed adds damage from later hits.",
                 285, 326, 705, 61, 19, Cream, TextAnchor.UpperLeft, parent: parent);
             ui.Label("Regen restores HP, Haste improves initiative, Resolve blocks the next ailment, and Ward absorbs damage. Pink text shows an enemy's special and who it will target.",
                 285, 402, 705, 75, 19, Cream, TextAnchor.UpperLeft, parent: parent);

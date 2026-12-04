@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Glasswake
 {
-    public enum CombatStatus { Burn = 1, Poison, Chill, Weaken, Exposed, Regen, Haste, Resolve }
+    public enum CombatStatus { Burn = 1, Poison, Chill, Weaken, Exposed, Regen, Haste, Resolve, Frozen }
     public enum GearTrigger { BattleStart = 1, RoundStart, Attack, Strike, Skill, Guard, Break, Damaged, Critical, Dodge }
     public enum GearEffect
     {
@@ -51,6 +51,13 @@ namespace Glasswake
         public CombatState(int stability = 0) => MaxStability = Stability = stability;
 
         public int Strength(CombatStatus status) => statuses.TryGetValue(status, out var effect) ? effect.Strength : 0;
+
+        public int Consume(CombatStatus status)
+        {
+            int strength = Strength(status);
+            statuses.Remove(status);
+            return strength;
+        }
 
         public bool Apply(CombatStatus status, int strength, int rounds, int round)
         {
@@ -101,6 +108,6 @@ namespace Glasswake
         }
 
         public static bool IsHarmful(CombatStatus status) => status is CombatStatus.Burn or CombatStatus.Poison or
-            CombatStatus.Chill or CombatStatus.Weaken or CombatStatus.Exposed;
+            CombatStatus.Chill or CombatStatus.Weaken or CombatStatus.Exposed or CombatStatus.Frozen;
     }
 }

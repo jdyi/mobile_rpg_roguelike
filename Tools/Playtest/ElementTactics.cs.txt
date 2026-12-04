@@ -1,0 +1,112 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string, Glasswake.RewardDefinition> reward = id => catalog.rewards.Single(entry => entry.id == id);
+Action<bool, string> check = (ok, reason) => { if (!ok) throw new Exception(reason); };
+Func<string, int, Glasswake.FoeDefinition> target = (name, speed) => new Glasswake.FoeDefinition
+{
+    name = name, attack = "Bump", health = 210, speed = speed, power = 2, stability = 120
+};
+var foes = new[] { target("Near shell", 2), target("Far shell", -30), target("Outer shell", -32) };
+Func<Glasswake.PartyBattle, string, int, Tuple<string, Glasswake.BattleImpact>> round = (fight, skill, index) =>
+{
+    bool ordered = skill == null ? fight.Submit(Glasswake.Order.Guard, null) :
+        fight.Submit(Glasswake.Order.Skill, fight.Enemies[index], reward(skill).teaches);
+    check(ordered, "Could not order " + (skill ?? "Guard"));
+    string memberLog = null;
+    Glasswake.BattleImpact memberImpact = default(Glasswake.BattleImpact);
+    for (int i = 0; i < 24; i++)
+    {
+        object actor, victim;
+        string log;
+        Glasswake.BattleImpact impact;
+        if (!fight.ResolveNext(out actor, out victim, out log, out impact))
+        {
+            check(memberLog != null, "Round skipped the player's order");
+            fight.BeginRound();
+            return Tuple.Create(memberLog, memberImpact);
+        }
+        if (actor is Glasswake.PartyMember && (impact.Pose == Glasswake.MotionPose.Skill || impact.Pose == Glasswake.MotionPose.Guard))
+        {
+            memberLog = log;
+            memberImpact = impact;
+        }
+    }
+    throw new Exception("Combat queue did not terminate");
+};
+
+var fire = new Glasswake.Expedition(catalog);
+fire.Apply(reward("fire_rod"));
+fire.Apply(reward("wildfire"));
+fire.Apply(reward("spark"));
+var battle = new Glasswake.PartyBattle(fire, new System.Random(7), foes, false);
+round(battle, "spark", 0);
+check(battle.StateText(battle.Enemies[0]).Contains("Burn") && !battle.StateText(battle.Enemies[1]).Contains("Burn"),
+    "Hearth Spark did not isolate the Burn setup");
+check(round(battle, "wildfire", 0).Item1.Contains("Burn spreads to 2") && battle.Enemies.All(enemy => battle.StateText(enemy).Contains("Burn")),
+    "Wildfire did not spread the existing Burn");
+int previousHp = battle.Enemies[1].Health;
+round(battle, null, 0);
+check(previousHp - battle.Enemies[1].Health == 2, "Spread Burn did not scale from Fire Rod's 5-point Burn");
+battle = new Glasswake.PartyBattle(fire, new System.Random(7), foes, false);
+check(!round(battle, "wildfire", 0).Item1.Contains("Burn spreads") && !battle.StateText(battle.Enemies[1]).Contains("Burn"),
+    "Wildfire propagated its own fresh Burn without a setup");
+
+var frost = new Glasswake.Expedition(catalog);
+frost.Apply(reward("riptide"));
+frost.Apply(reward("frost_rod"));
+frost.Apply(reward("icebreaker"));
+battle = new Glasswake.PartyBattle(frost, new System.Random(7), foes, false);
+round(battle, "riptide", 0);
+check(round(battle, "icebreaker", 0).Item1.Contains("freezes") && battle.StateText(battle.Enemies[0]).Contains("Frozen"),
+    "Icebreaker did not turn a pre-existing Chill into ice");
+round(battle, null, 0);
+int stability = battle.BreakLeft(battle.Enemies[0]);
+var shatter = round(battle, "icebreaker", 0);
+check(shatter.Item1.Contains("ice shatters") && !battle.StateText(battle.Enemies[0]).Contains("Frozen") &&
+    stability - battle.BreakLeft(battle.Enemies[0]) == 4, "Shatter did not spend Frozen and add 2 Break damage");
+
+var lightning = new Glasswake.Expedition(catalog);
+lightning.Apply(reward("chain_lightning"));
+lightning.Apply(reward("mark_mirror"));
+battle = new Glasswake.PartyBattle(lightning, new System.Random(7), foes, false);
+round(battle, null, 0);
+check(!round(battle, "chain_lightning", 0).Item1.Contains("Lightning arcs"), "Lightning chained on a freshly marked target");
+round(battle, "chain_lightning", 1);
+int markedHp = battle.Enemies[1].Health, unmarkedHp = battle.Enemies[2].Health;
+var chain = round(battle, "chain_lightning", 0);
+check(chain.Item1.Contains("Lightning arcs") &&
+    battle.Enemies[1].Health < markedHp && battle.Enemies[2].Health == unmarkedHp,
+    "Lightning should damage marked foes only. " + chain.Item1 + " Marked HP " + markedHp + " -> " + battle.Enemies[1].Health +
+    ", unmarked HP " + unmarkedHp + " -> " + battle.Enemies[2].Health);
+
+var venom = new Glasswake.Expedition(catalog);
+venom.Apply(reward("poison_wand"));
+venom.Apply(reward("briarhand"));
+venom.Apply(reward("venom_burst"));
+battle = new Glasswake.PartyBattle(venom, new System.Random(7), foes, false);
+round(battle, "briarhand", 0);
+check(round(battle, "venom_burst", 0).Item1.Contains("Detonates 7 Poison for 21 power") &&
+    !battle.StateText(battle.Enemies[0]).Contains("Poison"), "Venom Burst did not trade the enhanced Poison for immediate damage");
+
+fire.Apply(reward("cinder_clock"));
+battle = new Glasswake.PartyBattle(fire, new System.Random(7), foes, false);
+round(battle, "spark", 0);
+var delayedSpread = round(battle, "wildfire", 0);
+check(delayedSpread.Item1.Contains("will act last") && delayedSpread.Item1.Contains("Burn spreads"),
+    "A Burn spread and enemy delay did not resolve in the same action");
+
+foreach (var id in new[] { "fire", "frost", "mark", "poison" })
+{
+    var guide = catalog.FindBuild(id);
+    for (int seed = 0; seed < 96; seed++)
+    {
+        var run = new Glasswake.Expedition(catalog) { TrackedBuild = guide };
+        var offers = Glasswake.RewardDraft.Roll(run, new System.Random(seed), 1);
+        check(offers.Count(entry => entry.Recruit) == 2 && offers.Contains(reward(guide.lesson)) &&
+            offers.Contains(reward(guide.starterGear)), "Missing opening reward for " + id);
+        run.Apply(reward(guide.lesson));
+        var next = Glasswake.RewardDraft.Roll(run, new System.Random(seed), 3);
+        if (reward(guide.followUpLesson).tier <= 2)
+            check(next.Contains(reward(guide.followUpLesson)), "Missing the next build lesson for " + id);
+    }
+}
+return new { ElementTactics = 4, RuntimeCombos = 5, OpeningDrafts = 384, LinkedLessonsVerified = true };
