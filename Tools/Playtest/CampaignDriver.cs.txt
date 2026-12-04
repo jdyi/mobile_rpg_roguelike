@@ -90,21 +90,27 @@ namespace Glasswake
             unlocked.Clear();
             Open(Phase.Arrival);
             AcceptanceClick("New expedition");
-            if (planId == "review")
+            bool fieldReview = planId == "field-ui";
+            if (planId == "review" || fieldReview)
             {
-                AcceptanceClick("Preview Mira");
-                AcceptanceAssert(!LeaderUnlocked(selectedLeader), "A fresh profile unlocked Mira.");
+                var previews = GetComponentsInChildren<Button>().Where(button => button.name.StartsWith("Preview ")).ToArray();
+                AcceptanceAssert(previews.Length == 1 && previews[0].name == "Preview Ren" &&
+                    GetComponentsInChildren<Image>().Count(slot => slot.name == "Locked roster slot" && slot.sprite != null) == 10 &&
+                    !GetComponentsInChildren<Text>().Any(label => label.text.Contains("Mira") || label.text.Contains("Lantern Thrust")),
+                    "A fresh roster exposed a locked character or missed a lock icon.");
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, $"{seed}-roster-locked.png");
-                AcceptanceClick("Preview Ren");
-                yield return new WaitForEndOfFrame();
-                AcceptanceCapture(output, $"{seed}-roster-available.png");
             }
             AcceptanceClick("Cross the threshold");
             float started = Time.unscaledTime;
             while (phase == Phase.Roster && Time.unscaledTime - started < 30) yield return null;
             AcceptanceAssert(phase == Phase.Field, "The title button did not open Castle Green.");
             random = new System.Random(seed);
+            if (fieldReview)
+            {
+                yield return PlayFieldReview(seed, output, record);
+                yield break;
+            }
             bool review = planId == "review";
             var plan = review ? null : FindCampaignPlan(planId);
             run.TrackedBuild = run.Catalog.FindBuild(plan?.Opening ?? "fire");
@@ -154,7 +160,11 @@ namespace Glasswake
                 AcceptanceAssert(roster.expeditions == 2 && run.EarnedLeaders.Contains(iona.id) && !run.CanRecruit(iona),
                     "Iona was not awarded at the second results screen or entered the completed run's reward pool.");
                 record("SECOND RESULTS | unlocked=" + string.Join(", ", unlocked.OrderBy(id => id)));
-                AcceptanceClick("Begin another expedition");
+                AcceptanceClick("Main menu");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, $"{seed}-main-menu-finished.png");
+                ui.NavigateMenu(null, Vector2.zero, true, 0, confirmDefault: true);
+                AcceptanceAssert(phase == Phase.Roster, "Main-menu confirm did not start a new expedition after results.");
                 AcceptanceClick("Preview Iona");
                 AcceptanceClick("Cross the threshold");
                 started = Time.unscaledTime;
@@ -164,6 +174,131 @@ namespace Glasswake
                 record("REPLAY LEADER | Iona | Ren recruitable");
             }
             record($"PASS | replay={tracked.name} | first region={run.CurrentWave.region}");
+        }
+
+        private IEnumerator PlayFieldReview(int seed, string output, Action<string> record)
+        {
+            AcceptanceAssert(encounterAt is >= 260 and <= 365 && run.CurrentWave.supplies.Length == 2,
+                "The opening walk distance or recovery density is unchanged.");
+            foreach (var (site, marker) in fieldSupplies)
+            {
+                var bottle = marker.GetComponentInChildren<Image>();
+                AcceptanceAssert(bottle.sprite != null && bottle.name == (site.mana > 0 ? ManaBottle : HealthBottle),
+                    "A bottle on the field uses the wrong resource art.");
+            }
+            yield return AcceptanceCheckPauseAndResume(output, seed, record);
+            AcceptanceClick("Menu");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-field-menu.png");
+            AcceptanceClick("Region map");
+            AcceptanceAssert(rulesOverlay.GetComponentsInChildren<Image>().Any(icon => icon.name == ManaBottle && icon.sprite != null &&
+                    icon.transform.parent.name == "Map Mana bottle") &&
+                rulesOverlay.GetComponentsInChildren<Image>().Any(icon => icon.name == HealthBottle && icon.sprite != null &&
+                    icon.transform.parent.name == "Map HP bottle"), "The full map did not use the same resource symbols as the field.");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-sparse-recovery-map.png");
+            AcceptanceClick("Close map");
+            AcceptanceClick("Resume expedition");
+
+            var directions = new[] { Vector2.down, Vector2.right, Vector2.up, Vector2.left };
+            int steps = 0;
+            while (phase == Phase.Field && steps < 900)
+            {
+                int direction = steps++ / 32 % directions.Length;
+                for (int offset = 0; offset < directions.Length; offset++)
+                {
+                    Vector2 move = directions[(direction + offset) % directions.Length];
+                    var next = region.Move(position, move * 1.6f);
+                    if (next == position || Vector2.Distance(next, region.Entry) > 72 ||
+                        run.CurrentWave.specials.Any(site => Vector2.Distance(next, site.Position) < 15)) continue;
+                    MoveThroughField(1f / 30, move);
+                    break;
+                }
+                yield return null;
+            }
+            AcceptanceAssert(phase == Phase.Battle && !ManualEncounter && distance >= encounterAt,
+                "Field movement failed to trigger the more widely spaced wild fight.");
+            yield return new WaitForSecondsRealtime(.35f);
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-battle.png");
+            AcceptanceClick("Skills");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-battle-skills.png");
+            AcceptanceClick("Close");
+            Submit(Order.Skill, battle.Enemies[0], run.Leader.Character.OpeningLesson.teaches);
+            float timeout = Time.unscaledTime + 12;
+            while (phase == Phase.Battle && battle.Selecting == null && Time.unscaledTime < timeout) yield return null;
+            AcceptanceAssert(phase == Phase.Battle && battle.Selecting != null && run.Leader.Mana < run.Leader.MaxMana,
+                "The retreat check needs a live second round with Mana already spent.");
+            float timer = remaining;
+            int gold = run.Gold, wins = run.BattlesWon;
+            var vitals = FieldVitals(run.Leader);
+            AcceptanceClick("Flee");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-flee.png");
+            AcceptanceClick("Stay and fight");
+            AcceptanceAssert(phase == Phase.Battle && rulesOverlay == null, "Canceling retreat did not return to battle planning.");
+            AcceptanceClick("Flee");
+            AcceptanceClick("Flee battle");
+            AcceptanceAssert(phase == Phase.Field && remaining == timer && run.Gold == gold && run.BattlesWon == wins &&
+                FieldVitals(run.Leader) == vitals && distance == 0 && encounterAt is >= 355 and <= 515 && checkpoint.remaining == timer,
+                "Retreat altered time, granted rewards, healed resources, or failed to reset the next encounter.");
+            record($"WILD RETREAT | {timer:F2}s preserved | {vitals} | battles={wins} | next distance={encounterAt}");
+
+            var special = run.CurrentWave.specials[0];
+            position = special.Position;
+            BeginBattle(new[] { special.foe }, false, special);
+            AcceptanceClick("Flee");
+            AcceptanceClick("Flee battle");
+            var loaded = JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(checkpoint));
+            RestoreExpedition(loaded);
+            MoveThroughField(0, Vector2.zero);
+            AcceptanceAssert(phase == Phase.Field && retreatedFrom == special && !clearedSpecials.Contains(special),
+                "Retreating from an optional encounter immediately restarted it or marked it defeated.");
+            position = region.Entry;
+            MoveThroughField(0, Vector2.zero);
+            position = special.Position;
+            MoveThroughField(0, Vector2.zero);
+            AcceptanceAssert(phase == Phase.Omen && approachingSpecial == special, "The optional monster did not return after leaving its trigger.");
+            record("OPTIONAL RETREAT | re-entry grace survived a checkpoint | leaving the radius restored the encounter");
+
+            StartBattle(new[] { run.CurrentWave.boss }, true);
+            AcceptanceAssert(!fleeButton.interactable && !CanRetreat, "A mandatory gate boss was escapable.");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-gate-battle.png");
+
+            run.Award(new[] { new FoeDefinition { xp = 17 } }, false);
+            foreach (var monster in catalog.rewards.Where(entry => entry.Recruit && string.IsNullOrEmpty(entry.unlock)).Take(3))
+                run.Apply(monster);
+            var foes = run.CurrentWave.encounters;
+            StartBattle(Enumerable.Range(0, Expedition.FormationLimit).Select(i => foes[i % foes.Length]).ToArray(), false);
+            AcceptanceAssert(targets.Count == 8 && battleParty.Count == 4 && turnOrder.Count == 12 &&
+                targets.All(target => target.interactable), "The crowded battle lost a target, party row, or initiative slot.");
+            targets[7].onClick.Invoke();
+            AcceptanceAssert(selectedTarget == battle.Enemies[7], "The last target card could not be selected.");
+            yield return new WaitForSecondsRealtime(.35f);
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-crowded-hud.png");
+
+            StartBattle(new[] { new FoeDefinition { name = "Duskwing", art = "bat", attack = "Dive", health = 1, speed = -10, xp = 15 } }, false);
+            Submit(Order.Skill, battle.Enemies[0], run.Leader.Character.OpeningLesson.teaches);
+            while (battle.Selecting != null) Submit(Order.Guard, null);
+            timeout = Time.unscaledTime + 12;
+            while (phase == Phase.Battle && Time.unscaledTime < timeout) yield return null;
+            AcceptanceAssert(phase == Phase.Draft && run.Leader.Level == 3 && run.Leader.Experience == 1 &&
+                run.Active.Skip(1).All(member => member.Level == 2 && member.Experience == 15),
+                "The victory did not apply XP independently to Ren and his three recruits.");
+            var entrant = catalog.rewards.First(entry => entry.Recruit && run.CanRecruit(entry) && run.Find(entry) == null);
+            offers = new[] { entrant };
+            Open(Phase.Draft);
+            AcceptanceAssert(GetComponentsInChildren<Text>().Any(label => label.text.StartsWith("Lv. 3   /")) &&
+                GetComponentsInChildren<Text>().Any(label => label.text.Contains("Lv. 2 → 3")) &&
+                GetComponentsInChildren<Text>().Any(label => label.text.Contains("Lv. 2   ·   15/19 XP")),
+                "The reward screen missed the recruit's matching level or the individual XP readouts.");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-individual-xp.png");
+            record("INDIVIDUAL XP | Ren Lv. 3 and 1 XP | three allies Lv. 2 and 15 XP each | new reward recruit Lv. 3");
+            record("PASS | hidden roster | sparse supplies | slower encounters | wild and special retreat | mandatory gate | 8 targets and 4 allies | individual XP");
         }
 
         private IEnumerator PlayAcceptanceExpedition(int seed, string output, Action<string> record, CampaignPlan plan, bool review)
@@ -297,7 +432,7 @@ namespace Glasswake
                         if (!chestDraft && lastBattleWasGate)
                         {
                             gateWins++;
-                            record($"GATE WON | wave={wave + 1} | level={run.Level} | gold={run.Gold}");
+                            record($"GATE WON | wave={wave + 1} | level={run.Leader.Level} | gold={run.Gold}");
                             yield return new WaitForSecondsRealtime(.35f);
                             yield return new WaitForEndOfFrame();
                             AcceptanceCapture(output, $"{seed}-gate-{wave + 1}-rewards.png");
@@ -400,10 +535,10 @@ namespace Glasswake
                 return (Order.Guard, null, null);
             if (pursueTactic && run.TrackedBuild.id == "interrupt" && boss && battle.Round <= 4)
                 return (Order.Guard, null, null);
-            var stats = member.Stats(run.Level);
-            bool healing = run.Active.Any(ally => ally.Health > 0 && ally.Health * 10 < ally.MaxHealth(run.Level) * 8);
+            var stats = member.Stats();
+            bool healing = run.Active.Any(ally => ally.Health > 0 && ally.Health * 10 < ally.MaxHealth() * 8);
             var skill = member.Skills.Where(option => battle.CanUse(member, option))
-                .OrderByDescending(option => option.scaling * option.hits * (option.Resource == CombatResource.HP ? member.MaxHealth(run.Level)
+                .OrderByDescending(option => option.scaling * option.hits * (option.Resource == CombatResource.HP ? member.MaxHealth()
                     : option.Type == DamageType.Magic ? stats.magic : stats.melee) / 100
                     + option.power + option.BreakDamage * 3 + (healing ? option.healing * 4 : 0)
                     + (enemies.Length > 1 ? option.splash * Math.Min(option.extraTargets, enemies.Length - 1) / 8 : 0)
@@ -450,7 +585,7 @@ namespace Glasswake
                 return;
             }
             var recipient = reward.id == "cut_the_signal"
-                ? run.Active.Where(ally => ally.CanLearn(reward)).OrderByDescending(ally => ally.Speed(run.Level)).First()
+                ? run.Active.Where(ally => ally.CanLearn(reward)).OrderByDescending(ally => ally.Speed()).First()
                 : reward.id == "silence_pin" && run.Active.Any(ally => ally.Lessons.Any(lesson => lesson.id == "cut_the_signal"))
                 ? run.Active.First(ally => ally.Lessons.Any(lesson => lesson.id == "cut_the_signal"))
                 : reward.id == "soothe" && run.Active.Skip(1).Any(ally => ally.CanLearn(reward) && !ally.Skills.Any(skill => skill.healing > 0))

@@ -79,7 +79,7 @@ foreach (var skill in run.Leader.Skills)
 {
     var trial = new Glasswake.PartyBattle(run, new System.Random(4), new[] { scout }, false);
     check(trial.Submit(Glasswake.Order.Skill, trial.Enemies[0], skill), "An opening skill could not be queued");
-    var stats = run.Leader.Stats(run.Level);
+    var stats = run.Leader.Stats();
     int stat = skill.Type == Glasswake.DamageType.Magic ? stats.magic : stats.melee;
     int scaled = Glasswake.DamageRules.Scale(stat, skill.scaling * skill.hits, skill.power, stats.damagePercent);
     int actual = step(trial).Damage;
@@ -101,17 +101,17 @@ typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(companion, 0);
 run.Award(new[] { scout }, false);
 run.Award(new[] { scout }, true);
 check(ren.Health == 11 && companion.Health == 0 && ren.Mana == ren.MaxMana - 4, "Victory refilled a persistent resource or revived an ally");
-int formerMaximum = ren.MaxHealth(run.Level);
+int formerMaximum = ren.MaxHealth();
 run.Apply(reward("padded_vest"));
-check(ren.MaxHealth(run.Level) > formerMaximum && ren.Health == 11, "Equipping a larger HP pool silently healed the party");
+check(ren.MaxHealth() > formerMaximum && ren.Health == 11, "Equipping a larger HP pool silently healed the party");
 var next = new Glasswake.PartyBattle(run, new System.Random(4), new[] { scout }, false);
 check(next.Focus(ren) == 2 && next.Selecting == ren, "Focus did not reset or the fallen ally can still act");
 var healthBefore = ren.Health;
 run.Apply(reward("blood_nail"));
-int max = ren.MaxHealth(run.Level);
+int max = ren.MaxHealth();
 next.Submit(Glasswake.Order.Skill, next.Enemies[0], reward("blood_nail").teaches);
 var nail = step(next);
-int expected = Glasswake.DamageRules.Scale(max, 37, 0, ren.Stats(run.Level).damagePercent);
+int expected = Glasswake.DamageRules.Scale(max, 37, 0, ren.Stats().damagePercent);
 check(ren.Health == healthBefore - 4 && (nail.Damage == expected || nail.Damage == expected + (expected + 1) / 2),
     "Blood Nail did not spend HP and scale from Max HP");
 typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(ren, 4);
@@ -120,6 +120,33 @@ check(run.UseSupplies(new Glasswake.SupplySite { mana = 2, health = 5 }) && ren.
     "Supply should help survivors without reviving a fallen ally");
 var capture = typeof(Glasswake.Expedition).GetMethod("Capture", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 var restore = typeof(Glasswake.Expedition).GetMethod("Restore", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+var individual = new Glasswake.Expedition(catalog);
+individual.Award(new[] { new Glasswake.FoeDefinition { xp = 17 } }, false);
+individual.Apply(reward("pip"));
+var recruit = individual.Active[1];
+check(individual.Leader.Level == 2 && individual.Leader.Experience == 5 && recruit.Level == 2 && recruit.Experience == 0,
+    "A recruit did not start at the leader's level with an empty XP bar");
+individual.Award(new[] { new Glasswake.FoeDefinition { xp = 15 } }, false);
+check(individual.Leader.Level == 3 && individual.Leader.Experience == 1 && recruit.Level == 2 && recruit.Experience == 15 &&
+    individual.Leader.Attack() == new Glasswake.PartyMember(catalog.starter, 3).Attack() &&
+    recruit.MaxHealth() == new Glasswake.PartyMember(recruit.Character, 2).MaxHealth(),
+    "The same battle XP failed to update each character's level and stats independently");
+var monsterPool = catalog.rewards.Where(item => item.Recruit && string.IsNullOrEmpty(item.unlock) && item.id != "pip").Take(3).ToArray();
+individual.Apply(monsterPool[0]);
+individual.Apply(monsterPool[1]);
+var replacement = individual.ReplaceRecruit(monsterPool[2], individual.Active[3]);
+check(replacement != null && replacement.Level == 3 && replacement.Experience == 0,
+    "A replacement did not enter at the leader's level");
+var individualSave = capture.Invoke(individual, null);
+individualSave = UnityEngine.JsonUtility.FromJson(UnityEngine.JsonUtility.ToJson(individualSave), individualSave.GetType());
+var reloadedParty = (Glasswake.Expedition)restore.Invoke(null, new[] { (object)catalog, individualSave, null });
+check(reloadedParty.Active.Select(member => (member.Level, member.Experience)).SequenceEqual(
+    individual.Active.Select(member => (member.Level, member.Experience))), "Individual levels and XP did not survive a serialized save");
+individualSave.GetType().GetField("hasMemberProgress").SetValue(individualSave, false);
+individualSave.GetType().GetField("level").SetValue(individualSave, 4);
+individualSave.GetType().GetField("experience").SetValue(individualSave, 8);
+var sharedSave = (Glasswake.Expedition)restore.Invoke(null, new[] { (object)catalog, individualSave, null });
+check(sharedSave.Active.All(member => member.Level == 4 && member.Experience == 8), "A pre-update shared level was lost during migration");
 var saved = (Glasswake.Expedition)restore.Invoke(null, new[] { (object)catalog, capture.Invoke(run, null), null });
 check(saved.Leader.Health == ren.Health && saved.Leader.Mana == ren.Mana && saved.Active[1].Health == 0,
     "The checkpoint lost persistent balances or revived an ally");
@@ -132,11 +159,28 @@ var savedLeader = (Glasswake.Expedition)restore.Invoke(null, new[] { (object)cat
 check(savedLeader.Leader.Character.id == "healer" && savedLeader.Active[1].Character == catalog.starter,
     "An alternate leader did not survive checkpoint restore");
 run.Rest();
-check(!run.NeedsRest && companion.Health == companion.MaxHealth(run.Level), "Rest did not revive and refill the party");
+check(!run.NeedsRest && companion.Health == companion.MaxHealth(), "Rest did not revive and refill the party");
 foreach (var wave in catalog.waves)
 {
     var map = new Glasswake.RegionMap(wave);
     check(wave.supplies.Any(site => site.mana > 0) && wave.supplies.All(site => map.CanEncounter(site.Position)),
         "A region is missing Mana supplies or a supply is on blocked terrain");
+    var supplies = wave.supplies.Select(site => site.Position).ToArray();
+    check(supplies.Length == 2 && wave.supplies.Count(site => site.mana > 0) == 1 &&
+        UnityEngine.Vector2.Distance(supplies[0], supplies[1]) > 500 &&
+        supplies.All(site => UnityEngine.Vector2.Distance(site, map.Entry) > 270),
+        "Recovery bottles are clustered or too close to the entry");
+    var terrain = UnityEngine.Resources.Load<UnityEngine.TextAsset>("Glasswake/Pixel/" + wave.mapArt + "_terrain").text
+        .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+    for (int y = 0; y < terrain.Length; y++)
+    for (int x = 0; x < terrain[y].Length; x++)
+    {
+        char tile = terrain[y][x];
+        if (tile is not ('r' or 't' or 'f')) continue;
+        var point = Glasswake.RegionMap.CellCenter(x, y);
+        var stepOnTile = point + UnityEngine.Vector2.right;
+        check(map.CanEncounter(point) == (tile == 'r') && map.Move(point, UnityEngine.Vector2.right) == (tile == 'r' ? stepOnTile : point),
+            "Scenery shares collision with a tree or fountain, or a solid prop is passable");
+    }
 }
 return new { Characters = roster.Length, LockedAtStart = 10, DraftsChecked = 120, ResourcesVerified = true };

@@ -44,7 +44,7 @@ order(battle, null, 0);
 var release = step(battle);
 verify("Delayed effects + Party coordination | Crosscut Exposed strengthens the charge before either normal action",
     release.Item1 == run.Ren && release.Item3.Contains("charged spell") &&
-    release.Item4 == 10 + run.Ren.Power(run.Level, Glasswake.DamageType.Magic) / 2);
+    release.Item4 == 10 + run.Ren.Power(Glasswake.DamageType.Magic) / 2);
 
 run = new Glasswake.Expedition(catalog);
 foreach (string id in new[] { "reserve_force", "last_light", "reserve_buckle" }) run.Apply(item(id));
@@ -69,7 +69,7 @@ order(battle, "echo_cast", 0);
 var echo = step(battle);
 verify("Delayed effects + Survival | An echoed heal becomes Ward at full HP",
     echo.Item3.Contains("Echo Cast (Soothing Light)") && echo.Item3.Contains("Ward") &&
-    run.Ren.Health == run.Ren.MaxHealth(run.Level));
+    run.Ren.Health == run.Ren.MaxHealth());
 
 run = new Glasswake.Expedition(catalog);
 foreach (string id in new[] { "spark", "echo_cast", "cinder_clock" }) run.Apply(item(id));

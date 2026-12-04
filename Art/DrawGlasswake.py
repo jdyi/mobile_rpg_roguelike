@@ -460,7 +460,7 @@ def make_map(index, region, wave=None):
         for x in range(57,72):
             terrain[y][x]="c"
     for x in (59,69):
-        terrain[21][x]="r"
+        terrain[21][x]="f"
 
     # Check bridges and connected traversable area whenever the source layouts change.
     reachable={(64,20)}
@@ -468,12 +468,13 @@ def make_map(index, region, wave=None):
     while queue:
         x,y=queue.popleft()
         for ax,ay in [(x-1,y),(x+1,y),(x,y-1),(x,y+1)]:
-            if 0<=ax<W and 0<=ay<H and terrain[ay][ax] in "gpb" and (ax,ay) not in reachable:
+            if 0<=ax<W and 0<=ay<H and terrain[ay][ax] in "gpbr" and (ax,ay) not in reachable:
                 reachable.add((ax,ay))
                 queue.append((ax,ay))
     assert len(reachable)>7000 and (110,65) in reachable, f"{name} roads are disconnected"
     assert all((x,y+2) in reachable for x,y in houses), f"{name} has an unreachable house"
     assert all(location in reachable for location in specials), f"{name} has an unreachable field encounter"
+    assert not wave or all((site["x"],site["y"]) in reachable for site in wave.get("supplies", [])), f"{name} has an unreachable supply"
 
     p=Raster(W*TILE,H*TILE)
     p.box(0,0,p.w,p.h,grass[2])
@@ -526,7 +527,7 @@ def make_map(index, region, wave=None):
             variant=(x*31+y*19+x*y*13)%23
             if kind=="t":
                 scenery.append((py,px,tree,variant%2==0))
-            elif kind=="r" and not (y==21 and x in (59,69)):
+            elif kind=="r":
                 scenery.append((py,px,stone if variant<4 else flower,variant%2==0))
             elif kind=="g" and variant==8 and math.sin(x*.26-y*.21)>.36:
                 scenery.append((py-2,px,flower,variant%2==0))
@@ -1368,6 +1369,39 @@ def draw_trail_bottles():
             bottle.box(3, 9, 5, 1, light)
         bottle.save(name)
 
+def draw_battle_interface():
+    lock = Raster(18, 19)
+    lock.shape([(4,10),(4,5),(6,2),(11,2),(14,5),(14,10),(11,10),(11,6),(10,5),(7,5),(7,10)], "66738d")
+    lock.poly([(4,10),(6,10),(6,5),(7,4),(11,4),(11,3),(6,3),(5,5)], "a4afbd")
+    lock.shape([(3,9),(15,9),(16,11),(16,16),(14,18),(4,18),(2,16),(2,11)], "a08c74")
+    lock.box(4,10,10,1,"ded0ac")
+    lock.box(4,11,1,5,"c1ac8d")
+    lock.box(8,12,3,2,INK)
+    lock.box(9,14,1,2,INK)
+    lock.save("lock_roster")
+
+    sword = Raster(16, 16)
+    sword.shape([(2,12),(6,8),(5,7),(7,5),(9,7),(13,2),(15,1),(14,5),(10,10),(11,11),(9,13),(7,11),(4,15)], "efc689")
+    sword.line(8,9,13,4,"fff0cc")
+    sword.save("order_attack")
+
+    spark = Raster(16, 16)
+    spark.shape([(7,1),(9,1),(11,5),(15,7),(15,9),(11,11),(9,15),(7,15),(5,11),(1,9),(1,7),(5,5)], "63b9c5")
+    spark.poly([(8,3),(9,7),(13,8),(9,9),(8,13),(7,9),(3,8),(7,7)], "c1f0ec")
+    spark.save("order_skill")
+
+    shield = Raster(16, 16)
+    shield.shape([(3,3),(8,1),(13,3),(14,8),(12,12),(8,15),(4,12),(2,8)], "749e98")
+    shield.poly([(5,4),(8,3),(8,12),(5,10),(4,7)], "b6dfcb")
+    shield.save("order_guard")
+
+    veil = Raster(2, 48)
+    for y in range(veil.h):
+        alpha = round(220 * max(0, (y / (veil.h - 1) - .20) / .80) ** 2)
+        for x in range(veil.w):
+            veil.pixel(x, y, (15, 17, 33, alpha))
+    veil.save("battle_veil")
+
 def draw_item_icon(item):
     p=Raster(24,24)
     shade,base,light=ICON_PALETTES[item["iconStyle"]]
@@ -1501,7 +1535,11 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cast-only",action="store_true",help="Regenerate party animation, monsters, equipment, and combat effects.")
     parser.add_argument("--supplies-only",action="store_true",help="Regenerate the two field recovery bottles.")
+    parser.add_argument("--interface-only",action="store_true",help="Regenerate the battle and roster interface sprites.")
     options=parser.parse_args()
+    draw_battle_interface()
+    if options.interface_only:
+        raise SystemExit(0)
     draw_trail_bottles()
     if options.supplies_only:
         raise SystemExit(0)

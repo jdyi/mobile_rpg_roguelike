@@ -47,8 +47,8 @@ namespace Glasswake
             return Fits(vertical) ? vertical : point;
         }
 
-        public bool CanEncounter(Vector2 point) => Tile(point.x, point.y) is 'g' or 'p' or 'b';
-        public bool IsMeadow(Vector2 point) => Tile(point.x, point.y) == 'g';
+        public bool CanEncounter(Vector2 point) => Walkable(point.x, point.y);
+        public bool IsMeadow(Vector2 point) => Tile(point.x, point.y) is 'g' or 'r';
         public bool IsWater(Vector2 point) => Tile(point.x, point.y) == 'w';
 
         public EncounterTerrain TerrainAt(Vector2 point)
@@ -74,7 +74,7 @@ namespace Glasswake
             Walkable(point.x - Radius, point.y - Radius) && Walkable(point.x + Radius, point.y - Radius) &&
             Walkable(point.x - Radius, point.y + Radius) && Walkable(point.x + Radius, point.y + Radius);
 
-        private bool Walkable(float x, float y) => Tile(x, y) is 'g' or 'p' or 'b';
+        private bool Walkable(float x, float y) => Tile(x, y) is 'g' or 'p' or 'b' or 'r';
 
         private char Tile(float x, float y)
         {

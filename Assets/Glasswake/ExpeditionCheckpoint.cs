@@ -14,8 +14,9 @@ namespace Glasswake
         public Vector2[] trail;
         public float remaining, distance, encounterAt;
         public bool boss, chestDraft, autoBattle, campSkills;
-        public int battleSeed, battleGold, battleLevels, paidRefreshes;
-        public string house, special;
+        public int battleSeed, battleGold, paidRefreshes;
+        public int[] battleStartingLevels;
+        public string house, special, retreatedFrom;
         public string[] openedHouses, clearedSpecials, restedHouses, collectedSupplies, foes, offers, campLessons, campPurchases;
 
         public static string HouseKey(WaveDefinition wave, HouseSite house) => $"{wave.mapArt}/{house.x}/{house.y}";
@@ -28,7 +29,7 @@ namespace Glasswake
     {
         public int wave, gold, experience, level, battlesWon, openingWins;
         public string id, trackedBuild;
-        public bool hasManaBalances;
+        public bool hasManaBalances, hasMemberProgress;
         public MemberData[] members;
         public string[] formation, equipment, storedLessons, encounterBag, recruitUnlocks, earnedLeaders;
     }
@@ -37,7 +38,7 @@ namespace Glasswake
     internal sealed class MemberData
     {
         public string character;
-        public int health, rank, mana;
+        public int health, rank, mana, level, experience;
         public string[] gear, lessons;
     }
 }

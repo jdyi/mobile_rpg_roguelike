@@ -189,6 +189,9 @@ namespace Glasswake
         public readonly SkillDefinition BaseSkill;
         private readonly Expedition expedition;
         public int Rank { get; internal set; } = 1;
+        public int Level { get; private set; }
+        public int Experience { get; internal set; }
+        public int NextLevel => 12 + (Level - 1) * 7;
         public int Health { get; internal set; }
         public int Mana { get; internal set; }
         public int MaxMana => Character.mana;
@@ -199,25 +202,35 @@ namespace Glasswake
             CombatResource.Focus => MaxFocus >= cost,
             _ => true
         };
-        public BuildStats Stats(int level)
+        public BuildStats Stats()
         {
             var stats = Character.Modifiers + new BuildStats
             {
-                health = 36 + (level - 1) * 5, melee = 8 + level + Rank - 1, magic = 6 + level + Rank - 1,
-                armor = (level - 1) / 3, speed = (Character.speed > 0 ? Character.speed : 8) + (level - 1) / 2,
-                accuracy = (Character.accuracy > 0 ? Character.accuracy : 14) + 2 * (level - 1), crit = 5
+                health = 36 + (Level - 1) * 5, melee = 8 + Level + Rank - 1, magic = 6 + Level + Rank - 1,
+                armor = (Level - 1) / 3, speed = (Character.speed > 0 ? Character.speed : 8) + (Level - 1) / 2,
+                accuracy = (Character.accuracy > 0 ? Character.accuracy : 14) + 2 * (Level - 1), crit = 5
             };
             foreach (var item in Gear.Values) stats += item.Modifiers;
             if (expedition == null) return stats;
             stats += expedition.RelicStats;
             return expedition.IsSecondary(this) ? stats + expedition.SecondaryStats : stats;
         }
-        public int MaxHealth(int level) => Mathf.Max(1, Stats(level).health);
-        public int Attack(int level) => Stats(level).melee;
-        public int Power(int level, DamageType type) => type == DamageType.Magic ? Stats(level).magic : Attack(level);
-        public int Defense(int level) => Stats(level).armor;
-        public int Speed(int level) => Stats(level).speed;
-        public int Accuracy(int level) => Stats(level).accuracy;
+        public int MaxHealth() => Mathf.Max(1, Stats().health);
+        public int Attack() => Stats().melee;
+        public int Power(DamageType type) => type == DamageType.Magic ? Stats().magic : Attack();
+        public int Defense() => Stats().armor;
+        public int Speed() => Stats().speed;
+        public int Accuracy() => Stats().accuracy;
+
+        internal void GainExperience(int amount)
+        {
+            Experience += amount;
+            while (Experience >= NextLevel)
+            {
+                Experience -= NextLevel;
+                Level++;
+            }
+        }
         public IEnumerable<SkillDefinition> Skills
         {
             get
@@ -237,6 +250,7 @@ namespace Glasswake
         public PartyMember(RewardDefinition character, int level, Expedition expedition = null)
         {
             Character = character;
+            Level = level;
             this.expedition = expedition;
             BaseSkill = character.signature ?? SkillDefinition.Base(character.skill);
             if (character.signature == null && character.noFocus)
@@ -244,7 +258,7 @@ namespace Glasswake
                 BaseSkill.resource = "Mana";
                 BaseSkill.cost = 2;
             }
-            Health = MaxHealth(level);
+            Health = MaxHealth();
             Mana = MaxMana;
         }
     }
@@ -267,17 +281,15 @@ namespace Glasswake
         public PartyMember Leader => Active[0];
         public PartyMember Ren => Leader;
         public BuildGuide TrackedBuild { get; set; }
-        public int Wave, Gold, Experience;
-        public int Level { get; private set; } = 1;
+        public int Wave, Gold;
         public int BattlesWon { get; private set; }
-        public int NextLevel => 12 + (Level - 1) * 7;
         public WaveDefinition CurrentWave => Catalog.waves[Wave];
         public int OpeningFightsLeft => Wave == 0 ? Math.Max(0, 2 - openingWins) : 0;
         public int Pressure(float remaining) => Mathf.FloorToInt((Catalog.waveSeconds - Mathf.Clamp(remaining, 0, Catalog.waveSeconds)) / 30);
         public int FoeLevel(int pressure)
         {
             int expectedLevel = 4 + Wave * 4 + pressure / 2;
-            int overleveled = Mathf.Max(0, Level - expectedLevel);
+            int overleveled = Mathf.Max(0, Leader.Level - expectedLevel);
             return 1 + Wave + pressure + (overleveled + 1) / 2;
         }
 
@@ -312,7 +324,7 @@ namespace Glasswake
                 return stats;
             }
         }
-        public int Luck => Mathf.RoundToInt((float)Active.Average(member => member.Stats(Level).luck));
+        public int Luck => Mathf.RoundToInt((float)Active.Average(member => member.Stats().luck));
         public BuildStats SecondaryStats
         {
             get
@@ -332,7 +344,7 @@ namespace Glasswake
             leader ??= catalog.starter;
             if (!catalog.Leaders.Contains(leader) || leader != catalog.starter && !this.unlocked.Contains(leader.id))
                 throw new InvalidOperationException("This character is unavailable as a leader.");
-            Active.Add(new PartyMember(leader, Level, this));
+            Active.Add(new PartyMember(leader, 1, this));
             Members.Add(Leader);
         }
 
@@ -341,12 +353,13 @@ namespace Glasswake
 
         internal ExpeditionData Capture() => new()
         {
-            wave = Wave, gold = Gold, experience = Experience, level = Level, battlesWon = BattlesWon,
-            openingWins = openingWins, trackedBuild = TrackedBuild?.id, hasManaBalances = true,
+            wave = Wave, gold = Gold, battlesWon = BattlesWon,
+            openingWins = openingWins, trackedBuild = TrackedBuild?.id, hasManaBalances = true, hasMemberProgress = true,
             id = Id, earnedLeaders = EarnedLeaders, recruitUnlocks = unlocked.ToArray(),
             members = Members.Select(member => new MemberData
             {
                 character = member.Character.id, health = member.Health, rank = member.Rank, mana = member.Mana,
+                level = member.Level, experience = member.Experience,
                 gear = member.Gear.Values.Select(item => item.id).ToArray(),
                 lessons = member.Lessons.Select(item => item.id).ToArray()
             }).ToArray(),
@@ -358,7 +371,7 @@ namespace Glasswake
 
         internal static Expedition Restore(RunCatalog catalog, ExpeditionData data, IReadOnlyCollection<string> unlocked = null)
         {
-            if (data == null || data.wave < 0 || data.wave >= catalog.waves.Length || data.level < 1 ||
+            if (data == null || data.wave < 0 || data.wave >= catalog.waves.Length || !data.hasMemberProgress && data.level < 1 ||
                 data.members == null || data.members.Length is < 1 or > PartyLimit || data.formation == null ||
                 data.formation.Length != data.members.Length || !catalog.Leaders.Any(leader => leader.id == data.formation[0]))
                 throw new InvalidDataException("The expedition checkpoint has an invalid level or party.");
@@ -366,7 +379,7 @@ namespace Glasswake
             var rewards = catalog.AllRewards.ToDictionary(item => item.id);
             var run = new Expedition(catalog, unlocked: string.IsNullOrEmpty(data.id) ? unlocked : data.recruitUnlocks)
             {
-                Wave = data.wave, Gold = data.gold, Experience = data.experience, Level = data.level,
+                Wave = data.wave, Gold = data.gold,
                 BattlesWon = data.battlesWon, openingWins = data.openingWins, encounterWave = data.wave,
                 TrackedBuild = catalog.FindBuild(data.trackedBuild), EarnedLeaders = data.earnedLeaders ?? Array.Empty<string>()
             };
@@ -380,7 +393,10 @@ namespace Glasswake
             var party = new Dictionary<string, PartyMember>();
             foreach (var saved in data.members)
             {
-                var member = new PartyMember(rewards[saved.character], run.Level, run) { Rank = saved.rank, Health = saved.health };
+                int level = data.hasMemberProgress ? saved.level : data.level;
+                if (level < 1) throw new InvalidDataException("A character in the checkpoint has an invalid level.");
+                var member = new PartyMember(rewards[saved.character], level, run) { Rank = saved.rank, Health = saved.health };
+                member.Experience = Math.Clamp(data.hasMemberProgress ? saved.experience : data.experience, 0, member.NextLevel - 1);
                 if (data.hasManaBalances) member.Mana = Math.Clamp(saved.mana, 0, member.MaxMana);
                 foreach (var item in saved.gear.Select(id => rewards[id]).Where(member.CanEquip)) member.Gear.Add(item.slot, item);
                 foreach (var lesson in saved.lessons.Select(id => rewards[id]))
@@ -436,10 +452,10 @@ namespace Glasswake
                     return member.Name + " reached rank " + member.Rank + ".";
                 }
                 if (Active.Count >= PartyLimit) return "Choose a secondary character to replace.";
-                member = new PartyMember(reward, Level, this);
+                member = new PartyMember(reward, Leader.Level, this);
                 Members.Add(member);
                 Active.Add(member);
-                member.Health = member.MaxHealth(Level);
+                member.Health = member.MaxHealth();
                 return member.Name + " joined as a secondary character.";
             }
 
@@ -456,11 +472,11 @@ namespace Glasswake
         public PartyMember ReplaceRecruit(RewardDefinition reward, PartyMember leaving)
         {
             if (!CanRecruit(reward) || Find(reward) != null || !IsSecondary(leaving) || Active.Count != PartyLimit) return null;
-            var incoming = new PartyMember(reward, Level, this);
+            var incoming = new PartyMember(reward, Leader.Level, this);
             int slot = Active.IndexOf(leaving);
             Active[slot] = incoming;
             Members[Members.IndexOf(leaving)] = incoming;
-            incoming.Health = incoming.MaxHealth(Level);
+            incoming.Health = incoming.MaxHealth();
             ClampHealth();
             return incoming;
         }
@@ -491,18 +507,18 @@ namespace Glasswake
 
         private void ClampHealth()
         {
-            foreach (var member in Members) member.Health = Mathf.Min(member.Health, member.MaxHealth(Level));
+            foreach (var member in Members) member.Health = Mathf.Min(member.Health, member.MaxHealth());
         }
 
-        public int Award(IEnumerable<FoeDefinition> foes, bool boss) => Award(foes, boss, out _, out _);
+        public void Award(IEnumerable<FoeDefinition> foes, bool boss) => Award(foes, boss, out _, out _);
 
-        public bool NeedsRest => Active.Any(member => member.Health < member.MaxHealth(Level) || member.Mana < member.MaxMana);
+        public bool NeedsRest => Active.Any(member => member.Health < member.MaxHealth() || member.Mana < member.MaxMana);
 
         public void Rest()
         {
             foreach (var member in Active)
             {
-                member.Health = member.MaxHealth(Level);
+                member.Health = member.MaxHealth();
                 member.Mana = member.MaxMana;
             }
         }
@@ -514,7 +530,7 @@ namespace Glasswake
             healthRestored = manaRestored = 0;
             foreach (var member in Active.Where(member => member.Health > 0))
             {
-                int health = Math.Min(member.MaxHealth(Level) - member.Health, site.health);
+                int health = Math.Min(member.MaxHealth() - member.Health, site.health);
                 int mana = Math.Min(member.MaxMana - member.Mana, site.mana);
                 member.Health += health;
                 member.Mana += mana;
@@ -524,7 +540,7 @@ namespace Glasswake
             return healthRestored > 0 || manaRestored > 0;
         }
 
-        public int Award(IEnumerable<FoeDefinition> foes, bool boss, out int gainedXp, out int gainedGold)
+        public void Award(IEnumerable<FoeDefinition> foes, bool boss, out int gainedXp, out int gainedGold)
         {
             gainedXp = gainedGold = 0;
             int count = 0;
@@ -537,15 +553,8 @@ namespace Glasswake
             if (count > 0) BattlesWon++;
             if (count > 0 && !boss && OpeningFightsLeft > 0) openingWins++;
             if (count > 1 && !boss) gainedXp = gainedXp * (count + 3) / (2 * count + 2);
-            Experience += gainedXp;
             Gold += gainedGold;
-            int previousLevel = Level;
-            while (Experience >= NextLevel)
-            {
-                Experience -= NextLevel;
-                Level++;
-            }
-            return Level - previousLevel;
+            foreach (var member in Active) member.GainExperience(gainedXp);
         }
     }
 

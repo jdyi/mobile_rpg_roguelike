@@ -20,9 +20,9 @@ check(fight.ResolveNext(out actor,out target,out log,out impact) && impact.Recov
 var command = new Glasswake.Expedition(catalog);
 command.Apply(catalog.rewards.First(x=>x.Recruit));
 var secondary = command.Active[1];
-int speed = secondary.Speed(command.Level);
+int speed = secondary.Speed();
 command.Apply(item("secondary_flag")); command.Apply(item("secondary_signet"));
-check(secondary.Speed(command.Level)==speed+2,"Company Standard failed to improve the secondary character");
+check(secondary.Speed()==speed+2,"Company Standard failed to improve the secondary character");
 fight = new Glasswake.PartyBattle(command,new System.Random(10),new[]{foe},false);
 int focus = fight.Focus(secondary);
 fight.Submit(Glasswake.Order.Guard,null); fight.Submit(Glasswake.Order.Attack,fight.Enemies[0]);

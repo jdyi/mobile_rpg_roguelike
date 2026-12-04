@@ -58,7 +58,7 @@ namespace Glasswake
             }
         }
 
-        private void DrawSupplyMapMarkers(Transform parent, float x, float y, float width, float height, float size)
+        private void DrawSupplyMapMarkers(Transform parent, float x, float y, float width, float height, float size, bool showBottles = false)
         {
             mapSupplies.RemoveAll(entry => entry.Marker == null);
             foreach (var site in run.CurrentWave.supplies.Where(site => !collectedSupplies.Contains(site)))
@@ -66,9 +66,22 @@ namespace Glasswake
                 var point = site.Position;
                 float left = x + width * point.x / region.Width - size / 2;
                 float top = y + height * point.y / region.Height - size / 2;
-                var border = ui.Box(left - 1, top - 1, size + 2, size + 2, Ink, parent);
-                ui.Box(1, 1, size, size, site.mana > 0 ? ManaMarker : HealthMarker, border.transform);
-                mapSupplies.Add((site, border.gameObject));
+                bool mana = site.mana > 0;
+                GameObject marker;
+                if (showBottles)
+                {
+                    var background = ui.RectAt(mana ? "Map Mana bottle" : "Map HP bottle", left, top - 3, size, size + 6, parent);
+                    ui.Frame(0, 0, size, size + 6, mana ? ManaMarker : HealthMarker, Ink, background);
+                    ui.Picture(mana ? ManaBottle : HealthBottle, 2, 1, size - 4, size + 4, background);
+                    marker = background.gameObject;
+                }
+                else
+                {
+                    var dot = ui.Box(left - 1, top - 1, size + 2, size + 2, Ink, parent);
+                    ui.Box(1, 1, size, size, mana ? ManaMarker : HealthMarker, dot.transform);
+                    marker = dot.gameObject;
+                }
+                mapSupplies.Add((site, marker));
             }
         }
 
@@ -111,7 +124,7 @@ namespace Glasswake
             (member.MaxFocus > 0 ? $"  /  {battle.Focus(member)}/{member.MaxFocus} Focus" : "");
 
         private UnityEngine.UI.Text fieldVitals;
-        private string FieldVitals(PartyMember member) => $"{member.Health}/{member.MaxHealth(run.Level)} HP" +
+        private string FieldVitals(PartyMember member) => $"{member.Health}/{member.MaxHealth()} HP" +
             (member.MaxMana > 0 ? $"  /  {member.Mana}/{member.MaxMana} Mana" : "");
     }
 }

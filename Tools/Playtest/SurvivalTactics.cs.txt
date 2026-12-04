@@ -40,7 +40,7 @@ healer.Apply(reward("lancer"));
 healer.Apply(reward("soothe"));
 healer.Apply(reward("overflow_charm"));
 recipient = healer.Active[1];
-int maximum = recipient.MaxHealth(healer.Level);
+int maximum = recipient.MaxHealth();
 typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(recipient, maximum - 2);
 battle = new Glasswake.PartyBattle(healer, new System.Random(5), threats, false);
 battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("soothe").teaches);

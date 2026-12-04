@@ -46,6 +46,7 @@ namespace Glasswake
                 boss = screen == Phase.Omen ? site == null : boss, chestDraft = chestDraft,
                 house = currentHouse == null ? null : ExpeditionCheckpoint.HouseKey(wave, currentHouse),
                 special = site == null ? null : ExpeditionCheckpoint.SpecialKey(wave, site),
+                retreatedFrom = retreatedFrom == null ? null : ExpeditionCheckpoint.SpecialKey(wave, retreatedFrom),
                 openedHouses = catalog.waves.SelectMany(area => area.houses.Where(openedHouses.Contains)
                     .Select(house => ExpeditionCheckpoint.HouseKey(area, house))).ToArray(),
                 restedHouses = catalog.waves.SelectMany(area => area.houses.Where(restedHouses.Contains)
@@ -55,7 +56,7 @@ namespace Glasswake
                 clearedSpecials = catalog.waves.SelectMany(area => area.specials.Where(clearedSpecials.Contains)
                     .Select(monster => ExpeditionCheckpoint.SpecialKey(area, monster))).ToArray(),
                 foes = foes?.Select(foe => foe.name).ToArray(), battleSeed = seed, arena = battleArena,
-                report = report, battleGold = battleGold, battleLevels = battleLevels, paidRefreshes = paidRefreshes,
+                report = report, battleGold = battleGold, battleStartingLevels = battleStartingLevels, paidRefreshes = paidRefreshes,
                 offers = RewardIds(offers), campLessons = RewardIds(campLessonOffers),
                 campPurchases = RewardIds(campPurchases), campSkills = campSkills
             };
@@ -166,6 +167,7 @@ namespace Glasswake
             region = loadedRegion;
             currentHouse = house;
             specialFight = special;
+            retreatedFrom = wave.specials.SingleOrDefault(site => ExpeditionCheckpoint.SpecialKey(wave, site) == saved.retreatedFrom);
             openedHouses.Clear();
             clearedSpecials.Clear();
             restedHouses.Clear();
@@ -200,7 +202,7 @@ namespace Glasswake
             report = saved.report;
             battleArena = saved.arena;
             battleGold = saved.battleGold;
-            battleLevels = saved.battleLevels;
+            battleStartingLevels = saved.battleStartingLevels ?? Array.Empty<int>();
             paidRefreshes = saved.paidRefreshes;
             offers = restoredOffers;
             campLessonOffers = restoredLessons;

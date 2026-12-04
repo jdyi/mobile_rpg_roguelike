@@ -31,7 +31,7 @@ battle.Submit(Glasswake.Order.Guard, null);
 check(battle.UpcomingTurns().Count(actor => actor == storm.Ren) == 1, "Charge duplicated Ren in the turn preview");
 var release = step(battle);
 check(release.Item2 == battle.Enemies[1] && release.Item3.Contains("charged spell") &&
-    release.Item4 == 13 + storm.Ren.Power(storm.Level, Glasswake.DamageType.Magic) / 2 &&
+    release.Item4 == 13 + storm.Ren.Power(Glasswake.DamageType.Magic) / 2 &&
     !battle.StateText(storm.Ren).Contains("Charging"), "Storm Coil did not strengthen the single retargeted charge");
 check(step(battle).Item3.Contains("guards"), "The charge consumed Ren's normal order");
 next(battle);

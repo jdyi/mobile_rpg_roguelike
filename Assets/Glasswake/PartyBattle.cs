@@ -180,7 +180,7 @@ namespace Glasswake
             {
                 var command = orders.Find(turn => turn.Member == member);
                 if (command?.Skill?.Tactic == TurnTactic.ActLast) return int.MinValue;
-                return Speed(member.Speed(run.Level), states[member]) + initiativeRolls[member] + (command?.Order == Order.Guard ? 50 : 0);
+                return Speed(member.Speed(), states[member]) + initiativeRolls[member] + (command?.Order == Order.Guard ? 50 : 0);
             }
             var enemy = (EnemySlot)unit;
             return Speed(enemy.Speed, enemy.State) + initiativeRolls[enemy];
@@ -261,7 +261,7 @@ namespace Glasswake
         {
             Resolving = true;
             foreach (var member in run.Active.Where(x => x.Health > 0 &&
-                (HasRoundTick(states[x], x.Health < x.MaxHealth(run.Level)) || x.Health < x.MaxHealth(run.Level) && x.Stats(run.Level).regen > 0)))
+                (HasRoundTick(states[x], x.Health < x.MaxHealth()) || x.Health < x.MaxHealth() && x.Stats().regen > 0)))
                 pending.Enqueue(new Turn { Member = member, StatusTick = true });
             foreach (var enemy in Enemies.Where(x => x.Health > 0 && HasRoundTick(x.State, x.Health < x.MaxHealth)))
                 pending.Enqueue(new Turn { Enemy = enemy, StatusTick = true });
@@ -371,8 +371,8 @@ namespace Glasswake
             int health = member?.Health ?? turn.Enemy.Health;
             int damage = Math.Min(health, burn + poison);
             health -= damage;
-            int maximum = member != null ? member.MaxHealth(run.Level) : turn.Enemy.MaxHealth;
-            int regeneration = state.Strength(CombatStatus.Regen) + (member != null ? Math.Max(0, member.Stats(run.Level).regen) : 0);
+            int maximum = member != null ? member.MaxHealth() : turn.Enemy.MaxHealth;
+            int regeneration = state.Strength(CombatStatus.Regen) + (member != null ? Math.Max(0, member.Stats().regen) : 0);
             int regain = health > 0 ? Math.Min(maximum - health, regeneration) : 0;
             if (member != null) member.Health = health + regain;
             else turn.Enemy.Health = health + regain;
@@ -429,10 +429,10 @@ namespace Glasswake
                         result.Notes.Add("Secondary characters gain focus.");
                         break;
                     case GearEffect.LastStand:
-                        if (member.Health * 2 <= member.MaxHealth(run.Level)) result.Power += amount;
+                        if (member.Health * 2 <= member.MaxHealth()) result.Power += amount;
                         break;
                     case GearEffect.LastWard:
-                        if (member.Health * 2 <= member.MaxHealth(run.Level)) state.Barrier = Math.Min(24, state.Barrier + amount);
+                        if (member.Health * 2 <= member.MaxHealth()) state.Barrier = Math.Min(24, state.Barrier + amount);
                         break;
                     case GearEffect.DelayBurning: result.DelayBurning = true; break;
                     case GearEffect.AfterFoes:
@@ -468,7 +468,7 @@ namespace Glasswake
         private int Recover(PartyMember member, int amount)
         {
             if (member.Health <= 0) return 0;
-            int restored = Math.Min(member.MaxHealth(run.Level) - member.Health, amount);
+            int restored = Math.Min(member.MaxHealth() - member.Health, amount);
             member.Health += restored;
             return restored;
         }
@@ -491,12 +491,12 @@ namespace Glasswake
             var enemy = turn.Target.Health > 0 ? turn.Target : Enemies.First(x => x.Health > 0);
             target = enemy;
             var foe = enemy.Definition;
-            var stats = member.Stats(run.Level);
+            var stats = member.Stats();
             var command = turn.Order == Order.Skill && CanUse(member, turn.Skill) ? turn.Skill : null;
             var skill = EchoProfile(member, command);
             bool replaying = skill != command;
             var type = skill?.Type ?? member.AttackType;
-            int power = Math.Max(1, (skill?.Resource == CombatResource.HP ? member.MaxHealth(run.Level)
+            int power = Math.Max(1, (skill?.Resource == CombatResource.HP ? member.MaxHealth()
                 : type == DamageType.Magic ? stats.magic : stats.melee) - state.Strength(CombatStatus.Weaken));
             int hits = skill?.hits ?? 0;
             int bonus = 0;
@@ -527,7 +527,7 @@ namespace Glasswake
             ApplyGear(member, skill != null ? GearTrigger.Skill : GearTrigger.Attack, gear, enemy);
             if (skill?.healing > 0)
             {
-                healed = run.Active.Where(x => x.Health > 0).OrderBy(x => x.Health / (float)x.MaxHealth(run.Level)).First();
+                healed = run.Active.Where(x => x.Health > 0).OrderBy(x => x.Health / (float)x.MaxHealth()).First();
                 int potentialHealing = skill.healing + power / 2;
                 recovered = Recover(healed, potentialHealing);
                 GrantWard(healed, Math.Min(gear.OverflowWard, potentialHealing - recovered), gear);
@@ -581,7 +581,7 @@ namespace Glasswake
             if (gear.LeechWard > 0 && stolen > 0)
             {
                 var ally = run.Active.Where(candidate => candidate != member && candidate.Health > 0)
-                    .OrderByDescending(Threatened).ThenBy(candidate => candidate.Health / (float)candidate.MaxHealth(run.Level)).FirstOrDefault();
+                    .OrderByDescending(Threatened).ThenBy(candidate => candidate.Health / (float)candidate.MaxHealth()).FirstOrDefault();
                 if (ally != null) GrantWard(ally, Math.Min(gear.LeechWard, stolen), gear);
             }
             if (gear.Recovery > 0)
@@ -634,12 +634,12 @@ namespace Glasswake
         {
             var target = Enemies.Where(enemy => enemy.Health > 0)
                 .OrderByDescending(enemy => enemy.State.Broken).ThenBy(enemy => enemy.Health).First();
-            if (Threatened(member) || Focus(member) == 0 && member.Health * 3 < member.MaxHealth(run.Level))
+            if (Threatened(member) || Focus(member) == 0 && member.Health * 3 < member.MaxHealth())
                 return (Order.Guard, null, null);
-            bool needsHeal = run.Active.Any(ally => ally.Health > 0 && ally.Health * 5 < ally.MaxHealth(run.Level) * 3);
-            var stats = member.Stats(run.Level);
+            bool needsHeal = run.Active.Any(ally => ally.Health > 0 && ally.Health * 5 < ally.MaxHealth() * 3);
+            var stats = member.Stats();
             var skill = member.Skills.Where(option => CanUse(member, option))
-                .OrderByDescending(option => DamageRules.Scale(option.Resource == CombatResource.HP ? member.MaxHealth(run.Level)
+                .OrderByDescending(option => DamageRules.Scale(option.Resource == CombatResource.HP ? member.MaxHealth()
                     : option.Type == DamageType.Magic ? stats.magic : stats.melee,
                     option.scaling * option.hits, option.power, stats.damagePercent) + option.pressure * 2 +
                     (needsHeal ? option.healing * 2 : 0) + (Enemies.Count(enemy => enemy.Health > 0) > 2 ? option.splash / 8 : 0) -
@@ -670,7 +670,7 @@ namespace Glasswake
             target = member;
             var state = states[member];
             bool special = SpecialThisRound(enemy);
-            var stats = member.Stats(run.Level);
+            var stats = member.Stats();
             if (!special && stats.dodge > 0 && random.Next(100) < Mathf.Clamp(stats.dodge, 0, 40))
             {
                 var counter = new GearResolution();

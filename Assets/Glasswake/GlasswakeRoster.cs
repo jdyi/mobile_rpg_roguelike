@@ -54,7 +54,7 @@ namespace Glasswake
             unlocked.UnionWith(roster.characters);
         }
 
-        private bool LeaderUnlocked(RewardDefinition leader) => leader == catalog.starter || unlocked.Contains(leader.id);
+        private bool LeaderUnlocked(RewardDefinition leader) => leader != null && (leader == catalog.starter || unlocked.Contains(leader.id));
 
         private void CompleteExpedition(bool victory)
         {
@@ -77,12 +77,6 @@ namespace Glasswake
             Open(victory ? Phase.Victory : Phase.Defeat);
         }
 
-        private RewardDefinition NextLeader() => catalog.Leaders.Where(leader => !LeaderUnlocked(leader))
-            .OrderBy(leader => Mathf.Max(0, leader.unlockRuns - roster.expeditions))
-            .ThenBy(leader => Mathf.Max(0, leader.unlockCount - roster.Count(leader.UnlockMilestone)) +
-                Mathf.Max(0, leader.unlockWithCount - roster.Count(leader.UnlockCompanion)))
-            .FirstOrDefault();
-
         private void DrawRosterResults(float y)
         {
             var earned = catalog.Leaders.Where(leader => run.EarnedLeaders.Contains(leader.id)).ToArray();
@@ -100,12 +94,11 @@ namespace Glasswake
                     ui.Label(leader.name.Split(',')[0], x, y + 50, slotWidth, 25, 14, Cream, TextAnchor.MiddleCenter);
                 }
             }
-            else if (NextLeader() is { } next)
+            else if (catalog.Leaders.Any(leader => !LeaderUnlocked(leader)))
             {
                 ui.Label("ROSTER PROGRESS", 277, y + 6, 193, 23, 15, Gold, bold: true);
-                ui.Label(next.name.Split(',')[0] + "  /  " + ExpeditionsLabel(next), 277, y + 31, 718, 20, 17, Cream);
-                ui.Label(Objective(next.UnlockMilestone, next.unlockCount) + "      " + Objective(next.UnlockCompanion, next.unlockWithCount),
-                    277, y + 54, 718, 20, 15, Muted);
+                ui.Label($"Expeditions finished   {roster.expeditions}", 277, y + 32, 253, 28, 17, Cream);
+                ui.Label("New characters are awarded at expedition results.", 554, y + 29, 444, 31, 16, Muted);
             }
             else ui.Label("All expedition leaders unlocked", 277, y + 20, 718, 40, 20, Mint);
         }
@@ -122,8 +115,8 @@ namespace Glasswake
             ui.Picture("arrival", 0, 0, 1280, 720, preserveAspect: false);
             ui.Box(0, 0, 1280, 720, new Color(Ink.r, Ink.g, Ink.b, .94f));
             var leaders = catalog.Leaders.ToArray();
+            if (!LeaderUnlocked(selectedLeader)) selectedLeader = catalog.starter;
             var selected = selectedLeader;
-            bool available = LeaderUnlocked(selected);
             Header("NEW EXPEDITION", "Choose your lead", $"{leaders.Count(LeaderUnlocked)} / {leaders.Length} unlocked");
             ui.Frame(32, 111, 474, 512, Gold, Panel);
             ui.Box(56, 132, 426, 268, Ink);
@@ -132,62 +125,35 @@ namespace Glasswake
             var preview = new PartyMember(selected, 1);
             string role = preview.MaxFocus == 0 ? "Mana caster" : preview.MaxMana == 0 ? "Focus fighter" : "Focus and Mana";
             ui.Label(role + "  /  " + preview.BaseSkill.name, 58, 458, 423, 30, 18, Mint);
-            ui.Label($"{preview.MaxHealth(1)} HP    {preview.MaxMana} Mana    {preview.MaxFocus} Focus", 58, 490, 423, 30, 17, Cream);
+            ui.Label($"{preview.MaxHealth()} HP    {preview.MaxMana} Mana    {preview.MaxFocus} Focus", 58, 490, 423, 30, 17, Cream);
             ui.Label(selected.detail, 58, 519, 423, 42, 16, Muted, TextAnchor.UpperLeft);
-            if (available)
-                ui.Label(preview.BaseSkill.ScalingText, 58, 573, 423, 32, 16, Mint, bold: true);
-            else
-            {
-                ui.Label(ExpeditionsLabel(selected), 58, 564, 423, 19, 16, Gold, bold: true);
-                ui.Label(Objective(selected.UnlockMilestone, selected.unlockCount), 58, 581, 423, 17, 15, Cream);
-                ui.Label(Objective(selected.UnlockCompanion, selected.unlockWithCount), 58, 597, 423, 17, 15, Cream);
-            }
+            ui.Label(preview.BaseSkill.ScalingText, 58, 573, 423, 32, 16, Mint, bold: true);
             for (int i = 0; i < leaders.Length; i++)
             {
                 var leader = leaders[i];
                 bool open = LeaderUnlocked(leader);
                 float x = 529 + i % 4 * 180;
                 float y = 111 + i / 4 * 173;
+                if (!open)
+                {
+                    ui.Frame(x, y, 167, 157, Hex("394055"), Hex("202436"));
+                    ui.Picture("lock_roster", x + 59, y + 53, 49, 51).name = "Locked roster slot";
+                    continue;
+                }
                 var card = ui.Action("", x, y, 167, 157, () => { selectedLeader = leader; Open(Phase.Roster); });
                 card.name = "Preview " + leader.name.Split(',')[0];
                 if (selected == leader) ui.Frame(0, 0, 167, 157, Gold, Panel, card.transform);
-                var portrait = ui.Picture(leader.art, 27, 7, 113, 101, card.transform);
-                if (!open && selected != leader) portrait.color = new Color(.90f, .92f, .97f, .88f);
+                ui.Picture(leader.art, 27, 7, 113, 101, card.transform);
                 ui.Label(leader.name.Split(',')[0], 8, 106, 151, 24, 19, Cream, TextAnchor.MiddleCenter, true, card.transform);
-                ui.Label(open ? "Unlocked" : "Locked", 8, 130, 151, 20, 14, open ? Mint : Gold, TextAnchor.MiddleCenter, parent: card.transform);
+                ui.Label("Unlocked", 8, 130, 151, 20, 14, Mint, TextAnchor.MiddleCenter, parent: card.transform);
             }
             ui.Action("Back", 33, 646, 154, 49, () => Open(rosterReturn));
-            var next = NextLeader();
-            if (next != null)
-                ui.Label("Closest unlock   /   " + next.name.Split(',')[0] + "   ·   " + ExpeditionsLabel(next),
-                    203, 644, 695, 25, 16, Gold, TextAnchor.MiddleLeft);
-            ui.Label("Roster progress is applied when an expedition ends.",
-                203, next == null ? 646 : 671, 695, 25, 16, Muted, TextAnchor.MiddleLeft);
-            var enter = ui.Action(available ? "Cross the threshold" : "Character locked", 925, 646, 322, 49, null, available);
-            enter.interactable = available;
+            var enter = ui.Action("Cross the threshold", 925, 646, 322, 49, null, true);
             enter.onClick.AddListener(() =>
             {
                 if (LeaderUnlocked(selectedLeader)) StartCoroutine(EnterCastleGreen(enter));
             });
         }
 
-        private string ExpeditionsLabel(RewardDefinition leader) =>
-            $"Finish expeditions   {Mathf.Min(roster.expeditions, leader.unlockRuns)} / {leader.unlockRuns}";
-
-        private string Objective(RosterMilestone milestone, int target)
-        {
-            string objective = milestone switch
-            {
-                RosterMilestone.Battle => "Win battles",
-                RosterMilestone.Gate => "Defeat gate bosses",
-                RosterMilestone.Treasure => "Open cottage chests",
-                RosterMilestone.Rest => "Rest at cottages",
-                RosterMilestone.HealthSupplies => "Collect HP bottles",
-                RosterMilestone.ManaSupplies => "Collect Mana bottles",
-                RosterMilestone.Elite => "Defeat optional monsters",
-                _ => "Win expeditions"
-            };
-            return $"{objective}   {Mathf.Min(roster.Count(milestone), target)} / {target}";
-        }
     }
 }

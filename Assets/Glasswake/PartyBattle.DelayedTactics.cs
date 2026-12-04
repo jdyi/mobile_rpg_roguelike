@@ -43,11 +43,11 @@ namespace Glasswake
             switch (command.Delayed)
             {
                 case DelayedTactic.Charge:
-                    charges[member] = (enemy, Round + 1, 8 + member.Power(run.Level, DamageType.Magic) / 2 + gear.ChargePower);
+                    charges[member] = (enemy, Round + 1, 8 + member.Power(DamageType.Magic) / 2 + gear.ChargePower);
                     gear.Notes.Add(member.Name + " charges a spell for the next round.");
                     break;
                 case DelayedTactic.SetTrap when enemy.Health > 0:
-                    traps[enemy] = (member, Round + 1, 7 + member.Power(run.Level, DamageType.Magic) / 2, gear.TrapPressure);
+                    traps[enemy] = (member, Round + 1, 7 + member.Power(DamageType.Magic) / 2, gear.TrapPressure);
                     gear.Notes.Add("A trap waits for " + enemy.Definition.name + "'s next action.");
                     break;
                 case DelayedTactic.BankPower:

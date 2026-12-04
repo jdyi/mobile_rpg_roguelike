@@ -17,7 +17,7 @@ namespace Glasswake
         {
             if (!run.NeedsRest) return false;
             var living = run.Active.Where(member => member.Health > 0).ToArray();
-            bool hpNeeded = living.Any(member => member.Health * 4 <= member.MaxHealth(run.Level) * 3);
+            bool hpNeeded = living.Any(member => member.Health * 4 <= member.MaxHealth() * 3);
             bool manaNeeded = living.Any(member => member.MaxMana - member.Mana >= 4);
             bool fallen = living.Length < run.Active.Count;
             if (!hpNeeded && !manaNeeded && !fallen) return false;
