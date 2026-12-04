@@ -16,10 +16,11 @@ namespace Glasswake
         public bool boss, chestDraft, autoBattle, campSkills;
         public int battleSeed, battleGold, battleLevels, paidRefreshes;
         public string house, special;
-        public string[] openedHouses, clearedSpecials, foes, offers, campLessons, campPurchases;
+        public string[] openedHouses, clearedSpecials, restedHouses, collectedSupplies, foes, offers, campLessons, campPurchases;
 
         public static string HouseKey(WaveDefinition wave, HouseSite house) => $"{wave.mapArt}/{house.x}/{house.y}";
         public static string SpecialKey(WaveDefinition wave, FieldEncounter special) => $"{wave.mapArt}/{special.x}/{special.y}";
+        public static string SupplyKey(WaveDefinition wave, SupplySite site) => $"{wave.mapArt}/{site.x}/{site.y}";
     }
 
     [Serializable]
@@ -27,15 +28,16 @@ namespace Glasswake
     {
         public int wave, gold, experience, level, battlesWon, openingWins;
         public string trackedBuild;
+        public bool hasManaBalances;
         public MemberData[] members;
-        public string[] formation, equipment, worn, storedLessons, encounterBag;
+        public string[] formation, equipment, storedLessons, encounterBag;
     }
 
     [Serializable]
     internal sealed class MemberData
     {
         public string character;
-        public int health, rank;
+        public int health, rank, mana;
         public string[] gear, lessons;
     }
 }

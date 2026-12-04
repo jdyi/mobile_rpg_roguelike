@@ -47,6 +47,10 @@ namespace Glasswake
                 special = site == null ? null : ExpeditionCheckpoint.SpecialKey(wave, site),
                 openedHouses = catalog.waves.SelectMany(area => area.houses.Where(openedHouses.Contains)
                     .Select(house => ExpeditionCheckpoint.HouseKey(area, house))).ToArray(),
+                restedHouses = catalog.waves.SelectMany(area => area.houses.Where(restedHouses.Contains)
+                    .Select(house => ExpeditionCheckpoint.HouseKey(area, house))).ToArray(),
+                collectedSupplies = catalog.waves.SelectMany(area => area.supplies.Where(collectedSupplies.Contains)
+                    .Select(supply => ExpeditionCheckpoint.SupplyKey(area, supply))).ToArray(),
                 clearedSpecials = catalog.waves.SelectMany(area => area.specials.Where(clearedSpecials.Contains)
                     .Select(monster => ExpeditionCheckpoint.SpecialKey(area, monster))).ToArray(),
                 foes = foes?.Select(foe => foe.name).ToArray(), battleSeed = seed, arena = battleArena,
@@ -78,7 +82,7 @@ namespace Glasswake
         private void SaveCurrentCheckpoint()
         {
             // The encounter entry snapshot preserves the party before combat effects and keeps the same battle seed.
-            if (phase is not (Phase.Arrival or Phase.Battle)) SaveCheckpoint(phase);
+            if (phase is not (Phase.Arrival or Phase.Roster or Phase.Battle)) SaveCheckpoint(phase);
         }
 
         private void ConfirmNewExpedition()
@@ -92,7 +96,7 @@ namespace Glasswake
             ui.Label("Start a new expedition?", 332, 238, 616, 54, 31, Cream, bold: true, parent: parent);
             ui.Label("Starting fresh replaces the saved expedition on this device.", 332, 303, 616, 70, 20, Muted, parent: parent);
             ui.Action("Keep saved expedition", 332, 406, 297, 55, CloseBattleHelp, true, parent);
-            ui.Action("Start fresh", 651, 406, 297, 55, BeginRun, parent: parent);
+            ui.Action("Start fresh", 651, 406, 297, 55, OpenRoster, parent: parent);
         }
 
         private void ContinueExpedition()
@@ -115,9 +119,9 @@ namespace Glasswake
 
         private void RestoreExpedition(ExpeditionCheckpoint saved)
         {
-            if (!Enum.TryParse(saved.screen, out Phase screen) || screen is Phase.Arrival or Phase.Pack || !Enum.IsDefined(typeof(Phase), screen))
+            if (!Enum.TryParse(saved.screen, out Phase screen) || screen is Phase.Arrival or Phase.Roster or Phase.Pack || !Enum.IsDefined(typeof(Phase), screen))
                 throw new InvalidDataException("The saved screen is invalid.");
-            var restoredRun = Expedition.Restore(catalog, saved.expedition);
+            var restoredRun = Expedition.Restore(catalog, saved.expedition, unlocked);
             var wave = restoredRun.CurrentWave;
             var loadedRegion = new RegionMap(wave);
             var house = wave.houses.SingleOrDefault(site => ExpeditionCheckpoint.HouseKey(wave, site) == saved.house);
@@ -126,8 +130,9 @@ namespace Glasswake
                 (screen is Phase.Omen or Phase.Battle) && !string.IsNullOrEmpty(saved.special) && special == null)
                 throw new InvalidDataException("The saved encounter or cottage is missing.");
 
-            var entries = catalog.rewards.ToDictionary(entry => entry.id);
-            var restoredOffers = saved.offers?.Select(id => entries[id]).ToArray() ?? Array.Empty<RewardDefinition>();
+            var entries = catalog.AllRewards.ToDictionary(entry => entry.id);
+            var restoredOffers = saved.offers?.Select(id => entries[id]).Where(entry => !entry.Recruit || restoredRun.CanRecruit(entry)).ToArray()
+                ?? Array.Empty<RewardDefinition>();
             var restoredLessons = saved.campLessons?.Select(id => entries[id]).ToArray();
             var restoredPurchases = saved.campPurchases?.Select(id => entries[id]).ToArray() ?? Array.Empty<RewardDefinition>();
             FoeDefinition[] foes = null;
@@ -146,12 +151,18 @@ namespace Glasswake
             specialFight = special;
             openedHouses.Clear();
             clearedSpecials.Clear();
+            restedHouses.Clear();
+            collectedSupplies.Clear();
             var visited = new HashSet<string>(saved.openedHouses ?? Array.Empty<string>());
             var defeated = new HashSet<string>(saved.clearedSpecials ?? Array.Empty<string>());
+            var rested = new HashSet<string>(saved.restedHouses ?? Array.Empty<string>());
+            var gathered = new HashSet<string>(saved.collectedSupplies ?? Array.Empty<string>());
             foreach (var area in catalog.waves)
             {
                 openedHouses.UnionWith(area.houses.Where(site => visited.Contains(ExpeditionCheckpoint.HouseKey(area, site))));
                 clearedSpecials.UnionWith(area.specials.Where(site => defeated.Contains(ExpeditionCheckpoint.SpecialKey(area, site))));
+                restedHouses.UnionWith(area.houses.Where(site => rested.Contains(ExpeditionCheckpoint.HouseKey(area, site))));
+                collectedSupplies.UnionWith(area.supplies.Where(site => gathered.Contains(ExpeditionCheckpoint.SupplyKey(area, site))));
             }
             position = region.CanEncounter(saved.position) ? saved.position : region.Entry;
             facing = saved.facing == Vector2.zero ? Vector2.up : saved.facing.normalized;
@@ -179,7 +190,7 @@ namespace Glasswake
             campPurchases.Clear();
             campPurchases.UnionWith(restoredPurchases);
             campSkills = saved.campSkills && campLessonOffers != null;
-            gearRecipient = run.Ren;
+            gearRecipient = run.Leader;
             pendingEquip = null;
 
             if (screen == Phase.Battle) PlayEncounter(foes, boss, special, saved.battleSeed);

@@ -39,12 +39,12 @@ namespace Glasswake
                     break;
                 case TeamTactic.RelayFocus:
                     var recipients = run.Active.Where(ally => ally != member && run.IsSecondary(ally) &&
-                        ally.Health > 0 && focus[ally] < 3).ToArray();
+                        ally.Health > 0 && Focus(ally) < ally.MaxFocus).ToArray();
                     var recipient = pending.FirstOrDefault(turn => !turn.StatusTick && recipients.Contains(turn.Member))?.Member ??
                         recipients.OrderBy(ally => focus[ally]).FirstOrDefault();
                     if (recipient == null) break;
-                    int gained = Math.Min(3 - focus[recipient], 1 + gear.RelayExtra);
-                    focus[recipient] += gained;
+                    int gained = Math.Min(recipient.MaxFocus - Focus(recipient), 1 + gear.RelayExtra);
+                    RestoreFocus(recipient, gained);
                     gear.Notes.Add(recipient.Name + " gains " + gained + " Focus from the relay.");
                     break;
                 case TeamTactic.RedirectSpecial when enemy.Health > 0 && !Broken(enemy):

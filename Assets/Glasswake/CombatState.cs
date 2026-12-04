@@ -18,8 +18,9 @@ namespace Glasswake
     [Serializable]
     public sealed class GearEffectDefinition
     {
-        public string trigger, kind, status;
-        public int amount, rounds;
+        public string trigger, kind, status, resource;
+        public int amount, rounds, cost;
+        public CombatResource Resource => ResourceRules.Parse(resource);
         [NonSerialized] public GearTrigger Trigger;
         [NonSerialized] public GearEffect Kind;
         [NonSerialized] public CombatStatus Status;
@@ -28,6 +29,7 @@ namespace Glasswake
         {
             if (!Enum.TryParse(trigger, out Trigger) || !Enum.IsDefined(typeof(GearTrigger), Trigger) ||
                 !Enum.TryParse(kind, out Kind) || !Enum.IsDefined(typeof(GearEffect), Kind) || amount <= 0 ||
+                !ResourceRules.IsValid(resource) || cost < 0 || Resource == CombatResource.Focus && cost > 3 ||
                 ((Kind is GearEffect.Status or GearEffect.SelfStatus) &&
                  (!Enum.TryParse(status, out Status) || !Enum.IsDefined(typeof(CombatStatus), Status) || rounds <= 0 ||
                     CombatState.IsHarmful(Status) != (Kind == GearEffect.Status))) ||

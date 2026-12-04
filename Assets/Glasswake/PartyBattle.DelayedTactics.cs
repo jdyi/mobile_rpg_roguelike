@@ -55,7 +55,7 @@ namespace Glasswake
                     gear.Notes.Add(member.Name + " banks 9 power for the next round.");
                     break;
                 case DelayedTactic.Echo when profile != command:
-                    focus[member] = Math.Min(3, focus[member] + gear.EchoFocus);
+                    RestoreFocus(member, gear.EchoFocus);
                     break;
             }
             if (command.Delayed != DelayedTactic.Echo)

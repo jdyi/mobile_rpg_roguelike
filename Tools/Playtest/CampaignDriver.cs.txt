@@ -82,19 +82,41 @@ namespace Glasswake
             // Keep the test's local checkpoint independent of a player's expedition.
             checkpointKey = $"Glasswake.Acceptance.{seed}";
             checkpoint = null;
+            saveExpedition = false;
+            roster = new RosterProgress();
+            unlocked.Clear();
             Open(Phase.Arrival);
+            AcceptanceClick("Choose character");
+            if (planId == "review")
+            {
+                AcceptanceClick("Preview Mira");
+                AcceptanceAssert(!LeaderUnlocked(selectedLeader), "A fresh profile unlocked Mira.");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, $"{seed}-roster-locked.png");
+                AcceptanceClick("Preview Ren");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, $"{seed}-roster-available.png");
+            }
             AcceptanceClick("Cross the threshold");
             float started = Time.unscaledTime;
-            while (phase == Phase.Arrival && Time.unscaledTime - started < 30) yield return null;
+            while (phase == Phase.Roster && Time.unscaledTime - started < 30) yield return null;
             AcceptanceAssert(phase == Phase.Field, "The title button did not open Castle Green.");
             random = new System.Random(seed);
-            var plan = FindCampaignPlan(planId);
+            bool review = planId == "review";
+            var plan = review ? null : FindCampaignPlan(planId);
             run.TrackedBuild = run.Catalog.FindBuild(plan?.Opening ?? "fire");
             record($"START | {Application.platform} | seed={seed} | {Application.version} | {Screen.width}x{Screen.height}");
             if (plan != null) record($"BUILD START | {plan.Id} | {run.TrackedBuild.name}");
+            if (review)
+            {
+                ShowFullMap();
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, $"{seed}-recovery-map.png");
+                CloseBattleHelp();
+            }
 
             var directions = new[] { Vector2.up, Vector2.left, Vector2.down, Vector2.right };
-            int wave = 0, wildWins = 0, gateWins = 0, orderCount = 0, plannedGuards = 0, plannedSkills = 0;
+            int wave = 0, wildWins = 0, gateWins = 0, orderCount = 0, plannedGuards = 0, plannedSkills = 0, reviewSupplies = 0;
             bool lastBattleWasGate = false, fightLogged = false, introCaptured = false, crowdCaptured = false;
             bool earlyTactic = false, pivoted = false, bossPayoff = false;
             float lastObservedContact = -1;
@@ -118,6 +140,12 @@ namespace Glasswake
                             wave = run.Wave;
                             wildWins = 0;
                         }
+                        if (review && collectedSupplies.Count > reviewSupplies)
+                        {
+                            reviewSupplies = collectedSupplies.Count;
+                            record($"TRAIL RECOVERY | wave={wave + 1} | party={string.Join(", ", run.Active.Select(FieldVitals))}");
+                        }
+                        if (review && ReviewRecoveryRoute()) break;
                         // Fast-forward idle field time through the game's clock. Combat and omen timings stay live.
                         if (wildWins >= 5)
                         {
@@ -126,12 +154,13 @@ namespace Glasswake
                             record($"GATE OMEN | wave={wave + 1} | {approaching.name}");
                             break;
                         }
-                        if (plan == null)
+                        if (plan == null && !review)
                         {
                             float scheduled = catalog.waveSeconds - wildWins * 30;
                             if (remaining > scheduled) AdvanceFieldClock(remaining - scheduled);
                         }
 
+                        if (review && Vector2.Distance(position, region.Entry) > 70 && ReviewWalkTo(region.Entry)) break;
                         // Walk short square circuits around the entry. Use the same movement, collision, and encounter path as player input.
                         const float step = 1f / 30;
                         int start = framesAtScreen / 40 % directions.Length;
@@ -201,7 +230,9 @@ namespace Glasswake
                         break;
 
                     case Phase.Draft:
-                        if (lastBattleWasGate)
+                        if (review && !chestDraft)
+                            record($"BATTLE SPENT | {string.Join(", ", run.Active.Select(FieldVitals))} | unlocked={string.Join(", ", unlocked.OrderBy(id => id))}");
+                        if (!chestDraft && lastBattleWasGate)
                         {
                             gateWins++;
                             record($"GATE WON | wave={wave + 1} | level={run.Level} | gold={run.Gold}");
@@ -209,9 +240,21 @@ namespace Glasswake
                             yield return new WaitForEndOfFrame();
                             AcceptanceCapture(output, $"{seed}-gate-{wave + 1}-rewards.png");
                         }
-                        else wildWins++;
+                        else if (!chestDraft) wildWins++;
                         AcceptanceChooseReward(record, plan);
                         fightLogged = false;
+                        break;
+
+                    case Phase.House when review:
+                        if (!restedHouses.Contains(currentHouse) && run.NeedsRest)
+                        {
+                            string cottage = currentHouse.name;
+                            AcceptanceClick("Sleep in bed");
+                            record($"COTTAGE REST | {cottage} | party={string.Join(", ", run.Active.Select(FieldVitals))}");
+                            yield return new WaitForEndOfFrame();
+                            AcceptanceCapture(output, $"{seed}-cottage-{wave + 1}.png");
+                        }
+                        LeaveHouse();
                         break;
 
                     case Phase.Camp:
@@ -248,8 +291,19 @@ namespace Glasswake
             AcceptanceTrackBuild("leech");
             var tracked = run.TrackedBuild;
             AcceptanceClick("Begin another expedition");
+            if (review)
+            {
+                var alternate = catalog.Leaders.Skip(1).First(LeaderUnlocked);
+                AcceptanceClick("Preview " + alternate.name.Split(',')[0]);
+                record($"REPLAY LEADER | {alternate.name} | {alternate.signature.name}");
+            }
+            AcceptanceClick("Cross the threshold");
+            started = Time.unscaledTime;
+            while (phase == Phase.Roster && Time.unscaledTime - started < 30) yield return null;
             AcceptanceAssert(phase == Phase.Field && run.Wave == 0 && run.BattlesWon == 0 && run.TrackedBuild == tracked,
                 "Second expedition did not start cleanly with its selected build.");
+            if (review) AcceptanceAssert(run.Leader.Character != catalog.starter && run.CanRecruit(catalog.starter),
+                "The alternate could not start a new expedition with Ren available as a secondary character.");
             yield return new WaitForSecondsRealtime(.3f);
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-second-expedition.png");
@@ -275,8 +329,9 @@ namespace Glasswake
                 return (Order.Guard, null, null);
             var stats = member.Stats(run.Level);
             bool healing = run.Active.Any(ally => ally.Health > 0 && ally.Health * 10 < ally.MaxHealth(run.Level) * 8);
-            var skill = member.Skills.Where(option => option.cost <= battle.Focus(member))
-                .OrderByDescending(option => option.scaling * option.hits * (option.Type == DamageType.Magic ? stats.magic : stats.melee) / 100
+            var skill = member.Skills.Where(option => battle.CanUse(member, option))
+                .OrderByDescending(option => option.scaling * option.hits * (option.Resource == CombatResource.HP ? member.MaxHealth(run.Level)
+                    : option.Type == DamageType.Magic ? stats.magic : stats.melee) / 100
                     + option.power + option.BreakDamage * 3 + (healing ? option.healing * 4 : 0)
                     + (enemies.Length > 1 ? option.splash * Math.Min(option.extraTargets, enemies.Length - 1) / 8 : 0)
                     + option.strength * 2 - option.cost * 2).FirstOrDefault();
@@ -315,6 +370,12 @@ namespace Glasswake
 
         private void AcceptanceAssign(RewardDefinition reward)
         {
+            var eligible = run.Active.Where(ally => reward.Lesson ? ally.CanLearn(reward) : ally.CanEquip(reward)).ToArray();
+            if (eligible.Length == 0)
+            {
+                AcceptanceClick("Keep in pack");
+                return;
+            }
             var recipient = reward.id == "cut_the_signal"
                 ? run.Active.Where(ally => ally.CanLearn(reward)).OrderByDescending(ally => ally.Speed(run.Level)).First()
                 : reward.id == "silence_pin" && run.Active.Any(ally => ally.Lessons.Any(lesson => lesson.id == "cut_the_signal"))
@@ -323,10 +384,10 @@ namespace Glasswake
                 ? run.Active.Skip(1).First(ally => ally.CanLearn(reward) && !ally.Skills.Any(skill => skill.healing > 0))
                 : reward.id == "crosscut_finish" && run.Active.Skip(1).Any(ally => ally.CanLearn(reward))
                 ? run.Active.Skip(1).First(ally => ally.CanLearn(reward))
-                : reward.Lesson ? run.Active.First(ally => ally.CanLearn(reward))
-                : reward.build == run.TrackedBuild.id && (reward.id == run.TrackedBuild.starterGear ||
+                : reward.Lesson ? eligible[0]
+                : eligible.Contains(run.Ren) && reward.build == run.TrackedBuild.id && (reward.id == run.TrackedBuild.starterGear ||
                     !run.Ren.Gear.TryGetValue(reward.slot, out var current) || current.id != run.TrackedBuild.starterGear) ? run.Ren
-                : run.Active.OrderBy(ally => ally.Gear.ContainsKey(reward.slot))
+                : eligible.OrderBy(ally => ally.Gear.ContainsKey(reward.slot))
                     .ThenBy(ally => ally.Gear.TryGetValue(reward.slot, out var worn) && worn.id == run.TrackedBuild.starterGear)
                     .ThenBy(ally => ally.Gear.TryGetValue(reward.slot, out var worn) ? worn.tier : 0).First();
             AcceptanceClick((reward.Lesson ? "Teach " : "Equip on ") + recipient.Name);

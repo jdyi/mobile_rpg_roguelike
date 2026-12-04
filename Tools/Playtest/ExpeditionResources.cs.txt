@@ -1,0 +1,97 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string, Glasswake.RewardDefinition> reward = id => catalog.AllRewards.Single(item => item.id == id);
+Action<bool, string> check = (ok, reason) => { if (!ok) throw new Exception(reason); };
+var scout = new Glasswake.FoeDefinition { name = "Resource scout", attack = "Jab", speed = -30, health = 600, power = 3, stability = 50, gold = 20, xp = 24 };
+Func<Glasswake.PartyBattle, Glasswake.BattleImpact> step = fight =>
+{
+    object actor, target;
+    string message;
+    Glasswake.BattleImpact impact;
+    check(fight.ResolveNext(out actor, out target, out message, out impact), "Expected a combat action");
+    return impact;
+};
+var roster = catalog.Leaders.ToArray();
+check(roster.Length == 11 && roster[0] == catalog.starter &&
+    roster.Skip(1).Select(hero => hero.art).Distinct().Count() == 10, "The picker needs Ren and ten distinct characters");
+foreach (var hero in roster) check(UnityEngine.Resources.Load<UnityEngine.Texture2D>("Glasswake/Pixel/" + hero.art) != null, "Missing portrait " + hero.id);
+check(roster.Skip(1).Select(hero => hero.signature.name).Distinct().Count() == 10 &&
+    roster.Skip(1).Select(hero => new { hero.signature.Resource, hero.signature.Tactic, hero.signature.Element, hero.signature.Team,
+        hero.signature.Delayed, hero.signature.status, hero.signature.guard, hero.signature.hits, hero.signature.pressure }).Distinct().Count() == 10,
+    "Each human should have a signature that changes a combat decision");
+var fresh = new Glasswake.Expedition(catalog);
+check(roster.Skip(1).All(hero => !fresh.CanRecruit(hero)), "Locked leaders entered a fresh reward pool");
+for (int seed = 0; seed < 120; seed++)
+    check(Glasswake.RewardDraft.Roll(fresh, new System.Random(seed), 6).Where(item => item.Recruit).All(fresh.CanRecruit),
+        "A locked reward was rolled");
+
+var unlocks = new System.Collections.Generic.HashSet<string> { "healer", "lancer" };
+var relay = new Glasswake.Expedition(catalog, reward("healer"), unlocks);
+check(relay.Leader.Character.id == "healer" && relay.CanRecruit(catalog.starter) &&
+    !relay.CanRecruit(reward("healer")) && relay.CanRecruit(reward("lancer")), "Leader swap did not change reward eligibility");
+check(relay.Leader.MaxFocus == 0 && relay.Leader.BaseSkill.Resource == Glasswake.CombatResource.Mana &&
+    !relay.Leader.CanLearn(reward("low_cut")) && relay.Leader.CanLearn(reward("aether_dart")) &&
+    !relay.Leader.CanEquip(reward("focus_brace")) && relay.Leader.CanEquip(reward("blood_spur")),
+    "Mana-only character did not enforce resource compatibility");
+relay.Apply(catalog.starter);
+relay.Apply(reward("lancer"));
+check(relay.Active[1].Character == catalog.starter && relay.Active[2].MaxMana == 0 &&
+    !relay.Active[2].CanEquip(reward("mana_lantern")) && relay.Active[2].CanLearn(reward("blood_nail")),
+    "Ren was not added as secondary or a Focus fighter could equip a Mana cost");
+
+var run = new Glasswake.Expedition(catalog);
+check(run.Leader.Skills.Contains(reward("aether_dart").teaches) && !run.Leader.CanLearn(reward("aether_dart")),
+    "Ren cannot spend Mana on the first turn or can learn his opening spell twice");
+run.Apply(reward("mana_lantern"));
+run.Apply(reward("pip"));
+var ren = run.Leader;
+var companion = run.Active[1];
+var first = new Glasswake.PartyBattle(run, new System.Random(4), new[] { scout }, false);
+check(first.Submit(Glasswake.Order.Skill, first.Enemies[0], reward("aether_dart").teaches), "Mana skill could not be queued");
+first.Submit(Glasswake.Order.Guard, null);
+step(first);
+step(first);
+check(ren.Mana == ren.MaxMana - 4 && first.Focus(ren) == 2, "Mana skill and equipment did not pay Mana independently of Focus");
+typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(ren, 11);
+typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(companion, 0);
+run.Award(new[] { scout }, false);
+run.Award(new[] { scout }, true);
+check(ren.Health == 11 && companion.Health == 0 && ren.Mana == ren.MaxMana - 4, "Victory refilled a persistent resource or revived an ally");
+int formerMaximum = ren.MaxHealth(run.Level);
+run.Apply(reward("padded_vest"));
+check(ren.MaxHealth(run.Level) > formerMaximum && ren.Health == 11, "Equipping a larger HP pool silently healed the party");
+var next = new Glasswake.PartyBattle(run, new System.Random(4), new[] { scout }, false);
+check(next.Focus(ren) == 2 && next.Selecting == ren, "Focus did not reset or the fallen ally can still act");
+var healthBefore = ren.Health;
+run.Apply(reward("blood_nail"));
+int max = ren.MaxHealth(run.Level);
+next.Submit(Glasswake.Order.Skill, next.Enemies[0], reward("blood_nail").teaches);
+var nail = step(next);
+int expected = Glasswake.DamageRules.Scale(max, 37, 0, ren.Stats(run.Level).damagePercent);
+check(ren.Health == healthBefore - 4 && (nail.Damage == expected || nail.Damage == expected + (expected + 1) / 2),
+    "Blood Nail did not spend HP and scale from Max HP");
+typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(ren, 4);
+check(!next.CanUse(ren, reward("blood_nail").teaches), "An HP cast could spend the user's last HP");
+check(run.UseSupplies(new Glasswake.SupplySite { mana = 2, health = 5 }) && ren.Health == 9 && companion.Health == 0,
+    "Supply should help survivors without reviving a fallen ally");
+var capture = typeof(Glasswake.Expedition).GetMethod("Capture", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+var restore = typeof(Glasswake.Expedition).GetMethod("Restore", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+var saved = (Glasswake.Expedition)restore.Invoke(null, new[] { (object)catalog, capture.Invoke(run, null), null });
+check(saved.Leader.Health == ren.Health && saved.Leader.Mana == ren.Mana && saved.Active[1].Health == 0,
+    "The checkpoint lost persistent balances or revived an ally");
+var legacy = capture.Invoke(run, null);
+legacy.GetType().GetField("hasManaBalances").SetValue(legacy, false);
+var restoredLegacy = (Glasswake.Expedition)restore.Invoke(null, new[] { (object)catalog, legacy, null });
+check(restoredLegacy.Leader.Mana == restoredLegacy.Leader.MaxMana && restoredLegacy.Leader.Health == ren.Health,
+    "A pre-Mana checkpoint did not retain HP and initialize the new Mana pool");
+var savedLeader = (Glasswake.Expedition)restore.Invoke(null, new[] { (object)catalog, capture.Invoke(relay, null), unlocks });
+check(savedLeader.Leader.Character.id == "healer" && savedLeader.Active[1].Character == catalog.starter,
+    "An alternate leader did not survive checkpoint restore");
+run.Rest();
+check(!run.NeedsRest && companion.Health == companion.MaxHealth(run.Level), "Rest did not revive and refill the party");
+foreach (var wave in catalog.waves)
+{
+    var map = new Glasswake.RegionMap(wave);
+    check(wave.supplies.Any(site => site.mana > 0) && wave.supplies.All(site => map.CanEncounter(site.Position)),
+        "A region is missing Mana supplies or a supply is on blocked terrain");
+}
+return new { Characters = roster.Length, LockedAtStart = 10, DraftsChecked = 120, ResourcesVerified = true };

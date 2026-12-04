@@ -33,6 +33,8 @@ namespace Glasswake
                 if (!Fits(special.Position)) throw new InvalidOperationException("A field encounter is blocked for " + wave.mapArt);
             foreach (var house in wave.houses)
                 if (!Fits(house.Door)) throw new InvalidOperationException("A house entrance is blocked for " + wave.mapArt);
+            foreach (var supply in wave.supplies ?? Array.Empty<SupplySite>())
+                if (!Fits(supply.Position)) throw new InvalidOperationException("A trail supply is blocked for " + wave.mapArt);
         }
 
         public static Vector2 CellCenter(int x, int y) => new((x + .5f) * TileSize, (y + .5f) * TileSize);

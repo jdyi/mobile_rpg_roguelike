@@ -6,7 +6,7 @@ namespace Glasswake
     {
         private const int SampleRate = 22050;
         private readonly AudioSource source;
-        private readonly AudioClip strike, cast, guard, heal, miss, reward;
+        private readonly AudioClip strike, cast, guard, heal, miss, reward, unlock;
 
         public BattleSounds(AudioSource source)
         {
@@ -24,6 +24,9 @@ namespace Glasswake
             miss = Make("Miss", .09f, (t, p, noise) => .6f * noise * p);
             reward = Make("Reward", .32f, (t, p, noise) =>
                 .48f * Note(t, 392, 0) + .39f * Note(t, 523, .065f) + .35f * Note(t, 659, .13f));
+            unlock = Make("Character unlocked", .61f, (t, p, noise) =>
+                .42f * Note(t, 523, 0) + .37f * Note(t, 659, .09f) + .36f * Note(t, 784, .18f) +
+                .36f * Note(t, 1047, .27f) + .21f * Note(t, 784, .27f));
         }
 
         public void Impact(BattleImpact impact)
@@ -39,10 +42,11 @@ namespace Glasswake
         }
 
         public void Reward() => source.PlayOneShot(reward, .52f);
+        public void Unlock() => source.PlayOneShot(unlock, .60f);
 
         public void Release()
         {
-            foreach (var clip in new[] { strike, cast, guard, heal, miss, reward })
+            foreach (var clip in new[] { strike, cast, guard, heal, miss, reward, unlock })
                 Object.Destroy(clip);
         }
 

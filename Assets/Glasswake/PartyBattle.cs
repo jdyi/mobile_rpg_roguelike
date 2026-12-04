@@ -118,7 +118,7 @@ namespace Glasswake
             Enemies = foes.Select((x, index) => new EnemySlot(x, level, foes.Length, extraHealth, index, extraStability, openingRelief)).ToArray();
             foreach (var member in run.Active)
             {
-                focus[member] = 2;
+                focus[member] = Math.Min(2, member.MaxFocus);
                 states[member] = new CombatState();
                 ApplyGear(member, GearTrigger.BattleStart, new GearResolution());
             }
@@ -126,6 +126,27 @@ namespace Glasswake
         }
 
         public int Focus(PartyMember member) => focus[member];
+        public bool CanUse(PartyMember member, SkillDefinition skill) => CanPay(member, skill.Resource, skill.cost);
+
+        private bool CanPay(PartyMember member, CombatResource resource, int amount) => resource switch
+        {
+            CombatResource.Mana => member.Mana >= amount,
+            CombatResource.HP => member.Health > amount,
+            _ => Focus(member) >= amount
+        };
+
+        private void Pay(PartyMember member, CombatResource resource, int amount)
+        {
+            switch (resource)
+            {
+                case CombatResource.Mana: member.Mana -= amount; break;
+                case CombatResource.HP: member.Health -= amount; break;
+                default: focus[member] -= amount; break;
+            }
+        }
+
+        private void RestoreFocus(PartyMember member, int amount) =>
+            focus[member] = Math.Min(member.MaxFocus, focus[member] + amount);
         public Order? Planned(PartyMember member) => orders.Find(x => x.Member == member)?.Order;
         public bool Enraged(EnemySlot enemy) => enraged.Contains(enemy);
         public bool SpecialThisRound(EnemySlot enemy) => !interruptedSpecials.Contains(enemy) && !enemyActionsSpent.Contains(enemy) &&
@@ -143,6 +164,7 @@ namespace Glasswake
         public PartyMember MarkedTarget(EnemySlot enemy) => PreviewSpecialTarget(enemy);
         public bool Threatened(PartyMember member) => Enemies.Any(enemy =>
             enemy.Health > 0 && !Broken(enemy) && MarkedTarget(enemy) == member);
+        internal bool CanActBefore(PartyMember member, EnemySlot enemy) => Initiative(member) >= Initiative(enemy);
         public IEnumerable<object> UpcomingTurns()
         {
             if (Resolving)
@@ -173,7 +195,7 @@ namespace Glasswake
             if (order == Order.Skill)
             {
                 skill ??= member.BaseSkill;
-                if (focus[member] < skill.cost || !member.Skills.Contains(skill)) return false;
+                if (!CanUse(member, skill) || !member.Skills.Contains(skill)) return false;
             }
             if (order != Order.Guard && (target == null || target.Health <= 0 || !Enemies.Contains(target))) return false;
             orders.Add(new Turn { Member = member, Order = order, Target = target, Skill = skill });
@@ -273,7 +295,7 @@ namespace Glasswake
                     pose = turn.Order switch
                     {
                         Order.Guard => MotionPose.Guard,
-                        Order.Skill when focus[turn.Member] >= turn.Skill.cost => MotionPose.Skill,
+                        Order.Skill when CanUse(turn.Member, turn.Skill) => MotionPose.Skill,
                         _ => MotionPose.Attack
                     };
                 else pose = Broken(turn.Enemy) ? MotionPose.Hit
@@ -368,6 +390,12 @@ namespace Glasswake
             foreach (var effect in item.effects ?? Array.Empty<GearEffectDefinition>())
             {
                 if (effect.Trigger != trigger) continue;
+                if (effect.cost > 0)
+                {
+                    if (!CanPay(member, effect.Resource, effect.cost)) continue;
+                    Pay(member, effect.Resource, effect.cost);
+                    result.Notes.Add($"{item.name} spends {effect.cost} {effect.Resource}.");
+                }
                 int amount = effect.amount;
                 switch (effect.Kind)
                 {
@@ -382,7 +410,7 @@ namespace Glasswake
                     case GearEffect.Stagger:
                         if (effect.Status == 0 || enemy.State.Strength(effect.Status) > 0) result.Pressure += amount;
                         break;
-                    case GearEffect.Focus: focus[member] = Math.Min(3, focus[member] + amount); break;
+                    case GearEffect.Focus: RestoreFocus(member, amount); break;
                     case GearEffect.Barrier: state.Barrier = Math.Min(24, state.Barrier + amount); break;
                     case GearEffect.Heal: result.Recovery += Recover(member, amount); break;
                     case GearEffect.Leech: result.Leech += amount; break;
@@ -397,7 +425,7 @@ namespace Glasswake
                     case GearEffect.Riposte: result.Riposte += amount; break;
                     case GearEffect.SecondaryFocus:
                         foreach (var secondary in run.Active.Skip(1).Where(x => x != member && x.Health > 0))
-                            focus[secondary] = Math.Min(3, focus[secondary] + amount);
+                            RestoreFocus(secondary, amount);
                         result.Notes.Add("Secondary characters gain focus.");
                         break;
                     case GearEffect.LastStand:
@@ -452,29 +480,31 @@ namespace Glasswake
             if (turn.Order == Order.Guard)
             {
                 guarded.Add(member);
-                focus[member] = Mathf.Min(3, focus[member] + 1);
+                int before = Focus(member);
+                RestoreFocus(member, 1);
                 var protection = new GearResolution();
                 ApplyGear(member, GearTrigger.Guard, protection);
                 target = member;
                 impact = new BattleImpact(MotionPose.Guard, "ward", healed: member, recovery: protection.Recovery);
-                return member.Name + " guards and restores focus." + Notes(protection);
+                return member.Name + (Focus(member) > before ? " guards and restores focus." : " guards.") + Notes(protection);
             }
             var enemy = turn.Target.Health > 0 ? turn.Target : Enemies.First(x => x.Health > 0);
             target = enemy;
             var foe = enemy.Definition;
             var stats = member.Stats(run.Level);
-            var command = turn.Order == Order.Skill && focus[member] >= turn.Skill.cost ? turn.Skill : null;
+            var command = turn.Order == Order.Skill && CanUse(member, turn.Skill) ? turn.Skill : null;
             var skill = EchoProfile(member, command);
             bool replaying = skill != command;
             var type = skill?.Type ?? member.AttackType;
-            int power = Math.Max(1, (type == DamageType.Magic ? stats.magic : stats.melee) - state.Strength(CombatStatus.Weaken));
+            int power = Math.Max(1, (skill?.Resource == CombatResource.HP ? member.MaxHealth(run.Level)
+                : type == DamageType.Magic ? stats.magic : stats.melee) - state.Strength(CombatStatus.Weaken));
             int hits = skill?.hits ?? 0;
             int bonus = 0;
             PartyMember healed = null;
             int recovered = 0;
             if (skill != null)
             {
-                focus[member] -= command.cost;
+                Pay(member, command.Resource, command.cost);
                 if (skill.guard) guarded.Add(member);
             }
             else
@@ -608,8 +638,9 @@ namespace Glasswake
                 return (Order.Guard, null, null);
             bool needsHeal = run.Active.Any(ally => ally.Health > 0 && ally.Health * 5 < ally.MaxHealth(run.Level) * 3);
             var stats = member.Stats(run.Level);
-            var skill = member.Skills.Where(option => option.cost <= Focus(member))
-                .OrderByDescending(option => DamageRules.Scale(option.Type == DamageType.Magic ? stats.magic : stats.melee,
+            var skill = member.Skills.Where(option => CanUse(member, option))
+                .OrderByDescending(option => DamageRules.Scale(option.Resource == CombatResource.HP ? member.MaxHealth(run.Level)
+                    : option.Type == DamageType.Magic ? stats.magic : stats.melee,
                     option.scaling * option.hits, option.power, stats.damagePercent) + option.pressure * 2 +
                     (needsHeal ? option.healing * 2 : 0) + (Enemies.Count(enemy => enemy.Health > 0) > 2 ? option.splash / 8 : 0) -
                     option.cost * 2).FirstOrDefault();

@@ -8,21 +8,187 @@
     "sourcePose": true,
     "family": "Vanguard",
     "art": "wayfarer",
-    "detail": "A traveler from beyond the gate.",
-    "tier": 4,
+    "detail": "Sweep groups with Cleave, or spend Mana on Aether Dart to pierce a single foe's armor.",
+    "tier": 2,
     "health": 4,
     "power": 1,
     "armor": 0,
     "price": 0,
     "slot": "",
     "skill": "Cleave",
+    "openingLesson": "aether_dart",
     "speed": 10,
     "accuracy": 20,
     "stats": {
       "luck": 4
-    }
+    },
+    "mana": 14
   },
   "rewards": [
+    {
+      "id": "aether_dart",
+      "name": "Aether Dart",
+      "art": "item_spark",
+      "wornArt": "lesson",
+      "category": "Skill",
+      "tier": 1,
+      "detail": "Spend Mana to pierce a foe's armor. Useful when Focus runs low.",
+      "teaches": {
+        "name": "Aether Dart",
+        "damage": "Magic",
+        "effect": "pierce",
+        "resource": "Mana",
+        "cost": 3,
+        "scaling": 145,
+        "pierce": true
+      }
+    },
+    {
+      "id": "blood_nail",
+      "name": "Blood Nail",
+      "art": "item_bloodglass",
+      "wornArt": "lesson",
+      "category": "Skill",
+      "tier": 1,
+      "detail": "Pay 4 HP for a strike that scales with Max HP. Leaves at least 1 HP.",
+      "teaches": {
+        "name": "Blood Nail",
+        "damage": "Melee",
+        "effect": "pierce",
+        "resource": "HP",
+        "cost": 4,
+        "scaling": 37,
+        "pierce": false
+      }
+    },
+    {
+      "id": "lio",
+      "name": "Lio, the Roadwarden",
+      "category": "Recruit",
+      "family": "Vanguard",
+      "art": "lio",
+      "detail": "Guard on a hit and pass 1 Focus to a secondary character.",
+      "skill": "Roadguard Relay",
+      "tier": 3,
+      "unlock": "Battle",
+      "unlockCount": 12,
+      "mana": 0,
+      "noFocus": false,
+      "health": 8,
+      "speed": 7,
+      "sourcePose": true,
+      "directionalSourcePose": true,
+      "stats": {
+        "armor": 2
+      },
+      "signature": {
+        "name": "Roadguard Relay",
+        "cost": 1,
+        "scaling": 70,
+        "damage": "Melee",
+        "effect": "ward",
+        "guard": true,
+        "teamTactic": "RelayFocus"
+      }
+    },
+    {
+      "id": "mira",
+      "name": "Mira, the Thicket Witch",
+      "category": "Recruit",
+      "family": "Mystic",
+      "art": "mira",
+      "detail": "Poisons a target and sets a trap for its next action.",
+      "skill": "Thicket Snare",
+      "tier": 3,
+      "unlock": "Elite",
+      "unlockCount": 3,
+      "mana": 18,
+      "noFocus": true,
+      "health": 0,
+      "speed": 11,
+      "sourcePose": true,
+      "directionalSourcePose": true,
+      "stats": {
+        "magic": 5
+      },
+      "signature": {
+        "name": "Thicket Snare",
+        "cost": 3,
+        "scaling": 65,
+        "damage": "Magic",
+        "effect": "omen",
+        "resource": "Mana",
+        "status": "Poison",
+        "strength": 3,
+        "rounds": 2,
+        "delayedTactic": "SetTrap"
+      }
+    },
+    {
+      "id": "mana_lantern",
+      "name": "Spellwick Lantern",
+      "category": "Equipment",
+      "family": "Common",
+      "slot": "Sigil",
+      "art": "item_spark",
+      "wornArt": "circlet",
+      "tier": 2,
+      "price": 18,
+      "detail": "Your skills spend 1 Mana to apply Burn 2 for two rounds.",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "Status",
+          "amount": 2,
+          "resource": "Mana",
+          "cost": 1,
+          "status": "Burn",
+          "rounds": 2
+        }
+      ]
+    },
+    {
+      "id": "focus_brace",
+      "name": "Focus Brace",
+      "category": "Equipment",
+      "family": "Common",
+      "slot": "Ward",
+      "art": "item_brace",
+      "wornArt": "shield",
+      "tier": 2,
+      "price": 18,
+      "detail": "Guard spends 1 Focus to gain 8 Ward.",
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Barrier",
+          "amount": 8,
+          "resource": "Focus",
+          "cost": 1
+        }
+      ]
+    },
+    {
+      "id": "blood_spur",
+      "name": "Blood Spur",
+      "category": "Equipment",
+      "family": "Common",
+      "slot": "Relic",
+      "art": "item_bloodglass",
+      "wornArt": "relic",
+      "tier": 2,
+      "price": 18,
+      "detail": "Your basic attacks spend 3 HP to add 7 power.",
+      "effects": [
+        {
+          "trigger": "Attack",
+          "kind": "Power",
+          "amount": 7,
+          "resource": "HP",
+          "cost": 3
+        }
+      ]
+    },
     {
       "id": "rally_cut",
       "name": "Rally Cut",
@@ -924,18 +1090,29 @@
       "fixedPose": true,
       "family": "Vanguard",
       "art": "lancer",
-      "detail": "A spear guard with a piercing strike.",
-      "tier": 4,
+      "detail": "Breaks one priority target with an armor-piercing thrust.",
+      "tier": 2,
       "health": 5,
       "power": 1,
       "armor": 1,
       "price": 0,
       "slot": "",
-      "skill": "Pierce",
+      "skill": "Lantern Thrust",
       "speed": 8,
       "accuracy": 18,
       "stats": {
         "crit": 7
+      },
+      "unlock": "Battle",
+      "unlockCount": 3,
+      "signature": {
+        "name": "Lantern Thrust",
+        "cost": 1,
+        "scaling": 100,
+        "damage": "Melee",
+        "effect": "pierce",
+        "pressure": 3,
+        "pierce": true
       }
     },
     {
@@ -945,19 +1122,35 @@
       "fixedPose": true,
       "family": "Mystic",
       "art": "healer",
-      "detail": "Moonlight mends wounds in battle.",
-      "tier": 4,
+      "detail": "Heals the weakest ally and gives herself Resolve against an ailment.",
+      "tier": 2,
       "health": 0,
       "power": 2,
       "armor": 0,
       "price": 0,
       "slot": "",
-      "skill": "Mend",
+      "skill": "Moonmend",
       "speed": 9,
       "accuracy": 19,
       "stats": {
         "magic": 5,
         "regen": 1
+      },
+      "mana": 18,
+      "noFocus": true,
+      "unlock": "Rest",
+      "unlockCount": 1,
+      "signature": {
+        "name": "Moonmend",
+        "cost": 2,
+        "scaling": 60,
+        "damage": "Magic",
+        "effect": "heal",
+        "resource": "Mana",
+        "healing": 12,
+        "status": "Resolve",
+        "strength": 1,
+        "rounds": 1
       }
     },
     {
@@ -967,19 +1160,32 @@
       "fixedPose": true,
       "family": "Wild",
       "art": "archer",
-      "detail": "A ranger who lands two quick blows.",
-      "tier": 4,
+      "detail": "A rapid volley Exposes a target for the rest of the party.",
+      "tier": 2,
       "health": 2,
       "power": 3,
       "armor": 0,
       "price": 0,
       "slot": "",
-      "skill": "Volley",
+      "skill": "Trailmark Volley",
       "speed": 15,
       "accuracy": 25,
       "stats": {
         "crit": 8,
         "dodge": 4
+      },
+      "unlock": "Supplies",
+      "unlockCount": 2,
+      "signature": {
+        "name": "Trailmark Volley",
+        "cost": 1,
+        "scaling": 47,
+        "damage": "Melee",
+        "effect": "pierce",
+        "hits": 2,
+        "status": "Exposed",
+        "strength": 3,
+        "rounds": 2
       }
     },
     {
@@ -989,18 +1195,31 @@
       "fixedPose": true,
       "family": "Vanguard",
       "art": "warden",
-      "detail": "A patient fighter with fortified armor.",
-      "tier": 4,
+      "detail": "Guards while weakening a foe. Excels at absorbing a heavy hit.",
+      "tier": 2,
       "health": 8,
       "power": 0,
       "armor": 2,
       "price": 0,
       "slot": "",
-      "skill": "Bulwark",
+      "skill": "Stone Stand",
       "speed": 6,
       "accuracy": 16,
       "stats": {
         "armor": 1
+      },
+      "unlock": "Gate",
+      "unlockCount": 1,
+      "signature": {
+        "name": "Stone Stand",
+        "cost": 1,
+        "scaling": 75,
+        "damage": "Melee",
+        "effect": "ward",
+        "guard": true,
+        "status": "Weaken",
+        "strength": 3,
+        "rounds": 1
       }
     },
     {
@@ -1010,19 +1229,29 @@
       "fixedPose": true,
       "family": "Vanguard",
       "art": "duelist",
-      "detail": "A quick duellist who cuts twice.",
-      "tier": 4,
+      "detail": "Acts last for a stronger hit. Trade safety for a finishing blow.",
+      "tier": 3,
       "health": 4,
       "power": 5,
       "armor": 0,
       "price": 0,
       "slot": "",
-      "skill": "Volley",
+      "skill": "Late Draw",
       "speed": 16,
       "accuracy": 26,
       "stats": {
         "crit": 10,
         "dodge": 8
+      },
+      "unlock": "Elite",
+      "unlockCount": 1,
+      "signature": {
+        "name": "Late Draw",
+        "cost": 1,
+        "scaling": 110,
+        "damage": "Melee",
+        "effect": "pierce",
+        "turnTactic": "ActLast"
       }
     },
     {
@@ -1032,19 +1261,32 @@
       "fixedPose": true,
       "family": "Mystic",
       "art": "seer",
-      "detail": "Starlight strengthens restorative magic.",
-      "tier": 4,
+      "detail": "Charges a spell that goes off before ordinary actions next round.",
+      "tier": 3,
       "health": 6,
       "power": 3,
       "armor": 1,
       "price": 0,
       "slot": "",
-      "skill": "Mend",
+      "skill": "Falling Star",
       "speed": 11,
       "accuracy": 21,
       "stats": {
         "magic": 6,
         "luck": 8
+      },
+      "mana": 20,
+      "noFocus": true,
+      "unlock": "Gate",
+      "unlockCount": 2,
+      "signature": {
+        "name": "Falling Star",
+        "cost": 3,
+        "scaling": 65,
+        "damage": "Magic",
+        "effect": "omen",
+        "resource": "Mana",
+        "delayedTactic": "Charge"
       }
     },
     {
@@ -1054,18 +1296,33 @@
       "fixedPose": true,
       "family": "Wild",
       "art": "hunt",
-      "detail": "An archer who pierces heavy armor.",
-      "tier": 4,
+      "detail": "Chills, then freezes the same target. Shatter the ice for extra Break.",
+      "tier": 3,
       "health": 7,
       "power": 6,
       "armor": 1,
       "price": 0,
       "slot": "",
-      "skill": "Pierce",
+      "skill": "Frost Hew",
       "speed": 13,
       "accuracy": 23,
       "stats": {
         "dodge": 6
+      },
+      "mana": 12,
+      "unlock": "Treasure",
+      "unlockCount": 2,
+      "signature": {
+        "name": "Frost Hew",
+        "cost": 2,
+        "scaling": 95,
+        "damage": "Magic",
+        "effect": "pierce",
+        "resource": "Mana",
+        "status": "Chill",
+        "strength": 3,
+        "rounds": 2,
+        "elementTactic": "Shatter"
       }
     },
     {
@@ -1075,19 +1332,32 @@
       "fixedPose": true,
       "family": "Vanguard",
       "art": "sentinel",
-      "detail": "A champion sworn to shield the party.",
+      "detail": "Spends HP to Guard and pull a queued special off an ally.",
       "tier": 4,
       "health": 14,
       "power": 8,
       "armor": 3,
       "price": 0,
       "slot": "",
-      "skill": "Bulwark",
+      "skill": "Sun Oath",
       "speed": 8,
       "accuracy": 18,
       "stats": {
         "armor": 2,
         "speed": -2
+      },
+      "mana": 10,
+      "unlock": "Victory",
+      "unlockCount": 1,
+      "signature": {
+        "name": "Sun Oath",
+        "cost": 5,
+        "scaling": 34,
+        "damage": "Melee",
+        "effect": "ward",
+        "resource": "HP",
+        "guard": true,
+        "teamTactic": "RedirectSpecial"
       }
     },
     {
@@ -1109,7 +1379,8 @@
       "detail": "Mend patches up the weakest ally and bumps the foe.",
       "stats": {
         "magic": 3
-      }
+      },
+      "mana": 10
     },
     {
       "id": "shooth",
@@ -1153,7 +1424,8 @@
       "stats": {
         "luck": 9,
         "dodge": 6
-      }
+      },
+      "mana": 8
     },
     {
       "id": "rumble",
@@ -1195,7 +1467,8 @@
       "detail": "Spore poisons the foe for 3 damage per round.",
       "stats": {
         "magic": 2
-      }
+      },
+      "mana": 10
     },
     {
       "id": "tinder",
@@ -1237,7 +1510,8 @@
       "detail": "A swift reed fox that slows foes with Frostbite.",
       "stats": {
         "magic": 4
-      }
+      },
+      "mana": 12
     },
     {
       "id": "flint",
@@ -1281,7 +1555,8 @@
         "magic": 5,
         "luck": 12,
         "dodge": 7
-      }
+      },
+      "mana": 14
     },
     {
       "id": "low_cut",
@@ -1335,7 +1610,7 @@
         "name": "Cinder Fan",
         "damage": "Magic",
         "scaling": 128,
-        "cost": 2,
+        "cost": 4,
         "hits": 1,
         "effect": "omen",
         "status": "Burn",
@@ -1343,7 +1618,8 @@
         "rounds": 2,
         "splash": 40,
         "extraTargets": 3,
-        "spreadStatus": true
+        "spreadStatus": true,
+        "resource": "Mana"
       }
     },
     {
@@ -1500,13 +1776,14 @@
       "teaches": {
         "name": "Sunfall Arc",
         "damage": "Melee",
-        "scaling": 210,
-        "cost": 2,
+        "scaling": 52,
+        "cost": 7,
         "hits": 1,
         "effect": "cleave",
         "pressure": 3,
         "splash": 55,
-        "extraTargets": 3
+        "extraTargets": 3,
+        "resource": "HP"
       }
     },
     {
@@ -1522,13 +1799,14 @@
         "name": "Wardlight",
         "damage": "Magic",
         "scaling": 125,
-        "cost": 2,
+        "cost": 4,
         "hits": 1,
         "effect": "heal",
         "healing": 15,
         "status": "Resolve",
         "strength": 1,
-        "rounds": 2
+        "rounds": 2,
+        "resource": "Mana"
       }
     },
     {
@@ -1544,13 +1822,14 @@
         "name": "Star Collapse",
         "damage": "Magic",
         "scaling": 235,
-        "cost": 3,
+        "cost": 7,
         "hits": 1,
         "effect": "omen",
         "pressure": 4,
         "status": "Weaken",
         "strength": 7,
-        "rounds": 2
+        "rounds": 2,
+        "resource": "Mana"
       }
     },
     {
@@ -2938,6 +3217,32 @@
           "y": 29,
           "lessons": true
         }
+      ],
+      "supplies": [
+        {
+          "x": 69,
+          "y": 26,
+          "mana": 5,
+          "health": 0
+        },
+        {
+          "x": 64,
+          "y": 29,
+          "mana": 0,
+          "health": 12
+        },
+        {
+          "x": 62,
+          "y": 39,
+          "mana": 6,
+          "health": 0
+        },
+        {
+          "x": 64,
+          "y": 47,
+          "mana": 0,
+          "health": 14
+        }
       ]
     },
     {
@@ -3137,6 +3442,32 @@
           "name": "Copperwood Lodge",
           "x": 104,
           "y": 66
+        }
+      ],
+      "supplies": [
+        {
+          "x": 69,
+          "y": 26,
+          "mana": 5,
+          "health": 0
+        },
+        {
+          "x": 64,
+          "y": 29,
+          "mana": 0,
+          "health": 12
+        },
+        {
+          "x": 62,
+          "y": 39,
+          "mana": 6,
+          "health": 0
+        },
+        {
+          "x": 64,
+          "y": 47,
+          "mana": 0,
+          "health": 14
         }
       ]
     },
@@ -3338,6 +3669,32 @@
           "name": "Emberwatch House",
           "x": 99,
           "y": 29
+        }
+      ],
+      "supplies": [
+        {
+          "x": 69,
+          "y": 26,
+          "mana": 5,
+          "health": 0
+        },
+        {
+          "x": 64,
+          "y": 29,
+          "mana": 0,
+          "health": 12
+        },
+        {
+          "x": 62,
+          "y": 39,
+          "mana": 6,
+          "health": 0
+        },
+        {
+          "x": 64,
+          "y": 47,
+          "mana": 0,
+          "health": 14
         }
       ]
     }

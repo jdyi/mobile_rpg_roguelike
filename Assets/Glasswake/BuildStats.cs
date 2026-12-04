@@ -4,6 +4,18 @@ using UnityEngine;
 namespace Glasswake
 {
     public enum DamageType { Melee, Magic }
+    public enum CombatResource { Focus, Mana, HP }
+
+    internal static class ResourceRules
+    {
+        public static bool IsValid(string value) => string.IsNullOrEmpty(value) || value is "Focus" or "Mana" or "HP";
+        public static CombatResource Parse(string value) => value switch
+        {
+            "Mana" => CombatResource.Mana,
+            "HP" => CombatResource.HP,
+            _ => CombatResource.Focus
+        };
+    }
     public enum TurnTactic { None, Delay, AdvanceSecondary, ActLast, InterruptSpecial }
     public enum ElementTactic { None, SpreadBurn, Shatter, ChainMarked, DetonatePoison }
     public enum BreakTactic { None, Sweep, CashIn, PunishRecovery }
@@ -47,22 +59,25 @@ namespace Glasswake
     [Serializable]
     public sealed class SkillDefinition
     {
-        public string name, damage, effect, status, turnTactic, elementTactic, breakTactic, teamTactic, delayedTactic;
+        public string name, damage, effect, status, turnTactic, elementTactic, breakTactic, teamTactic, delayedTactic, resource;
         public int cost, scaling, power, pressure, hits = 1, healing, strength, rounds, splash, extraTargets;
         public bool pierce, guard, spreadStatus;
         public DamageType Type => damage == "Magic" ? DamageType.Magic : DamageType.Melee;
+        public CombatResource Resource => ResourceRules.Parse(resource);
+        public string ScalingStat => Resource == CombatResource.HP ? "Max HP" : Type == DamageType.Magic ? "Magic" : "Attack";
         [NonSerialized] public TurnTactic Tactic;
         [NonSerialized] public ElementTactic Element;
         [NonSerialized] public BreakTactic Break;
         [NonSerialized] public TeamTactic Team;
         [NonSerialized] public DelayedTactic Delayed;
         public int BreakDamage => hits + 1 + pressure;
-        public string ScalingText => Type + " " + scaling + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " Focus" +
+        public string ScalingText => ScalingStat + " " + scaling + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " " + Resource +
             (extraTargets > 0 ? "  /  Splash +" + extraTargets : "");
 
         public void Validate(string id)
         {
-            if (string.IsNullOrWhiteSpace(name) || damage is not ("Melee" or "Magic") || cost < 1 || cost > 3 ||
+            if (string.IsNullOrWhiteSpace(name) || damage is not ("Melee" or "Magic") || cost < 1 ||
+                !ResourceRules.IsValid(resource) || Resource == CombatResource.Focus && cost > 3 ||
                 scaling <= 0 || hits <= 0 || hits > 3 || string.IsNullOrWhiteSpace(effect) ||
                 extraTargets < 0 || extraTargets >= Expedition.FormationLimit || splash < 0 || splash > 100 ||
                 (splash > 0) != (extraTargets > 0) || spreadStatus && (splash == 0 || string.IsNullOrEmpty(status)) ||

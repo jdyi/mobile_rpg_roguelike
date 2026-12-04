@@ -1,5 +1,14 @@
 # Glasswake party art prompts
 
+## Roadwarden and Thicket Witch
+
+The built-in ImageGen tool created one transparent front, back, and left-facing idle strip for each character. The existing sprite pipeline crops the three poses and aligns their feet.
+
+- [Mira source](mira.png). A Black young woman with close-cropped dark curls, an indigo jacket, a plum undershirt, a sea-green scarf with one loose end, and chestnut boots.
+- [Lio source](lio.png). A light brown young man with rusty brown curls, a moss-gray cloak, a pale ochre shirt, olive trousers, russet boots, and squared shoulders.
+
+Both prompts called for crisp low-resolution pixel art with dark outlines, a readable face, a consistent costume across views, full bodies, generous transparent gutters, and empty hands.
+
 The built-in ImageGen tool generated the three transparent source atlases. The sprite build crops each pose, matches the ground line, and applies a shared palette to each character.
 
 ## Founders

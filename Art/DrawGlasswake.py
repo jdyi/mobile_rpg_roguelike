@@ -1389,6 +1389,17 @@ def draw_item_icon(item):
         p.shape([(12,7),(15+variant,11),(13,16),(9,14),(8,10)],light)
     return p
 
+def draw_roster_source(name):
+    sheet=Raster.load(SOURCE/"Party"/(name+".png"))
+    for column, facing in enumerate(("front","back","side")):
+        pose=outlined(reduce_colors(cutout(sheet,cell(sheet,column,0,3,1),35,52),16))
+        frame=Raster(56,70)
+        stamp_at_feet(frame,pose,28,63)
+        frame.save(name+"_"+facing)
+        if facing=="front":
+            frame.save(name)
+
+
 def draw_party_and_enemies():
     catalog=json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))
     ren=approved_sprite("wayfarer")
@@ -1411,6 +1422,8 @@ def draw_party_and_enemies():
         draw_sheet(lambda action,frame: draw(style,action,frame)).save("motion_"+name)
         if name in CAST:
             draw_sheet(lambda action,frame: draw_actor(style,action,frame,signature=False)).save("motion_"+name+"_unarmed")
+    for name in sorted({entry["art"] for entry in recruits if entry.get("directionalSourcePose")}):
+        draw_roster_source(name)
     foes={
         "beetle":(copperback(),False),
         "bat":(duskwing("433b60","775984","b58eca","ffdc99"),True),

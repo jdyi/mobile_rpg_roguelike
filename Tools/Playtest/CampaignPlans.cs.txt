@@ -1,12 +1,85 @@
 #if GLASSWAKE_ACCEPTANCE
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace Glasswake
 {
     public sealed partial class GlasswakeGame
     {
+        private readonly Queue<Vector2> reviewRoute = new();
+        private Vector2 reviewDestination;
+        private int reviewWave = -1;
+
+        private bool ReviewRecoveryRoute()
+        {
+            if (!run.NeedsRest) return false;
+            var living = run.Active.Where(member => member.Health > 0).ToArray();
+            bool hpNeeded = living.Any(member => member.Health * 4 <= member.MaxHealth(run.Level) * 3);
+            bool manaNeeded = living.Any(member => member.MaxMana - member.Mana >= 4);
+            bool fallen = living.Length < run.Active.Count;
+            if (!hpNeeded && !manaNeeded && !fallen) return false;
+            var supply = run.CurrentWave.supplies.Where(site => !collectedSupplies.Contains(site) &&
+                (hpNeeded && site.health > 0 || manaNeeded && site.mana > 0))
+                .OrderBy(site => Vector2.SqrMagnitude(site.Position - position)).FirstOrDefault();
+            var house = run.CurrentWave.houses.Where(site => !restedHouses.Contains(site))
+                .OrderBy(site => Vector2.SqrMagnitude(site.Door - position)).FirstOrDefault();
+            if (!fallen && supply != null && (house == null || Vector2.Distance(position, supply.Position) < 200))
+                return ReviewWalkTo(supply.Position);
+            if (house != null)
+                return ReviewWalkTo(house.Door + new Vector2(0, -3));
+            return supply != null && ReviewWalkTo(supply.Position);
+        }
+
+        private bool ReviewWalkTo(Vector2 destination)
+        {
+            if (reviewDestination != destination || reviewWave != run.Wave || reviewRoute.Count == 0)
+            {
+                reviewRoute.Clear();
+                reviewDestination = destination;
+                reviewWave = run.Wave;
+                if (!ReviewBuildRoute(destination)) return false;
+            }
+            while (reviewRoute.Count > 1 && Vector2.Distance(position, reviewRoute.Peek()) < .6f)
+                reviewRoute.Dequeue();
+            const float step = 1f / 30;
+            Vector2 delta = reviewRoute.Peek() - position;
+            if (delta.sqrMagnitude < .01f) return false;
+            MoveThroughField(step, Vector2.ClampMagnitude(delta / (48 * step), 1));
+            return true;
+        }
+
+        private bool ReviewBuildRoute(Vector2 target)
+        {
+            int tile = RegionMap.TileSize;
+            var start = new Vector2Int(Mathf.FloorToInt(position.x / tile), Mathf.FloorToInt(position.y / tile));
+            var end = new Vector2Int(Mathf.FloorToInt(target.x / tile), Mathf.FloorToInt(target.y / tile));
+            var queue = new Queue<Vector2Int>();
+            var previous = new Dictionary<Vector2Int, Vector2Int> { [start] = start };
+            var steps = new[] { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
+            queue.Enqueue(start);
+            while (queue.Count > 0 && !previous.ContainsKey(end))
+            {
+                var current = queue.Dequeue();
+                foreach (var step in steps)
+                {
+                    var next = current + step;
+                    if (previous.ContainsKey(next) || !region.CanEncounter(RegionMap.CellCenter(next.x, next.y))) continue;
+                    previous[next] = current;
+                    queue.Enqueue(next);
+                }
+            }
+            if (!previous.ContainsKey(end)) return false;
+            var path = new Stack<Vector2>();
+            for (var point = end; point != start; point = previous[point])
+                path.Push(RegionMap.CellCenter(point.x, point.y));
+            foreach (var point in path) reviewRoute.Enqueue(point);
+            reviewRoute.Enqueue(target);
+            return true;
+        }
+
         private sealed class CampaignPlan
         {
             public readonly string Id, Opening, Pivot, EarlySkill, EarlyEffect, Payoff, PayoffSkill;
@@ -63,7 +136,8 @@ namespace Glasswake
             var guide = run.TrackedBuild;
             var starter = available.FirstOrDefault(item => item.id == guide.lesson && !LessonOwned(item));
             var recruit = available.Where(item => item.Recruit && run.Active.Count < Expedition.PartyLimit && run.Find(item) == null)
-                .OrderByDescending(item => item.skill == "Mend").ThenByDescending(item => item.skill == "Cleave").FirstOrDefault();
+                .OrderByDescending(item => item.signature?.healing > 0 || item.skill == "Mend")
+                .ThenByDescending(item => item.skill == "Cleave").FirstOrDefault();
             var gear = available.FirstOrDefault(item => item.id == guide.starterGear && !run.OwnedEquipment.Contains(item));
             var follow = available.FirstOrDefault(item => item.id == guide.followUpLesson && !LessonOwned(item));
             var heal = available.FirstOrDefault(item => item.id == "soothe" && !LessonOwned(item));
@@ -132,7 +206,7 @@ namespace Glasswake
                 var delayed = enemies.FirstOrDefault(BeforePrimary);
                 if (delayed != null) target = delayed;
             }
-            if (chosen == null || chosen.cost > battle.Focus(member) || target.Health <= 4) return false;
+            if (chosen == null || !battle.CanUse(member, chosen) || target.Health <= 4) return false;
             order = (Order.Skill, target, chosen);
             return true;
         }
