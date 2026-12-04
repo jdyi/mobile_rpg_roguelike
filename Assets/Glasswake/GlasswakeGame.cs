@@ -998,7 +998,7 @@ namespace Glasswake
             impactAmount = DrawFloatingNumber();
             recoverAmount = DrawFloatingNumber();
             extraImpactAmounts.Clear();
-            for (int i = 1; i < battle.Enemies.Length; i++) extraImpactAmounts.Add(DrawFloatingNumber());
+            for (int i = 0; i < battle.Enemies.Length; i++) extraImpactAmounts.Add(DrawFloatingNumber());
             impactSprite.enabled = false;
 
             ui.Frame(22, 517, 357, 181, Rule, Panel);

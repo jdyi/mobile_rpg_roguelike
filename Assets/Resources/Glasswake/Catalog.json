@@ -24,6 +24,106 @@
   },
   "rewards": [
     {
+      "id": "fault_sweep",
+      "name": "Fault Sweep",
+      "category": "Skill",
+      "art": "item_low_cut",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Hit up to three foes. Nearby foes take half the main hit?s Break damage.",
+      "teaches": {
+        "name": "Fault Sweep",
+        "damage": "Melee",
+        "scaling": 55,
+        "cost": 1,
+        "hits": 2,
+        "effect": "cleave",
+        "breakTactic": "Sweep",
+        "pressure": 1,
+        "splash": 35,
+        "extraTargets": 2
+      }
+    },
+    {
+      "id": "shatter_window",
+      "name": "Shatter Window",
+      "category": "Skill",
+      "art": "item_sunfall_arc",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Spend a foe?s Break for 12 power. It can take its next turn.",
+      "teaches": {
+        "name": "Shatter Window",
+        "damage": "Melee",
+        "scaling": 100,
+        "cost": 1,
+        "hits": 1,
+        "effect": "cleave",
+        "breakTactic": "CashIn"
+      }
+    },
+    {
+      "id": "aftershock",
+      "name": "Aftershock",
+      "category": "Skill",
+      "art": "item_rout",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Hit for 8 extra power after a foe misses its turn from Break, before it acts again.",
+      "teaches": {
+        "name": "Aftershock",
+        "damage": "Melee",
+        "scaling": 105,
+        "cost": 1,
+        "hits": 1,
+        "effect": "cleave",
+        "breakTactic": "PunishRecovery",
+        "pressure": 1
+      }
+    },
+    {
+      "id": "fault_talisman",
+      "name": "Fault Talisman",
+      "category": "Equipment",
+      "family": "execute",
+      "slot": "Relic",
+      "art": "item_break_knot",
+      "wornArt": "relic",
+      "tier": 3,
+      "price": 27,
+      "detail": "Spend a foe?s Break to gain 6 Ward for the turn you give back.",
+      "build": "execute",
+      "stats": {},
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "CashWard",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "id": "aftershock_badge",
+      "name": "Aftershock Badge",
+      "category": "Equipment",
+      "family": "pierce",
+      "slot": "Sigil",
+      "art": "item_pierce_pin",
+      "wornArt": "sigil",
+      "tier": 2,
+      "price": 18,
+      "detail": "Attacks and skills gain 4 power on foes recovering from a missed Break turn.",
+      "build": "pierce",
+      "stats": {},
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "RecoveryPower",
+          "amount": 4
+        }
+      ]
+    },
+    {
       "id": "bloodward",
       "name": "Bloodward Mantle",
       "category": "Equipment",
@@ -2973,9 +3073,10 @@
     {
       "id": "break",
       "name": "Stancebreaker",
-      "plan": "Spend Focus to interrupt dangerous turns and earn it back by Breaking enemies.",
+      "plan": "Spend Focus to drain one enemy?s Break before its most dangerous action.",
       "skills": "Low Cut, Pierce or Sunfall Arc",
-      "lesson": "low_cut"
+      "lesson": "low_cut",
+      "starterGear": "break_axe"
     },
     {
       "id": "guard",
@@ -3039,24 +3140,27 @@
     },
     {
       "id": "execute",
-      "name": "Finisher",
-      "plan": "Have one fighter weaken a foe and let your finisher remove it before it can act.",
-      "skills": "Cleave, Pierce or Sunfall Arc",
-      "lesson": "low_cut"
+      "name": "Break Finisher",
+      "plan": "Once a foe Breaks, decide whether to keep its lost turn or spend it for a finishing blow.",
+      "skills": "Shatter Window / Low Cut",
+      "lesson": "shatter_window",
+      "starterGear": "execute_blade"
     },
     {
       "id": "pierce",
-      "name": "Armor Piercer",
-      "plan": "Use hard skills against high Armor and leave the target exposed for others.",
-      "skills": "Pierce or Twin Thrust",
-      "lesson": "twin"
+      "name": "Recovery Hunter",
+      "plan": "Let a foe lose its turn to Break, then punish it while it recovers and before its next action.",
+      "skills": "Aftershock / Twin Thrust",
+      "lesson": "aftershock",
+      "starterGear": "aftershock_badge"
     },
     {
       "id": "flurry",
-      "name": "Flurry Breaker",
-      "plan": "Use multi-hit skills to trigger boosts and quickly wear down stability.",
-      "skills": "Volley or Twin Thrust",
-      "lesson": "twin"
+      "name": "Fault Sweeper",
+      "plan": "Aim into a cluster to pressure three Break meters. Multi-hit gear makes the splash drain more Break.",
+      "skills": "Fault Sweep / Twin Thrust",
+      "lesson": "fault_sweep",
+      "starterGear": "flurry_token"
     },
     {
       "id": "luck",

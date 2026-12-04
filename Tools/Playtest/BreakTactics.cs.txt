@@ -1,0 +1,105 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string, Glasswake.RewardDefinition> reward = id => catalog.rewards.Single(entry => entry.id == id);
+Action<bool, string> check = (ok, reason) => { if (!ok) throw new Exception(reason); };
+Func<string, int, Glasswake.FoeDefinition> foe = (name, stability) => new Glasswake.FoeDefinition
+{
+    name = name, attack = "Bump", health = 200, speed = -30, power = 3, stability = stability
+};
+Func<Glasswake.PartyBattle, Tuple<object, string, Glasswake.BattleImpact>> step = fight =>
+{
+    object actor, target;
+    string log;
+    Glasswake.BattleImpact impact;
+    check(fight.ResolveNext(out actor, out target, out log, out impact), "Missing combat action");
+    return Tuple.Create(actor, log, impact);
+};
+Action<Glasswake.PartyBattle> finish = fight =>
+{
+    var count = 0;
+    object actor, target;
+    string log;
+    Glasswake.BattleImpact impact;
+    while (fight.ResolveNext(out actor, out target, out log, out impact))
+        check(++count < 24, "Break reactions did not terminate");
+    fight.BeginRound();
+};
+
+var breaker = new Glasswake.Expedition(catalog);
+breaker.Apply(reward("break_axe"));
+breaker.Apply(reward("low_cut"));
+var battle = new Glasswake.PartyBattle(breaker, new System.Random(4), new[] { foe("Gate shell", 7), foe("Scout", 8) }, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("low_cut").teaches);
+check(step(battle).Item2.Contains("Gate shell breaks") && battle.Broken(battle.Enemies[0]) && battle.BreakLeft(battle.Enemies[1]) == 8,
+    "The focused Break drained the wrong targets");
+check(step(battle).Item2.Contains("loses the turn"), "The broken target kept its turn");
+finish(battle);
+
+var sweeper = new Glasswake.Expedition(catalog);
+sweeper.Apply(reward("fault_sweep"));
+sweeper.Apply(reward("flurry_token"));
+sweeper.Apply(reward("focus_rod"));
+var group = new[] { foe("First", 4), foe("Center", 4), foe("Third", 4), foe("Outlier", 6) };
+battle = new Glasswake.PartyBattle(sweeper, new System.Random(4), group, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[1], reward("fault_sweep").teaches);
+check(step(battle).Item2.Contains("Splash hits 2") && battle.Enemies.Take(3).All(battle.Broken) &&
+    battle.BreakLeft(battle.Enemies[3]) == 5, "Sweep did not Break the main target and its two nearest neighbours only");
+check(battle.Focus(sweeper.Ren) == 3, "Focus refunds from multiple Breaks should cap at 3");
+finish(battle);
+
+var finisher = new Glasswake.Expedition(catalog);
+finisher.Apply(reward("lancer"));
+var secondary = finisher.Active[1];
+finisher.Apply(reward("low_cut"));
+finisher.Apply(reward("shatter_window"), secondary);
+finisher.Apply(reward("fault_talisman"), secondary);
+battle = new Glasswake.PartyBattle(finisher, new System.Random(4), new[] { foe("Returning shell", 4) }, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("low_cut").teaches);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("shatter_window").teaches);
+check(step(battle).Item1 == finisher.Ren && battle.Broken(battle.Enemies[0]), "Ren did not set up a Break for the finisher");
+check(step(battle).Item2.Contains("Spent Returning shell's Break for 12 power") &&
+    battle.StateText(secondary).Contains("Ward 6") && battle.BreakLeft(battle.Enemies[0]) == 4, "The finisher did not spend Break and grant Ward");
+check(step(battle).Item2.StartsWith("Bump hits"), "Cash-in did not return the foe's queued action");
+finish(battle);
+
+var hunter = new Glasswake.Expedition(catalog);
+hunter.Apply(reward("low_cut"));
+hunter.Apply(reward("break_axe"));
+hunter.Apply(reward("aftershock"));
+hunter.Apply(reward("aftershock_badge"));
+battle = new Glasswake.PartyBattle(hunter, new System.Random(4), new[] { foe("Recovering shell", 7) }, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("low_cut").teaches);
+check(step(battle).Item1 == hunter.Ren && battle.Broken(battle.Enemies[0]), "Hunter never set up the Break");
+check(!battle.StateText(battle.Enemies[0]).Contains("Recovering"), "Recovering started before the skipped enemy turn");
+check(step(battle).Item2.Contains("loses the turn") && battle.StateText(battle.Enemies[0]).Contains("Recovering"),
+    "The recovery window did not start on the skipped enemy turn");
+finish(battle);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("aftershock").teaches);
+var punish = step(battle);
+check(punish.Item2.Contains("recovery") && punish.Item3.Damage >= 20, "Aftershock did not reward timing the recovery window");
+check(step(battle).Item2.StartsWith("Bump hits") && !battle.StateText(battle.Enemies[0]).Contains("Recovering"),
+    "Recovery did not end after the foe's next action");
+finish(battle);
+
+var withoutBadge = new Glasswake.Expedition(catalog);
+withoutBadge.Apply(reward("break_axe"));
+withoutBadge.Apply(reward("low_cut"));
+withoutBadge.Apply(reward("aftershock"));
+battle = new Glasswake.PartyBattle(withoutBadge, new System.Random(4), new[] { foe("Recovering shell", 7) }, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("low_cut").teaches);
+finish(battle);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("aftershock").teaches);
+check(punish.Item3.Damage - step(battle).Item3.Damage == (punish.Item2.Contains("critical") ? 6 : 4),
+    "Aftershock Badge did not add 4 power during recovery");
+
+foreach (var id in new[] { "break", "flurry", "execute", "pierce" })
+{
+    var guide = catalog.FindBuild(id);
+    for (int seed = 0; seed < 96; seed++)
+    {
+        var run = new Glasswake.Expedition(catalog) { TrackedBuild = guide };
+        var offers = Glasswake.RewardDraft.Roll(run, new System.Random(seed), 1);
+        check(offers.Count(entry => entry.Recruit) == 2 && offers.Contains(reward(guide.lesson)) &&
+            offers.Contains(reward(guide.starterGear)), "Opening draft missed the starter for " + id);
+    }
+}
+return new { BreakTactics = 4, RuntimeCombos = 5, OpeningDrafts = 384, BreakReactionsBounded = true };

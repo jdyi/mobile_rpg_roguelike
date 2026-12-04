@@ -16,3 +16,5 @@ Run `InitiativeTactics.cs.txt` with Unity MCP's execute_code tool to check four 
 Run `ElementTactics.cs.txt` the same way to check four elemental tactics, five interactions, and 384 opening drafts. The cases exercise payoff timing, target selection, status consumption, and the transition from starter lesson to follow-up.
 
 Run `SurvivalTactics.cs.txt` to check four survival tactics, four interactions, and 384 opening drafts. The cases verify effective healing and Ward caps, an interception against two queued specials, and one counter per Guard.
+
+Run `BreakTactics.cs.txt` to check four Break tactics, five interactions, and 384 opening drafts. The cases check nearby targets, bounded Focus refunds, the cost of spending Break, and the recovery window.

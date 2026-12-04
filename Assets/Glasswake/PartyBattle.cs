@@ -76,7 +76,7 @@ namespace Glasswake
 
         private sealed class GearResolution
         {
-            public int Power, Pressure, Leech, Drain, Recovery, Hits, ArmorPierce, Riposte, CancelWard, OverflowWard, LeechWard;
+            public int Power, Pressure, Leech, Drain, Recovery, Hits, ArmorPierce, Riposte, CancelWard, OverflowWard, LeechWard, CashWard;
             public bool DelayBurning;
             public readonly Dictionary<CombatStatus, int> Mastery = new();
             public readonly List<GearEffectDefinition> Inflict = new();
@@ -131,7 +131,8 @@ namespace Glasswake
             enemy.Definition.specialEvery > 0 &&
             (Round + enemy.FormationIndex) % (Enraged(enemy) ? Math.Max(2, enemy.Definition.specialEvery - 1) : enemy.Definition.specialEvery) == 0;
         public string StateText(PartyMember member) => states[member].Summary();
-        public string StateText(EnemySlot enemy, bool showBreak = true) => enemy.State.Summary(showBreak);
+        public string StateText(EnemySlot enemy, bool showBreak = true) =>
+            (enemy.State.Summary(showBreak) + (Recovering(enemy) ? "  Recovering" : "")).Trim();
         public bool Broken(EnemySlot enemy) => enemy.State.Broken;
         public int BreakLeft(EnemySlot enemy) => enemy.State.Stability;
         public float StabilityFraction(EnemySlot enemy) => enemy.State.Stability / (float)enemy.State.MaxStability;
@@ -294,8 +295,13 @@ namespace Glasswake
                 if (turn.Enemy != null && turn.Enemy.Health > 0)
                 {
                     actor = Acting = turn.Enemy;
-                    if (!SkipBroken(actor, turn.Enemy.Definition.name, turn.Enemy.State, out target, out message, out impact))
+                    if (SkipBroken(actor, turn.Enemy.Definition.name, turn.Enemy.State, out target, out message, out impact))
+                        recoveringFoes.Add(turn.Enemy);
+                    else
+                    {
                         message = ResolveEnemy(turn.Enemy, out target, out impact);
+                        recoveringFoes.Remove(turn.Enemy);
+                    }
                     enemyActionsSpent.Add(turn.Enemy);
                     return true;
                 }
@@ -406,6 +412,10 @@ namespace Glasswake
                     case GearEffect.Intercept:
                         if (interceptors.Add(member)) result.Notes.Add(member.Name + " readies an interception.");
                         break;
+                    case GearEffect.CashWard: result.CashWard += amount; break;
+                    case GearEffect.RecoveryPower:
+                        if (Recovering(enemy)) result.Power += amount;
+                        break;
                 }
             }
         }
@@ -475,6 +485,7 @@ namespace Glasswake
             }
             var element = skill?.Element ?? ElementTactic.None;
             int elementalSetup = PrepareElementStrike(element, enemy, gear);
+            bool cashBreak = PrepareBreakStrike(skill?.Break ?? BreakTactic.None, enemy, gear);
             if (skill?.Tactic == TurnTactic.ActLast && FoesHaveActed)
             {
                 gear.Power += 8;
@@ -503,14 +514,11 @@ namespace Glasswake
                 if (enemy.Health > 0 && enemy.State.Apply(status.Status, status.amount + gear.Mastery.GetValueOrDefault(status.Status), status.rounds, Round))
                     gear.Notes.Add(status.Status + " applied.");
             ResolveTurnTactic(member, skill, enemy, gear);
-            if (enemy.Health > 0 && enemy.State.Stagger((skill?.BreakDamage ?? 1) + gear.Pressure))
-            {
-                gear.Notes.Add(foe.name + " breaks!");
-                ApplyGear(member, GearTrigger.Break, gear);
-            }
+            if (cashBreak) SpendBreak(member, enemy, gear);
+            else ApplyPressure(member, enemy, (skill?.BreakDamage ?? 1) + gear.Pressure, gear);
             if (gear.Drain > 0 && enemy.Health > 0)
                 enemy.State.Apply(CombatStatus.Weaken, gear.Drain, 1, Round);
-            int splashDamage = skill != null && skill.extraTargets > 0 ? ResolveSplash(skill, enemy, rawDamage, gear) : 0;
+            int splashDamage = skill != null && skill.extraTargets > 0 ? ResolveSplash(member, skill, enemy, rawDamage, gear) : 0;
             splashDamage += ResolveElementStrike(element, elementalSetup, enemy, rawDamage, gear);
             int lifeSteal = Mathf.FloorToInt((damage + splashDamage) * Mathf.Clamp(stats.lifeSteal, 0, 45) / 100f);
             int stolen = Recover(member, Math.Min(damage + splashDamage, gear.Leech) + lifeSteal);
@@ -544,7 +552,7 @@ namespace Glasswake
             return DamageRules.Mitigate(raw, pierce ? 0 : Math.Max(0, armor - extraPierce)) + enemy.State.Strength(CombatStatus.Exposed);
         }
 
-        private int ResolveSplash(SkillDefinition skill, EnemySlot primary, int power, GearResolution gear)
+        private int ResolveSplash(PartyMember member, SkillDefinition skill, EnemySlot primary, int power, GearResolution gear)
         {
             int index = Array.IndexOf(Enemies, primary);
             var nearby = Enemies.Where(x => x != primary && x.Health > 0)
@@ -560,6 +568,8 @@ namespace Glasswake
                 if (enemy.Health > 0 && skill.spreadStatus && Enum.TryParse(skill.status, out CombatStatus status) &&
                     CombatState.IsHarmful(status))
                     enemy.State.Apply(status, Math.Max(1, (skill.strength + gear.Mastery.GetValueOrDefault(status)) / 2), skill.rounds, Round);
+                if (skill.Break == BreakTactic.Sweep)
+                    ApplyPressure(member, enemy, Math.Max(1, (skill.BreakDamage + gear.Pressure) / 2), gear);
             }
             if (count > 0) gear.Notes.Add("Splash hits " + count + " for " + damage + " total.");
             return damage;

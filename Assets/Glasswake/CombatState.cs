@@ -11,7 +11,7 @@ namespace Glasswake
         Status = 1, SelfStatus, Power, Execute, Exploit, Stagger, Focus, Barrier, Heal, Leech, Cleanse, Drain,
         Mastery, ArmorPierce, FlurryPower, FlurryPressure, Riposte, SecondaryFocus, LastStand, LastWard,
         DelayBurning, AfterFoes, CancelWard, AdvanceOnBreak,
-        OverflowWard, LeechWard, GuardCounter, Intercept
+        OverflowWard, LeechWard, GuardCounter, Intercept, CashWard, RecoveryPower
     }
 
     [Serializable]
@@ -38,7 +38,8 @@ namespace Glasswake
                  Trigger is not (GearTrigger.Attack or GearTrigger.Strike or GearTrigger.Skill)) ||
                 Kind == GearEffect.DelayBurning && amount != 1 ||
                 Kind == GearEffect.AdvanceOnBreak && (Trigger != GearTrigger.Break || amount != 1) ||
-                (Kind is GearEffect.OverflowWard or GearEffect.LeechWard) && Trigger is not (GearTrigger.Strike or GearTrigger.Skill or GearTrigger.Attack) ||
+                (Kind is GearEffect.OverflowWard or GearEffect.LeechWard or GearEffect.CashWard or GearEffect.RecoveryPower) &&
+                    Trigger is not (GearTrigger.Strike or GearTrigger.Skill or GearTrigger.Attack) ||
                 (Kind is GearEffect.GuardCounter or GearEffect.Intercept) && Trigger != GearTrigger.Guard ||
                 Kind == GearEffect.Intercept && amount != 1)
                 throw new InvalidOperationException("Invalid gear effect for " + item + ": " + trigger + "/" + kind);
