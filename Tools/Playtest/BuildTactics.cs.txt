@@ -28,7 +28,7 @@ int focus = fight.Focus(secondary);
 fight.Submit(Glasswake.Order.Guard,null); fight.Submit(Glasswake.Order.Attack,fight.Enemies[0]);
 check(fight.ResolveNext(out actor,out target,out log,out impact) && actor==command.Ren && fight.Focus(secondary)==focus+1,
     "Captain Signet didn't convert Ren's Guard to secondary Focus");
-var earlyBuilds = new[] { new[]{ "fire", "fire_rod", "spark" }, new[]{ "leech", "leech_fang", "twin" }, new[]{ "secondary", "secondary_flag", "soothe" } };
+var earlyBuilds = new[] { new[]{ "fire", "fire_rod", "spark" }, new[]{ "leech", "leech_fang", "twin" }, new[]{ "secondary", "secondary_flag", "rally_cut" } };
 foreach (var build in earlyBuilds) for (int seed=0; seed<96; seed++){
     var starter = new Glasswake.Expedition(catalog) { TrackedBuild = catalog.FindBuild(build[0]) };
     var offers = Glasswake.RewardDraft.Roll(starter, new System.Random(seed), 1);

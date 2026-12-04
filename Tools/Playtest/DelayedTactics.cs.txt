@@ -1,0 +1,101 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string, Glasswake.RewardDefinition> reward = id => catalog.rewards.Single(entry => entry.id == id);
+Action<bool, string> check = (ok, reason) => { if (!ok) throw new Exception(reason); };
+Func<string, int, Glasswake.FoeDefinition> foe = (name, stability) =>
+    new Glasswake.FoeDefinition { name = name, health = 200, speed = -30, power = 3, stability = stability, attack = "Jab" };
+Func<Glasswake.PartyBattle, Tuple<object, object, string, int>> step = fight =>
+{
+    object actor, target;
+    string message;
+    Glasswake.BattleImpact impact;
+    if (!fight.ResolveNext(out actor, out target, out message, out impact)) return null;
+    return Tuple.Create(actor, target, message, impact.Damage);
+};
+Action<Glasswake.PartyBattle> next = fight =>
+{
+    int guard = 0;
+    while (step(fight) != null) check(++guard < 30, "Delayed effects did not terminate");
+    fight.BeginRound();
+};
+
+var storm = new Glasswake.Expedition(catalog);
+storm.Apply(reward("gather_storm"));
+storm.Apply(reward("storm_coil"));
+var battle = new Glasswake.PartyBattle(storm, new System.Random(10), new[] { foe("Shell", 90), foe("Wing", 90) }, false);
+battle.Enemies[0].Health = 1;
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("gather_storm").teaches);
+check(step(battle).Item3.Contains("charges a spell") && battle.StateText(storm.Ren).Contains("Charging"),
+    "Gather Storm did not form a charge");
+next(battle);
+battle.Submit(Glasswake.Order.Guard, null);
+check(battle.UpcomingTurns().Count(actor => actor == storm.Ren) == 1, "Charge duplicated Ren in the turn preview");
+var release = step(battle);
+check(release.Item2 == battle.Enemies[1] && release.Item3.Contains("charged spell") &&
+    release.Item4 == 13 + storm.Ren.Power(storm.Level, Glasswake.DamageType.Magic) / 2 &&
+    !battle.StateText(storm.Ren).Contains("Charging"), "Storm Coil did not strengthen the single retargeted charge");
+check(step(battle).Item3.Contains("guards"), "The charge consumed Ren's normal order");
+next(battle);
+
+var trapper = new Glasswake.Expedition(catalog);
+trapper.Apply(reward("snare_rune"));
+trapper.Apply(reward("snare_knot"));
+battle = new Glasswake.PartyBattle(trapper, new System.Random(10), new[] { foe("Charger", 5) }, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("snare_rune").teaches);
+check(step(battle).Item3.Contains("A trap waits") && battle.StateText(battle.Enemies[0]).Contains("Trapped"),
+    "The trap did not enter the enemy's state");
+var spring = step(battle);
+check(spring.Item3.Contains("The trap hits") && spring.Item3.Contains("loses the turn") &&
+    !spring.Item3.Contains("Jab hits") && !battle.StateText(battle.Enemies[0]).Contains("Trapped"),
+    "Trap pressure did not Break the enemy before its attack");
+next(battle);
+battle.Submit(Glasswake.Order.Guard, null);
+check(step(battle).Item3.Contains("guards") && !step(battle).Item3.Contains("The trap hits"),
+    "The same trap fired twice");
+
+var echo = new Glasswake.Expedition(catalog);
+echo.Apply(reward("echo_cast"));
+echo.Apply(reward("echo_glass"));
+echo.Apply(reward("spark"));
+battle = new Glasswake.PartyBattle(echo, new System.Random(10), new[] { foe("First", 90), foe("Second", 90) }, false);
+battle.Submit(Glasswake.Order.Guard, null);
+next(battle);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("spark").teaches);
+step(battle);
+next(battle);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[1], reward("echo_cast").teaches);
+Tuple<object, object, string, int> echoHit;
+do { echoHit = step(battle); } while (echoHit != null && echoHit.Item1 != echo.Ren);
+check(echoHit != null && echoHit.Item3.Contains("Echo Cast (Hearth Spark)") &&
+    battle.StateText(battle.Enemies[1]).Contains("Burn") && battle.Focus(echo.Ren) == 1,
+    "Echo did not reuse the previous skill profile on the new target or refund Focus");
+next(battle);
+battle.Submit(Glasswake.Order.Guard, null);
+next(battle);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[1], reward("echo_cast").teaches);
+do { echoHit = step(battle); } while (echoHit != null && echoHit.Item1 != echo.Ren);
+check(echoHit != null && !echoHit.Item3.Contains("Echo Cast ("), "Echo recorded itself or reached past last round");
+
+var reserve = new Glasswake.Expedition(catalog);
+reserve.Apply(reward("reserve_force"));
+reserve.Apply(reward("reserve_buckle"));
+battle = new Glasswake.PartyBattle(reserve, new System.Random(10), new[] { foe("Shell", 90) }, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("reserve_force").teaches);
+check(step(battle).Item3.Contains("banks 9 power"), "Reserve Force did not bank power");
+next(battle);
+check(battle.StateText(reserve.Ren).Contains("Power banked"), "Banked power did not appear next round");
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]);
+check(step(battle).Item3.Contains("spends 9 banked power") && battle.StateText(reserve.Ren).Contains("Ward 5") &&
+    !battle.StateText(reserve.Ren).Contains("Power banked"), "The next hit did not spend power and grant Ward");
+next(battle);
+
+foreach (var build in catalog.builds.Where(guide => guide.family == "Delayed effects"))
+{
+    for (int seed = 0; seed < 96; seed++)
+    {
+        var run = new Glasswake.Expedition(catalog) { TrackedBuild = build };
+        var offers = Glasswake.RewardDraft.Roll(run, new System.Random(seed), 1);
+        check(offers.Count(entry => entry.Recruit) == 2 && offers.Contains(reward(build.lesson)) &&
+            offers.Contains(reward(build.starterGear)), "Opening draft missed the starter for " + build.id);
+    }
+}
+return new { DelayedTactics = 4, RuntimeCombos = 4, OpeningDrafts = 384, ReactionsBounded = true };

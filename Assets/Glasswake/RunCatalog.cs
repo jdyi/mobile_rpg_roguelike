@@ -28,7 +28,7 @@ namespace Glasswake
     [Serializable]
     public sealed class BuildGuide
     {
-        public string id, name, plan, skills, lesson, starterGear, followUpLesson;
+        public string id, name, family, plan, skills, lesson, starterGear, followUpLesson;
     }
 
     [Serializable]
@@ -79,6 +79,7 @@ namespace Glasswake
         public RewardDefinition[] rewards;
         public BuildGuide[] builds;
         public WaveDefinition[] waves;
+        public static readonly string[] BuildFamilies = { "Elements", "Survival", "Initiative", "Break", "Party coordination", "Delayed effects" };
         public BuildGuide FindBuild(string id) => Array.Find(builds, guide => guide.id == id);
 
         public static RunCatalog Load()
@@ -104,7 +105,8 @@ namespace Glasswake
                 all.Select(x => x.id).Distinct().Count() != all.Length ||
                 rewards.Count(x => x.Recruit && x.tier == 1) < 4 || rewards.Count(x => x.Equipment && x.tier == 1) < 4)
                 throw new InvalidOperationException("Provide at least four distinct entries per reward category and valid tiers and equipment slots.");
-            if (builds == null || builds.Length < 20 || builds.Any(x => x == null || string.IsNullOrWhiteSpace(x.id) ||
+            if (builds == null || builds.Length < 24 || BuildFamilies.Any(family => !builds.Any(build => build?.family == family)) ||
+                builds.Any(x => x == null || string.IsNullOrWhiteSpace(x.id) || !BuildFamilies.Contains(x.family) ||
                 string.IsNullOrWhiteSpace(x.plan) || rewards.Count(item => item.Equipment && item.build == x.id) < 2 ||
                 rewards.Where(item => item.Equipment && item.build == x.id).Select(item => item.slot).Distinct().Count() < 2 ||
                 !string.IsNullOrEmpty(x.lesson) && !rewards.Any(item => item.Lesson && item.id == x.lesson) ||

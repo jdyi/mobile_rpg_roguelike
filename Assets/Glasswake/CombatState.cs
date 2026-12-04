@@ -11,7 +11,8 @@ namespace Glasswake
         Status = 1, SelfStatus, Power, Execute, Exploit, Stagger, Focus, Barrier, Heal, Leech, Cleanse, Drain,
         Mastery, ArmorPierce, FlurryPower, FlurryPressure, Riposte, SecondaryFocus, LastStand, LastWard,
         DelayBurning, AfterFoes, CancelWard, AdvanceOnBreak,
-        OverflowWard, LeechWard, GuardCounter, Intercept, CashWard, RecoveryPower
+        OverflowWard, LeechWard, GuardCounter, Intercept, CashWard, RecoveryPower,
+        FollowPower, RelayExtra, PairWard, RedirectWard, ChargePower, TrapPressure, EchoFocus, BankWard
     }
 
     [Serializable]
@@ -38,7 +39,9 @@ namespace Glasswake
                  Trigger is not (GearTrigger.Attack or GearTrigger.Strike or GearTrigger.Skill)) ||
                 Kind == GearEffect.DelayBurning && amount != 1 ||
                 Kind == GearEffect.AdvanceOnBreak && (Trigger != GearTrigger.Break || amount != 1) ||
-                (Kind is GearEffect.OverflowWard or GearEffect.LeechWard or GearEffect.CashWard or GearEffect.RecoveryPower) &&
+                (Kind is GearEffect.OverflowWard or GearEffect.LeechWard or GearEffect.CashWard or GearEffect.RecoveryPower
+                    or GearEffect.FollowPower or GearEffect.RelayExtra or GearEffect.PairWard or GearEffect.RedirectWard
+                    or GearEffect.ChargePower or GearEffect.TrapPressure or GearEffect.EchoFocus or GearEffect.BankWard) &&
                     Trigger is not (GearTrigger.Strike or GearTrigger.Skill or GearTrigger.Attack) ||
                 (Kind is GearEffect.GuardCounter or GearEffect.Intercept) && Trigger != GearTrigger.Guard ||
                 Kind == GearEffect.Intercept && amount != 1)

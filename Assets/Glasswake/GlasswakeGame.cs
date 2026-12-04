@@ -1916,18 +1916,25 @@ namespace Glasswake
             scrim.raycastTarget = true;
             rulesOverlay = scrim.gameObject;
             var parent = scrim.transform;
-            const int pageSize = 5;
-            int pages = (run.Catalog.builds.Length + pageSize - 1) / pageSize;
+            const int pageSize = 4;
+            var groups = RunCatalog.BuildFamilies.SelectMany(family =>
+                run.Catalog.builds.Where(build => build.family == family).Select((build, i) => (build, i))
+                    .GroupBy(entry => entry.i / pageSize)
+                    .Select(group => (Family: family, Builds: group.Select(entry => entry.build).ToArray()))).ToArray();
+            int pages = groups.Length;
+            page = Mathf.Clamp(page, 0, pages - 1);
+            var current = groups[page];
             ui.Frame(79, 46, 1122, 629, Gold, Panel, parent);
             bool planningReplay = phase is Phase.Victory or Phase.Defeat;
             ui.Label(planningReplay ? "Plan the next expedition" : "Build guide", 111, 62, 630, 50, 32, Cream, bold: true, parent: parent);
-            ui.Label(planningReplay ? "Track a build to look for its gear and skill lesson in your next run."
-                : "Track a build to find its gear and recommended lesson in future rewards.",
+            ui.Label(planningReplay ? "Track a build to look for its starter rewards in your next run."
+                : "Tracking a build brings its starter rewards and follow-up lessons into future drafts.",
                 112, 111, 1048, 32, 18, Muted, parent: parent);
+            ui.Label(current.Family, 112, 148, 920, 35, 22, Mint, bold: true, parent: parent);
             int index = 0;
-            foreach (var build in run.Catalog.builds.Skip(page * pageSize).Take(pageSize))
+            foreach (var build in current.Builds)
             {
-                int y = 149 + index++ * 89;
+                int y = 190 + index++ * 100;
                 bool tracked = run.TrackedBuild == build;
                 ui.Frame(108, y, 1064, 81, tracked ? Gold : Rule, Ink, parent);
                 ui.Label(build.name, 125, y + 4, 811, 27, 20, tracked ? Gold : Cream, bold: true, parent: parent);

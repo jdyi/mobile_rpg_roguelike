@@ -41,7 +41,8 @@ namespace Glasswake
         private bool MovePendingTurn(Predicate<Turn> matches, bool toFront)
         {
             var turns = pending.ToList();
-            int index = turns.FindIndex(turn => !turn.StatusTick && (turn.Member?.Health ?? turn.Enemy.Health) > 0 && matches(turn));
+            int index = turns.FindIndex(turn => !turn.StatusTick && !turn.ChargeRelease &&
+                (turn.Member?.Health ?? turn.Enemy.Health) > 0 && matches(turn));
             int destination = toFront ? 0 : turns.Count - 1;
             if (index < 0 || index == destination) return false;
             var moved = turns[index];

@@ -7,6 +7,8 @@ namespace Glasswake
     public enum TurnTactic { None, Delay, AdvanceSecondary, ActLast, InterruptSpecial }
     public enum ElementTactic { None, SpreadBurn, Shatter, ChainMarked, DetonatePoison }
     public enum BreakTactic { None, Sweep, CashIn, PunishRecovery }
+    public enum TeamTactic { None, FollowSecondary, RedirectSpecial, RelayFocus, SetPair, FinishPair }
+    public enum DelayedTactic { None, Charge, SetTrap, Echo, BankPower }
 
     [Serializable]
     public struct BuildStats
@@ -45,13 +47,15 @@ namespace Glasswake
     [Serializable]
     public sealed class SkillDefinition
     {
-        public string name, damage, effect, status, turnTactic, elementTactic, breakTactic;
+        public string name, damage, effect, status, turnTactic, elementTactic, breakTactic, teamTactic, delayedTactic;
         public int cost, scaling, power, pressure, hits = 1, healing, strength, rounds, splash, extraTargets;
         public bool pierce, guard, spreadStatus;
         public DamageType Type => damage == "Magic" ? DamageType.Magic : DamageType.Melee;
         [NonSerialized] public TurnTactic Tactic;
         [NonSerialized] public ElementTactic Element;
         [NonSerialized] public BreakTactic Break;
+        [NonSerialized] public TeamTactic Team;
+        [NonSerialized] public DelayedTactic Delayed;
         public int BreakDamage => hits + 1 + pressure;
         public string ScalingText => Type + " " + scaling + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " Focus" +
             (extraTargets > 0 ? "  /  Splash +" + extraTargets : "");
@@ -69,6 +73,10 @@ namespace Glasswake
                 (!string.IsNullOrEmpty(breakTactic) && (!Enum.TryParse(breakTactic, out Break) ||
                     !Enum.IsDefined(typeof(BreakTactic), Break) || Break == BreakTactic.None ||
                     Break == BreakTactic.Sweep && splash == 0)) ||
+                (!string.IsNullOrEmpty(teamTactic) && (!Enum.TryParse(teamTactic, out Team) ||
+                    !Enum.IsDefined(typeof(TeamTactic), Team) || Team == TeamTactic.None)) ||
+                (!string.IsNullOrEmpty(delayedTactic) && (!Enum.TryParse(delayedTactic, out Delayed) ||
+                    !Enum.IsDefined(typeof(DelayedTactic), Delayed) || Delayed == DelayedTactic.None)) ||
                 (!string.IsNullOrEmpty(status) && (!Enum.TryParse(status, out CombatStatus parsed) ||
                     !Enum.IsDefined(typeof(CombatStatus), parsed) || rounds <= 0 || strength <= 0)))
                 throw new InvalidOperationException("Invalid skill for " + id);

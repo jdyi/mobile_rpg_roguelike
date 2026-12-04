@@ -1,0 +1,100 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string, Glasswake.RewardDefinition> reward = id => catalog.rewards.Single(entry => entry.id == id);
+Action<bool, string> check = (ok, reason) => { if (!ok) throw new Exception(reason); };
+var foe = new Glasswake.FoeDefinition { name = "Beacon", health = 220, speed = -20, power = 6, stability = 90,
+    attack = "Claw", special = "Beacon flare", specialEvery = 1, specialStatus = "Burn", statusRounds = 1 };
+Func<Glasswake.PartyBattle, Tuple<object, object, string, int>> step = fight =>
+{
+    object actor, target;
+    string message;
+    Glasswake.BattleImpact impact;
+    if (!fight.ResolveNext(out actor, out target, out message, out impact)) return null;
+    return Tuple.Create(actor, target, message, impact.Damage);
+};
+Action<Glasswake.PartyBattle> next = fight =>
+{
+    int guard = 0;
+    while (step(fight) != null) check(++guard < 30, "Reaction chain did not end");
+    fight.BeginRound();
+};
+
+var squad = new Glasswake.Expedition(catalog);
+squad.Apply(reward("archer"));
+var secondary = squad.Active[1];
+squad.Apply(reward("rally_cut"));
+squad.Apply(reward("rally_sash"));
+var battle = new Glasswake.PartyBattle(squad, new System.Random(5), new[] { foe }, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("rally_cut").teaches);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]);
+check(step(battle).Item1 == secondary, "Follow-up fixture needs a faster secondary character");
+var follow = step(battle);
+check(follow.Item1 == squad.Ren && follow.Item3.Contains("follows " + secondary.Name) && follow.Item4 >= 22,
+    "Rally Cut did not turn a secondary character's hit into a stronger follow-up");
+
+var decoy = new Glasswake.Expedition(catalog);
+decoy.Apply(reward("lancer"));
+decoy.Apply(reward("draw_the_sign"));
+decoy.Apply(reward("decoy_pin"));
+bool redirected = false;
+for (int seed = 0; seed < 40 && !redirected; seed++)
+{
+    battle = new Glasswake.PartyBattle(decoy, new System.Random(seed), new[] { foe }, true);
+    if (battle.MarkedTarget(battle.Enemies[0]) != decoy.Active[1] || battle.UpcomingTurns().First() != decoy.Ren) continue;
+    battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("draw_the_sign").teaches);
+    battle.Submit(Glasswake.Order.Attack, battle.Enemies[0]);
+    check(step(battle).Item3.Contains("redirects Beacon flare") && battle.MarkedTarget(battle.Enemies[0]) == decoy.Ren &&
+        battle.StateText(decoy.Ren).Contains("Ward 5"), "Redirect failed to update intent or grant Ward");
+    step(battle);
+    check(step(battle).Item2 == decoy.Ren, "The special ignored the new target");
+    redirected = true;
+}
+check(redirected, "No valid redirect seed");
+
+var relay = new Glasswake.Expedition(catalog);
+relay.Apply(reward("lancer"));
+relay.Apply(reward("focus_relay"));
+relay.Apply(reward("relay_charm"));
+secondary = relay.Active[1];
+battle = new Glasswake.PartyBattle(relay, new System.Random(5), new[] { foe }, false);
+battle.Submit(Glasswake.Order.Guard, null);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]);
+next(battle);
+check(battle.Focus(secondary) == 1, "Relay fixture did not spend Focus");
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("focus_relay").teaches);
+battle.Submit(Glasswake.Order.Attack, battle.Enemies[0]);
+Tuple<object, object, string, int> action;
+do { action = step(battle); } while (action != null && action.Item1 != relay.Ren);
+check(action != null && action.Item3.Contains("gains 2 Focus") && battle.Focus(secondary) == 3,
+    "Relay Charm did not pass 2 Focus and honor the cap");
+
+var crosscut = new Glasswake.Expedition(catalog);
+crosscut.Apply(reward("lancer"));
+secondary = crosscut.Active[1];
+crosscut.Apply(reward("crosscut_signal"));
+crosscut.Apply(reward("crosscut_finish"), secondary);
+crosscut.Apply(reward("crosscut_pact"), secondary);
+battle = new Glasswake.PartyBattle(crosscut, new System.Random(4), new[] { foe }, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("crosscut_signal").teaches);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("crosscut_finish").teaches);
+check(step(battle).Item3.Contains("primes Crosscut") && battle.StateText(battle.Enemies[0]).Contains("Crosscut"),
+    "The first character did not set a Crosscut mark");
+check(step(battle).Item3.Contains("completes Crosscut") && battle.StateText(secondary).Contains("Ward 5") &&
+    !battle.StateText(battle.Enemies[0]).Contains("Crosscut") && battle.BreakLeft(battle.Enemies[0]) == 83,
+    "The second character failed to consume Crosscut for bonus Break and Ward");
+next(battle);
+battle.Submit(Glasswake.Order.Guard, null);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("crosscut_finish").teaches);
+check(!step(battle).Item3.Contains("completes Crosscut") && !step(battle).Item3.Contains("completes Crosscut"),
+    "Crosscut replayed an already consumed mark");
+
+foreach (var build in catalog.builds.Where(guide => guide.family == "Party coordination"))
+{
+    for (int seed = 0; seed < 96; seed++)
+    {
+        var run = new Glasswake.Expedition(catalog) { TrackedBuild = build };
+        var offers = Glasswake.RewardDraft.Roll(run, new System.Random(seed), 1);
+        check(offers.Count(entry => entry.Recruit) == 2 && offers.Contains(reward(build.lesson)) &&
+            offers.Contains(reward(build.starterGear)), "Opening draft missed the starter for " + build.id);
+    }
+}
+return new { TeamTactics = 4, RuntimeCombos = 4, OpeningDrafts = 384, CrosscutConsumedOnce = true };

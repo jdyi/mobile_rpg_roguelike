@@ -24,13 +24,362 @@
   },
   "rewards": [
     {
+      "id": "rally_cut",
+      "name": "Rally Cut",
+      "category": "Skill",
+      "art": "item_twin",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Gain 7 power if another secondary character hit this target this round.",
+      "teaches": {
+        "name": "Rally Cut",
+        "damage": "Melee",
+        "scaling": 110,
+        "cost": 1,
+        "hits": 1,
+        "effect": "pierce",
+        "teamTactic": "FollowSecondary"
+      }
+    },
+    {
+      "id": "draw_the_sign",
+      "name": "Draw the Sign",
+      "category": "Skill",
+      "art": "item_rout",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Hit and redirect this foe's queued special from an ally to the caster.",
+      "teaches": {
+        "name": "Draw the Sign",
+        "damage": "Melee",
+        "scaling": 100,
+        "cost": 1,
+        "hits": 1,
+        "effect": "pierce",
+        "teamTactic": "RedirectSpecial"
+      }
+    },
+    {
+      "id": "focus_relay",
+      "name": "Focus Relay",
+      "category": "Skill",
+      "art": "item_clearmind",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Hit and pass 1 Focus to a secondary character who can use it.",
+      "teaches": {
+        "name": "Focus Relay",
+        "damage": "Magic",
+        "scaling": 90,
+        "cost": 1,
+        "hits": 1,
+        "effect": "omen",
+        "teamTactic": "RelayFocus"
+      }
+    },
+    {
+      "id": "crosscut_signal",
+      "name": "Crosscut Signal",
+      "category": "Skill",
+      "art": "item_mirror_mark",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Expose your target. Prime Crosscut for a different ally through next round.",
+      "teaches": {
+        "name": "Crosscut Signal",
+        "damage": "Melee",
+        "scaling": 95,
+        "cost": 1,
+        "hits": 1,
+        "effect": "pierce",
+        "teamTactic": "SetPair",
+        "status": "Exposed",
+        "strength": 2,
+        "rounds": 1
+      }
+    },
+    {
+      "id": "crosscut_finish",
+      "name": "Crosscut Finish",
+      "category": "Skill",
+      "art": "item_low_cut",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Spend an ally's Crosscut mark for 12 power and 3 Break.",
+      "teaches": {
+        "name": "Crosscut Finish",
+        "damage": "Melee",
+        "scaling": 105,
+        "cost": 1,
+        "hits": 1,
+        "effect": "pierce",
+        "teamTactic": "FinishPair"
+      }
+    },
+    {
+      "id": "gather_storm",
+      "name": "Gather Storm",
+      "category": "Skill",
+      "art": "item_spark",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Strike lightly. Release a charged spell before normal actions next round.",
+      "teaches": {
+        "name": "Gather Storm",
+        "damage": "Magic",
+        "scaling": 65,
+        "cost": 1,
+        "hits": 1,
+        "effect": "omen",
+        "delayedTactic": "Charge"
+      }
+    },
+    {
+      "id": "snare_rune",
+      "name": "Snare Rune",
+      "category": "Skill",
+      "art": "item_briarhand",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Prime a trap that hits before the foe's next action, through next round.",
+      "teaches": {
+        "name": "Snare Rune",
+        "damage": "Magic",
+        "scaling": 65,
+        "cost": 1,
+        "hits": 1,
+        "effect": "omen",
+        "delayedTactic": "SetTrap"
+      }
+    },
+    {
+      "id": "echo_cast",
+      "name": "Echo Cast",
+      "category": "Skill",
+      "art": "item_chronicle",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Echo last round's skill at 70% damage. Echo skips its special tactics.",
+      "teaches": {
+        "name": "Echo Cast",
+        "damage": "Magic",
+        "scaling": 100,
+        "cost": 2,
+        "hits": 1,
+        "effect": "omen",
+        "delayedTactic": "Echo"
+      }
+    },
+    {
+      "id": "reserve_force",
+      "name": "Reserve Force",
+      "category": "Skill",
+      "art": "item_rout",
+      "wornArt": "lesson",
+      "tier": 2,
+      "detail": "Strike lightly. Gain 9 power on your first hit next round.",
+      "teaches": {
+        "name": "Reserve Force",
+        "damage": "Melee",
+        "scaling": 60,
+        "cost": 1,
+        "hits": 1,
+        "effect": "pierce",
+        "delayedTactic": "BankPower"
+      }
+    },
+    {
+      "id": "rally_sash",
+      "name": "Rally Sash",
+      "category": "Equipment",
+      "family": "secondary",
+      "slot": "Ward",
+      "art": "item_secondary_signet",
+      "wornArt": "shield",
+      "tier": 2,
+      "price": 18,
+      "detail": "Rally Cut's follow-up gains 4 more power.",
+      "build": "secondary",
+      "stats": {
+        "armor": 1
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "FollowPower",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "decoy_pin",
+      "name": "Decoy Pin",
+      "category": "Equipment",
+      "family": "cleanse",
+      "slot": "Sigil",
+      "art": "item_cleanse_bell",
+      "wornArt": "circlet",
+      "tier": 2,
+      "price": 18,
+      "detail": "Gain 5 Ward when Draw the Sign takes a special from an ally.",
+      "build": "cleanse",
+      "stats": {
+        "speed": 2
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "RedirectWard",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "relay_charm",
+      "name": "Relay Charm",
+      "category": "Equipment",
+      "family": "focus",
+      "slot": "Relic",
+      "art": "item_focus_coil",
+      "wornArt": "relic",
+      "tier": 2,
+      "price": 18,
+      "detail": "Focus Relay passes 1 additional Focus, up to the recipient's cap.",
+      "build": "focus",
+      "stats": {
+        "magic": 1
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "RelayExtra",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "crosscut_pact",
+      "name": "Crosscut Pact",
+      "category": "Equipment",
+      "family": "crit",
+      "slot": "Sigil",
+      "art": "item_crit_oath",
+      "wornArt": "circlet",
+      "tier": 2,
+      "price": 18,
+      "detail": "When you activate an ally's Crosscut mark, gain 5 Ward.",
+      "build": "crit",
+      "stats": {
+        "crit": 3
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "PairWard",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "storm_coil",
+      "name": "Storm Coil",
+      "category": "Equipment",
+      "family": "regen",
+      "slot": "Sigil",
+      "art": "item_regen_seed",
+      "wornArt": "circlet",
+      "tier": 2,
+      "price": 18,
+      "detail": "Your charged spell deals 5 additional power.",
+      "build": "regen",
+      "stats": {
+        "magic": 1
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "ChargePower",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "snare_knot",
+      "name": "Snare Knot",
+      "category": "Equipment",
+      "family": "dodge",
+      "slot": "Relic",
+      "art": "item_dodge_charm",
+      "wornArt": "relic",
+      "tier": 2,
+      "price": 18,
+      "detail": "Your trap takes 3 Break before the enemy acts.",
+      "build": "dodge",
+      "stats": {
+        "magic": 1
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "TrapPressure",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "echo_glass",
+      "name": "Echo Glass",
+      "category": "Equipment",
+      "family": "luck",
+      "slot": "Sigil",
+      "art": "item_luck_charm",
+      "wornArt": "circlet",
+      "tier": 2,
+      "price": 18,
+      "detail": "Restore 1 Focus when Echo Cast repeats a skill.",
+      "build": "luck",
+      "stats": {
+        "magic": 1
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "EchoFocus",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "reserve_buckle",
+      "name": "Reserve Buckle",
+      "category": "Equipment",
+      "family": "desperate",
+      "slot": "Ward",
+      "art": "item_desperate_ward",
+      "wornArt": "shield",
+      "tier": 2,
+      "price": 18,
+      "detail": "Gain 5 Ward when you spend banked power.",
+      "build": "desperate",
+      "stats": {
+        "armor": 1
+      },
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "BankWard",
+          "amount": 5
+        }
+      ]
+    },
+    {
       "id": "fault_sweep",
       "name": "Fault Sweep",
       "category": "Skill",
       "art": "item_low_cut",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Hit up to three foes. Nearby foes take half the main hit?s Break damage.",
+      "detail": "Hit up to three foes. Nearby foes take half the main hit's Break damage.",
       "teaches": {
         "name": "Fault Sweep",
         "damage": "Melee",
@@ -51,7 +400,7 @@
       "art": "item_sunfall_arc",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Spend a foe?s Break for 12 power. It can take its next turn.",
+      "detail": "Spend a foe's Break for 12 power. It can take its next turn.",
       "teaches": {
         "name": "Shatter Window",
         "damage": "Melee",
@@ -91,7 +440,7 @@
       "wornArt": "relic",
       "tier": 3,
       "price": 27,
-      "detail": "Spend a foe?s Break to gain 6 Ward for the turn you give back.",
+      "detail": "Spend a foe's Break to gain 6 Ward for the turn you give back.",
       "build": "execute",
       "stats": {},
       "effects": [
@@ -2996,6 +3345,7 @@
   "builds": [
     {
       "id": "intercept",
+      "family": "Survival",
       "name": "Escort Guard",
       "plan": "Guard when an enemy marks a fragile ally. Intercept its special, then stack Ward or a counter.",
       "skills": "Guard / Hold Fast",
@@ -3004,6 +3354,7 @@
     },
     {
       "id": "handoff",
+      "family": "Initiative",
       "name": "Handoff Captain",
       "plan": "Pull a secondary character ahead of a threat. Set up their best turn with Break or Focus.",
       "skills": "Call the Play / Guard",
@@ -3012,6 +3363,7 @@
     },
     {
       "id": "closer",
+      "family": "Initiative",
       "name": "Last Light",
       "plan": "Let enemies act before you. Plan your defenses around the risk and land a stronger closing blow.",
       "skills": "Last Light / Guard",
@@ -3020,6 +3372,7 @@
     },
     {
       "id": "interrupt",
+      "family": "Initiative",
       "name": "Signal Cutter",
       "plan": "Act before a telegraphed special to turn it into an ordinary attack. Expose the target to help the party Break it.",
       "skills": "Cut the Signal / Mark",
@@ -3028,6 +3381,7 @@
     },
     {
       "id": "leech",
+      "family": "Survival",
       "name": "Blood Drinker",
       "plan": "Attack while wounded to steal HP. Add Bloodward Mantle to turn health you steal into Ward for an ally.",
       "skills": "Cleave or Twin Thrust",
@@ -3036,6 +3390,7 @@
     },
     {
       "id": "fire",
+      "family": "Elements",
       "name": "Cinder Mage",
       "plan": "Build Burn on one target, then spread stronger Burn to nearby foes.",
       "skills": "Hearth Spark / Wildfire",
@@ -3045,6 +3400,7 @@
     },
     {
       "id": "poison",
+      "family": "Elements",
       "name": "Spore Alchemist",
       "plan": "Grow Poison with Briar Grasp. Choose whether to keep its damage ticking or cash out with Venom Burst.",
       "skills": "Briar Grasp / Venom Burst",
@@ -3054,6 +3410,7 @@
     },
     {
       "id": "frost",
+      "family": "Elements",
       "name": "Winter Controller",
       "plan": "Chill to slow a threat. Freeze it with Icebreaker and choose when to shatter the ice for damage and Break.",
       "skills": "Riptide / Icebreaker",
@@ -3063,6 +3420,7 @@
     },
     {
       "id": "mark",
+      "family": "Elements",
       "name": "Mark and Shatter",
       "plan": "Expose enemies across the formation, then chain lightning through the marked group.",
       "skills": "Chain Lightning / Mirror Mark",
@@ -3072,14 +3430,16 @@
     },
     {
       "id": "break",
+      "family": "Break",
       "name": "Stancebreaker",
-      "plan": "Spend Focus to drain one enemy?s Break before its most dangerous action.",
+      "plan": "Spend Focus to drain one enemy's Break before its most dangerous action.",
       "skills": "Low Cut, Pierce or Sunfall Arc",
       "lesson": "low_cut",
       "starterGear": "break_axe"
     },
     {
       "id": "guard",
+      "family": "Survival",
       "name": "Iron Counterguard",
       "plan": "Guard just before an enemy hits you. Return damage once per round and use the extra Focus for the next turn.",
       "skills": "Bulwark or Hold Fast",
@@ -3088,6 +3448,7 @@
     },
     {
       "id": "ward",
+      "family": "Survival",
       "name": "Barrier Bastion",
       "plan": "At full health, your excess healing becomes Ward. Protect a wounded ally, then keep healing after it recovers.",
       "skills": "Soothing Light / Wardlight",
@@ -3097,41 +3458,53 @@
     },
     {
       "id": "focus",
-      "name": "Focus Engine",
-      "plan": "Start with a full meter and fund expensive skills by Guarding and Breaking.",
-      "skills": "Twin Thrust, Sunfall Arc or Star Collapse",
-      "lesson": "twin"
+      "family": "Party coordination",
+      "name": "Focus Relay",
+      "plan": "Keep a secondary character casting by passing Focus during your own attack.",
+      "skills": "Focus Relay / Guard",
+      "lesson": "focus_relay",
+      "starterGear": "relay_charm"
     },
     {
       "id": "cleanse",
-      "name": "Dawn Medic",
-      "plan": "Guard to cleanse and resist ailments, then heal the lowest-health secondary character.",
-      "skills": "Mend, Soothing Light or Wardlight",
-      "lesson": "soothe"
+      "family": "Party coordination",
+      "name": "Decoy Duelist",
+      "plan": "Read a special, then take its target off a vulnerable ally before the foe acts.",
+      "skills": "Draw the Sign / Guard",
+      "lesson": "draw_the_sign",
+      "starterGear": "decoy_pin"
     },
     {
       "id": "regen",
-      "name": "Green Renewal",
-      "plan": "Trade burst for health every round. Break and Guard keep you alive while Regen works.",
-      "skills": "Mend or Bulwark",
-      "lesson": "soothe"
+      "family": "Delayed effects",
+      "name": "Storm Caller",
+      "plan": "Trade damage now for a charged hit before next round's actions.",
+      "skills": "Gather Storm / Guard",
+      "lesson": "gather_storm",
+      "starterGear": "storm_coil"
     },
     {
       "id": "crit",
-      "name": "Glassblade Crit",
-      "plan": "Crit skills hit hard and help fund the next turn, but this party is fragile.",
-      "skills": "Volley or Sunfall Arc",
-      "lesson": "sunfall_arc"
+      "family": "Party coordination",
+      "name": "Crosscut Partners",
+      "plan": "Prime one target then use a different character to cash out the combo before it expires.",
+      "skills": "Crosscut Signal / Crosscut Finish",
+      "lesson": "crosscut_signal",
+      "starterGear": "crosscut_pact",
+      "followUpLesson": "crosscut_finish"
     },
     {
       "id": "dodge",
-      "name": "Evasive Riposte",
-      "plan": "Dodge normal attacks to counter and build Focus. Still Guard boss specials.",
-      "skills": "Rally or Bulwark",
-      "lesson": "grit"
+      "family": "Delayed effects",
+      "name": "Snare Setter",
+      "plan": "Prime a trap on the enemy you want to rush into its own defeat or Break.",
+      "skills": "Snare Rune / Guard",
+      "lesson": "snare_rune",
+      "starterGear": "snare_knot"
     },
     {
       "id": "tempo",
+      "family": "Initiative",
       "name": "Tempo Duelist",
       "plan": "Hit before a threat to push it behind the party, then build Haste or delay Burning targets with the Cinder Clock.",
       "skills": "Dusk Step / Rallying Blow",
@@ -3140,6 +3513,7 @@
     },
     {
       "id": "execute",
+      "family": "Break",
       "name": "Break Finisher",
       "plan": "Once a foe Breaks, decide whether to keep its lost turn or spend it for a finishing blow.",
       "skills": "Shatter Window / Low Cut",
@@ -3148,6 +3522,7 @@
     },
     {
       "id": "pierce",
+      "family": "Break",
       "name": "Recovery Hunter",
       "plan": "Let a foe lose its turn to Break, then punish it while it recovers and before its next action.",
       "skills": "Aftershock / Twin Thrust",
@@ -3156,6 +3531,7 @@
     },
     {
       "id": "flurry",
+      "family": "Break",
       "name": "Fault Sweeper",
       "plan": "Aim into a cluster to pressure three Break meters. Multi-hit gear makes the splash drain more Break.",
       "skills": "Fault Sweep / Twin Thrust",
@@ -3164,25 +3540,30 @@
     },
     {
       "id": "luck",
-      "name": "Fortune Engine",
-      "plan": "Take Luck gear early and trade some raw strength for better drafts.",
-      "skills": "A low-cost base skill or Hearth Spark",
-      "lesson": "spark"
+      "family": "Delayed effects",
+      "name": "Echo Caster",
+      "plan": "Plan one useful skill this round and replay its main hit, status or healing next round.",
+      "skills": "Echo Cast / Any skill",
+      "lesson": "echo_cast",
+      "starterGear": "echo_glass"
     },
     {
       "id": "secondary",
+      "family": "Party coordination",
       "name": "Secondary Commander",
-      "plan": "Give Ren the standard and use Guard to fund the secondary characters' skills.",
-      "skills": "Mend, Bulwark or a varied set of secondary skills",
-      "lesson": "soothe",
+      "plan": "Send a secondary character first, then focus your later attack on the same target.",
+      "skills": "Rally Cut / Guard",
+      "lesson": "rally_cut",
       "starterGear": "secondary_flag"
     },
     {
       "id": "desperate",
-      "name": "Last Stand",
-      "plan": "Fight near half HP and use emergency wards to stay in range of your damage bonus.",
-      "skills": "Low Cut, Cleave or Sunfall Arc",
-      "lesson": "low_cut"
+      "family": "Delayed effects",
+      "name": "Reserve Striker",
+      "plan": "Choose a light hit now to bank power for the next round, then spend it on a priority target.",
+      "skills": "Reserve Force / Any hit",
+      "lesson": "reserve_force",
+      "starterGear": "reserve_buckle"
     }
   ]
 }

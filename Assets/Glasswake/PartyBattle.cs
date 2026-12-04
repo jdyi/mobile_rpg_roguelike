@@ -71,12 +71,13 @@ namespace Glasswake
             public Order Order;
             public SkillDefinition Skill;
             public int Initiative;
-            public bool StatusTick;
+            public bool StatusTick, ChargeRelease;
         }
 
         private sealed class GearResolution
         {
             public int Power, Pressure, Leech, Drain, Recovery, Hits, ArmorPierce, Riposte, CancelWard, OverflowWard, LeechWard, CashWard;
+            public int FollowPower, RelayExtra, PairWard, RedirectWard, ChargePower, TrapPressure, EchoFocus, BankWard;
             public bool DelayBurning;
             public readonly Dictionary<CombatStatus, int> Mastery = new();
             public readonly List<GearEffectDefinition> Inflict = new();
@@ -130,9 +131,12 @@ namespace Glasswake
         public bool SpecialThisRound(EnemySlot enemy) => !interruptedSpecials.Contains(enemy) && !enemyActionsSpent.Contains(enemy) &&
             enemy.Definition.specialEvery > 0 &&
             (Round + enemy.FormationIndex) % (Enraged(enemy) ? Math.Max(2, enemy.Definition.specialEvery - 1) : enemy.Definition.specialEvery) == 0;
-        public string StateText(PartyMember member) => states[member].Summary();
+        public string StateText(PartyMember member) =>
+            (states[member].Summary() + (charges.ContainsKey(member) ? "  Charging" : "") +
+                (bankedPower.TryGetValue(member, out var bank) && bank.Round == Round ? "  Power banked" : "")).Trim();
         public string StateText(EnemySlot enemy, bool showBreak = true) =>
-            (enemy.State.Summary(showBreak) + (Recovering(enemy) ? "  Recovering" : "")).Trim();
+            (enemy.State.Summary(showBreak) + (Recovering(enemy) ? "  Recovering" : "") +
+                (traps.ContainsKey(enemy) ? "  Trapped" : "") + (pairMarks.ContainsKey(enemy) ? "  Crosscut" : "")).Trim();
         public bool Broken(EnemySlot enemy) => enemy.State.Broken;
         public int BreakLeft(EnemySlot enemy) => enemy.State.Stability;
         public float StabilityFraction(EnemySlot enemy) => enemy.State.Stability / (float)enemy.State.MaxStability;
@@ -142,7 +146,7 @@ namespace Glasswake
         public IEnumerable<object> UpcomingTurns()
         {
             if (Resolving)
-                return pending.Where(turn => !turn.StatusTick && (turn.Member?.Health ?? turn.Enemy.Health) > 0)
+                return pending.Where(turn => !turn.StatusTick && !turn.ChargeRelease && (turn.Member?.Health ?? turn.Enemy.Health) > 0)
                     .Select(turn => (object)turn.Member ?? turn.Enemy);
             return run.Active.Where(x => x.Health > 0).Cast<object>().Concat(Enemies.Where(x => x.Health > 0))
                 .OrderByDescending(Initiative);
@@ -192,6 +196,7 @@ namespace Glasswake
         public void BeginRound()
         {
             Round++;
+            AdvanceTacticRound();
             guarded.Clear();
             interruptedSpecials.Clear();
             enemyActionsSpent.Clear();
@@ -238,6 +243,9 @@ namespace Glasswake
                 pending.Enqueue(new Turn { Member = member, StatusTick = true });
             foreach (var enemy in Enemies.Where(x => x.Health > 0 && HasRoundTick(x.State, x.Health < x.MaxHealth)))
                 pending.Enqueue(new Turn { Enemy = enemy, StatusTick = true });
+            foreach (var member in run.Active.Where(member => member.Health > 0 &&
+                charges.TryGetValue(member, out var charge) && charge.Round == Round))
+                pending.Enqueue(new Turn { Member = member, ChargeRelease = true });
             foreach (var command in orders) command.Initiative = Initiative(command.Member);
             var enemyTurns = Enemies.Where(x => x.Health > 0).Select(x =>
                 new Turn { Enemy = x, Initiative = Initiative(x) });
@@ -254,7 +262,8 @@ namespace Glasswake
             {
                 if ((turn.Member?.Health ?? turn.Enemy.Health) <= 0) continue;
                 actor = (object)turn.Member ?? turn.Enemy;
-                if (turn.StatusTick)
+                if (turn.ChargeRelease) pose = MotionPose.Skill;
+                else if (turn.StatusTick)
                 {
                     var state = turn.Member != null ? states[turn.Member] : turn.Enemy.State;
                     pose = state.Strength(CombatStatus.Burn) + state.Strength(CombatStatus.Poison) > 0
@@ -289,7 +298,7 @@ namespace Glasswake
                 if (turn.Member != null && turn.Member.Health > 0)
                 {
                     actor = Acting = turn.Member;
-                    message = ResolveMember(turn, out target, out impact);
+                    message = turn.ChargeRelease ? ReleaseCharge(turn.Member, out target, out impact) : ResolveMember(turn, out target, out impact);
                     return true;
                 }
                 if (turn.Enemy != null && turn.Enemy.Health > 0)
@@ -299,8 +308,8 @@ namespace Glasswake
                         recoveringFoes.Add(turn.Enemy);
                     else
                     {
-                        message = ResolveEnemy(turn.Enemy, out target, out impact);
                         recoveringFoes.Remove(turn.Enemy);
+                        message = ResolveEnemy(turn.Enemy, out target, out impact);
                     }
                     enemyActionsSpent.Add(turn.Enemy);
                     return true;
@@ -416,6 +425,14 @@ namespace Glasswake
                     case GearEffect.RecoveryPower:
                         if (Recovering(enemy)) result.Power += amount;
                         break;
+                    case GearEffect.FollowPower: result.FollowPower += amount; break;
+                    case GearEffect.RelayExtra: result.RelayExtra += amount; break;
+                    case GearEffect.PairWard: result.PairWard += amount; break;
+                    case GearEffect.RedirectWard: result.RedirectWard += amount; break;
+                    case GearEffect.ChargePower: result.ChargePower += amount; break;
+                    case GearEffect.TrapPressure: result.TrapPressure += amount; break;
+                    case GearEffect.EchoFocus: result.EchoFocus += amount; break;
+                    case GearEffect.BankWard: result.BankWard += amount; break;
                 }
             }
         }
@@ -446,7 +463,9 @@ namespace Glasswake
             target = enemy;
             var foe = enemy.Definition;
             var stats = member.Stats(run.Level);
-            var skill = turn.Order == Order.Skill && focus[member] >= turn.Skill.cost ? turn.Skill : null;
+            var command = turn.Order == Order.Skill && focus[member] >= turn.Skill.cost ? turn.Skill : null;
+            var skill = EchoProfile(member, command);
+            bool replaying = skill != command;
             var type = skill?.Type ?? member.AttackType;
             int power = Math.Max(1, (type == DamageType.Magic ? stats.magic : stats.melee) - state.Strength(CombatStatus.Weaken));
             int hits = skill?.hits ?? 0;
@@ -455,7 +474,7 @@ namespace Glasswake
             int recovered = 0;
             if (skill != null)
             {
-                focus[member] -= skill.cost;
+                focus[member] -= command.cost;
                 if (skill.guard) guarded.Add(member);
             }
             else
@@ -483,16 +502,19 @@ namespace Glasswake
                 recovered = Recover(healed, potentialHealing);
                 GrantWard(healed, Math.Min(gear.OverflowWard, potentialHealing - recovered), gear);
             }
-            var element = skill?.Element ?? ElementTactic.None;
+            var element = command?.Element ?? ElementTactic.None;
             int elementalSetup = PrepareElementStrike(element, enemy, gear);
-            bool cashBreak = PrepareBreakStrike(skill?.Break ?? BreakTactic.None, enemy, gear);
-            if (skill?.Tactic == TurnTactic.ActLast && FoesHaveActed)
+            bool cashBreak = PrepareBreakStrike(command?.Break ?? BreakTactic.None, enemy, gear);
+            PrepareTeamStrike(member, command, enemy, gear);
+            ApplyBankedPower(member, gear);
+            if (command?.Tactic == TurnTactic.ActLast && FoesHaveActed)
             {
                 gear.Power += 8;
                 gear.Notes.Add("The final strike gains 8 power.");
             }
             int rawDamage = DamageRules.Scale(power, (skill?.scaling ?? 60) * hits,
                 bonus + (skill?.power ?? 0) + gear.Power, stats.damagePercent);
+            if (replaying) rawDamage = Math.Max(1, rawDamage * 70 / 100);
             int damage = MitigateStrike(enemy, rawDamage, type, skill?.pierce == true, gear.ArmorPierce);
             bool critical = random.Next(100) < Mathf.Clamp(stats.crit, 0, 50);
             if (critical)
@@ -513,13 +535,16 @@ namespace Glasswake
             foreach (var status in gear.Inflict)
                 if (enemy.Health > 0 && enemy.State.Apply(status.Status, status.amount + gear.Mastery.GetValueOrDefault(status.Status), status.rounds, Round))
                     gear.Notes.Add(status.Status + " applied.");
-            ResolveTurnTactic(member, skill, enemy, gear);
+            ResolveTurnTactic(member, command, enemy, gear);
             if (cashBreak) SpendBreak(member, enemy, gear);
             else ApplyPressure(member, enemy, (skill?.BreakDamage ?? 1) + gear.Pressure, gear);
             if (gear.Drain > 0 && enemy.Health > 0)
                 enemy.State.Apply(CombatStatus.Weaken, gear.Drain, 1, Round);
-            int splashDamage = skill != null && skill.extraTargets > 0 ? ResolveSplash(member, skill, enemy, rawDamage, gear) : 0;
+            int splashDamage = skill != null && skill.extraTargets > 0 ?
+                ResolveSplash(member, skill, enemy, rawDamage, gear, command.Break == BreakTactic.Sweep) : 0;
             splashDamage += ResolveElementStrike(element, elementalSetup, enemy, rawDamage, gear);
+            ResolveTeamStrike(member, command, enemy, gear);
+            ResolveDelayedStrike(member, command, skill, enemy, gear);
             int lifeSteal = Mathf.FloorToInt((damage + splashDamage) * Mathf.Clamp(stats.lifeSteal, 0, 45) / 100f);
             int stolen = Recover(member, Math.Min(damage + splashDamage, gear.Leech) + lifeSteal);
             gear.Recovery += stolen;
@@ -540,7 +565,7 @@ namespace Glasswake
             }
             string effect = skill?.effect ?? (type == DamageType.Magic ? "pierce" : "slash");
             impact = new BattleImpact(skill != null ? MotionPose.Skill : MotionPose.Attack, effect, damage, healed, recovered);
-            string action = skill != null ? " uses " + skill.name + " for " : " hits for ";
+            string action = command != null ? " uses " + command.name + (replaying ? " (" + skill.name + ")" : "") + " for " : " hits for ";
             string result = member.Name + action + damage + (critical ? " critical " : " ") + type.ToString().ToLowerInvariant() + " damage.";
             if (recovered > 0) result += " " + healed.Name + " recovers " + recovered + " HP.";
             return result + Notes(gear);
@@ -552,7 +577,7 @@ namespace Glasswake
             return DamageRules.Mitigate(raw, pierce ? 0 : Math.Max(0, armor - extraPierce)) + enemy.State.Strength(CombatStatus.Exposed);
         }
 
-        private int ResolveSplash(PartyMember member, SkillDefinition skill, EnemySlot primary, int power, GearResolution gear)
+        private int ResolveSplash(PartyMember member, SkillDefinition skill, EnemySlot primary, int power, GearResolution gear, bool sweep)
         {
             int index = Array.IndexOf(Enemies, primary);
             var nearby = Enemies.Where(x => x != primary && x.Health > 0)
@@ -568,7 +593,7 @@ namespace Glasswake
                 if (enemy.Health > 0 && skill.spreadStatus && Enum.TryParse(skill.status, out CombatStatus status) &&
                     CombatState.IsHarmful(status))
                     enemy.State.Apply(status, Math.Max(1, (skill.strength + gear.Mastery.GetValueOrDefault(status)) / 2), skill.rounds, Round);
-                if (skill.Break == BreakTactic.Sweep)
+                if (sweep)
                     ApplyPressure(member, enemy, Math.Max(1, (skill.BreakDamage + gear.Pressure) / 2), gear);
             }
             if (count > 0) gear.Notes.Add("Splash hits " + count + " for " + damage + " total.");
@@ -593,6 +618,19 @@ namespace Glasswake
 
         private string ResolveEnemy(EnemySlot enemy, out object target, out BattleImpact impact)
         {
+            string trap = SpringTrap(enemy, out int trapDamage);
+            if (enemy.Health <= 0)
+            {
+                target = enemy;
+                impact = new BattleImpact(MotionPose.Hit, "omen", trapDamage);
+                return trap.TrimEnd();
+            }
+            if (SkipBroken(enemy, enemy.Definition.name, enemy.State, out target, out string skipped, out impact))
+            {
+                recoveringFoes.Add(enemy);
+                impact = new BattleImpact(MotionPose.Hit, "omen", trapDamage);
+                return trap + skipped;
+            }
             var definition = enemy.Definition;
             var survivors = run.Active.Where(x => x.Health > 0).ToArray();
             var marked = OriginalSpecialTarget(enemy);
@@ -608,7 +646,7 @@ namespace Glasswake
                 ApplyGear(member, GearTrigger.Dodge, counter);
                 int returned = CounterStrike(enemy, counter.Riposte);
                 impact = new BattleImpact(MotionPose.Attack, "miss", counterDamage: returned);
-                return member.Name + " dodges " + definition.attack + "." +
+                return trap + member.Name + " dodges " + definition.attack + "." +
                     (returned > 0 ? " Counter for " + returned + "." : "") + Notes(counter);
             }
             bool magic = special && definition.specialDamage != "Melee";
@@ -651,7 +689,7 @@ namespace Glasswake
             }
             impact = new BattleImpact(special ? MotionPose.Skill : MotionPose.Attack,
                 blocked || damage == 0 ? "ward" : special ? "omen" : "claw", damage, member, gear.Recovery, retaliation);
-            return (special ? definition.special : definition.attack) + " hits " + member.Name + " for " + damage +
+            return trap + (special ? definition.special : definition.attack) + " hits " + member.Name + " for " + damage +
                 (magic ? " magic." : " melee.") + Notes(gear);
         }
 
