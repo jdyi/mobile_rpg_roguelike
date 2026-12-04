@@ -133,14 +133,14 @@ namespace Glasswake
             string role = preview.MaxFocus == 0 ? "Mana caster" : preview.MaxMana == 0 ? "Focus fighter" : "Focus and Mana";
             ui.Label(role + "  /  " + preview.BaseSkill.name, 58, 458, 423, 30, 18, Mint);
             ui.Label($"{preview.MaxHealth(1)} HP    {preview.MaxMana} Mana    {preview.MaxFocus} Focus", 58, 490, 423, 30, 17, Cream);
-            ui.Label(selected.detail, 58, 523, 423, 42, 16, Muted, TextAnchor.UpperLeft);
+            ui.Label(selected.detail, 58, 519, 423, 42, 16, Muted, TextAnchor.UpperLeft);
             if (available)
                 ui.Label(preview.BaseSkill.ScalingText, 58, 573, 423, 32, 16, Mint, bold: true);
             else
             {
-                ui.Label(ExpeditionsLabel(selected), 58, 570, 423, 19, 16, Gold, bold: true);
-                ui.Label(Objective(selected.UnlockMilestone, selected.unlockCount), 58, 588, 423, 17, 15, Cream);
-                ui.Label(Objective(selected.UnlockCompanion, selected.unlockWithCount), 58, 604, 423, 17, 15, Cream);
+                ui.Label(ExpeditionsLabel(selected), 58, 564, 423, 19, 16, Gold, bold: true);
+                ui.Label(Objective(selected.UnlockMilestone, selected.unlockCount), 58, 581, 423, 17, 15, Cream);
+                ui.Label(Objective(selected.UnlockCompanion, selected.unlockWithCount), 58, 597, 423, 17, 15, Cream);
             }
             for (int i = 0; i < leaders.Length; i++)
             {
