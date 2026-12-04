@@ -1,0 +1,102 @@
+var catalog = Glasswake.RunCatalog.Load();
+Func<string, Glasswake.RewardDefinition> reward = id => catalog.rewards.Single(entry => entry.id == id);
+Action<bool, string> check = (ok, reason) => { if (!ok) throw new Exception(reason); };
+Func<string, int, Glasswake.FoeDefinition> foe = (name, speed) => new Glasswake.FoeDefinition
+{
+    name = name, attack = "Bump", health = 175, speed = speed, power = 6, stability = 70,
+    special = "Sting", specialEvery = 1, specialStatus = "Burn", statusRounds = 2
+};
+var threats = new[] { foe("First hornet", -10), foe("Second hornet", -20) };
+Func<Glasswake.PartyBattle, Tuple<object, object, string, Glasswake.BattleImpact>> step = fight =>
+{
+    object actor, target;
+    string log;
+    Glasswake.BattleImpact impact;
+    check(fight.ResolveNext(out actor, out target, out log, out impact), "Missing combat action");
+    return Tuple.Create(actor, target, log, impact);
+};
+
+var leech = new Glasswake.Expedition(catalog);
+leech.Apply(reward("lancer"));
+leech.Apply(reward("leech_fang"));
+leech.Apply(reward("bloodward"));
+var recipient = leech.Active[1];
+var battle = new Glasswake.PartyBattle(leech, new System.Random(5), threats, false);
+check(battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]) && battle.Submit(Glasswake.Order.Attack, battle.Enemies[1]),
+    "Leech orders could not be submitted");
+check(step(battle).Item4.Recovery == 0 && !battle.StateText(recipient).Contains("Ward"),
+    "Bloodward should require HP the wearer actually steals");
+typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(leech.Ren, 20);
+battle = new Glasswake.PartyBattle(leech, new System.Random(5), threats, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0]);
+battle.Submit(Glasswake.Order.Attack, battle.Enemies[1]);
+var stolen = step(battle);
+check(stolen.Item1 == leech.Ren && stolen.Item4.Recovery > 0 &&
+    battle.StateText(recipient).Contains("Ward " + Math.Min(6, stolen.Item4.Recovery)),
+    "Wounded Ren's lifesteal did not provide equal, capped Ward to his ally");
+
+var healer = new Glasswake.Expedition(catalog);
+healer.Apply(reward("lancer"));
+healer.Apply(reward("soothe"));
+healer.Apply(reward("overflow_charm"));
+recipient = healer.Active[1];
+int maximum = recipient.MaxHealth(healer.Level);
+typeof(Glasswake.PartyMember).GetProperty("Health").SetValue(recipient, maximum - 2);
+battle = new Glasswake.PartyBattle(healer, new System.Random(5), threats, false);
+battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("soothe").teaches);
+battle.Submit(Glasswake.Order.Attack, battle.Enemies[1]);
+var heal = step(battle);
+check(heal.Item4.Healed == recipient && heal.Item4.Recovery == 2 && recipient.Health == maximum &&
+    battle.StateText(recipient).Contains("Ward 8") && !battle.StateText(healer.Ren).Contains("Ward"),
+    "Overheal did not go to the recipient, or incorrectly turned useful healing into Ward");
+
+var duelist = new Glasswake.Expedition(catalog);
+duelist.Apply(reward("counter_seal"));
+duelist.Apply(reward("guard_shield"));
+battle = new Glasswake.PartyBattle(duelist, new System.Random(5), threats, false);
+battle.Submit(Glasswake.Order.Guard, null);
+check(step(battle).Item3.Contains("readies a counter"), "Guard did not arm the Counter Seal");
+var first = step(battle);
+var second = step(battle);
+check(first.Item4.CounterDamage == 7 && first.Item4.Damage == 0 && second.Item4.CounterDamage == 0,
+    "A Ward-absorbed block should trigger one counter, and a second hit should not trigger it again");
+
+var escort = new Glasswake.Expedition(catalog);
+escort.Apply(reward("lancer"));
+var protector = escort.Active[1];
+escort.Apply(reward("escort_shield"), protector);
+escort.Apply(reward("counter_seal"), protector);
+bool matchedSeed = false;
+for (int seed = 0; seed < 100 && !matchedSeed; seed++)
+{
+    battle = new Glasswake.PartyBattle(escort, new System.Random(seed), threats, false);
+    if (battle.Enemies.Any(enemy => battle.MarkedTarget(enemy) != escort.Ren)) continue;
+    battle.Submit(Glasswake.Order.Attack, battle.Enemies[0]);
+    battle.Submit(Glasswake.Order.Guard, null);
+    check(step(battle).Item1 == protector, "The escort did not act before the telegraphed attacks");
+    check(battle.MarkedTarget(battle.Enemies[0]) == protector && battle.MarkedTarget(battle.Enemies[1]) == escort.Ren,
+        "One interception redirected more than one previewed target");
+    check(step(battle).Item1 == escort.Ren, "Ren's queued attack was lost");
+    first = step(battle);
+    second = step(battle);
+    check(first.Item2 == protector && first.Item4.CounterDamage > 0 && !battle.StateText(protector).Contains("Burn") &&
+        second.Item2 == escort.Ren && second.Item4.CounterDamage == 0,
+        "The escort did not intercept and counter exactly one special");
+    check(!battle.SpecialThisRound(battle.Enemies[0]) && !battle.Threatened(escort.Ren),
+        "Spent specials stayed visible after resolution");
+    matchedSeed = true;
+}
+check(matchedSeed, "Seed search did not find two specials threatening Ren");
+
+foreach (var id in new[] { "leech", "ward", "guard", "intercept" })
+{
+    var guide = catalog.FindBuild(id);
+    for (int seed = 0; seed < 96; seed++)
+    {
+        var run = new Glasswake.Expedition(catalog) { TrackedBuild = guide };
+        var offers = Glasswake.RewardDraft.Roll(run, new System.Random(seed), 1);
+        check(offers.Count(entry => entry.Recruit) == 2 && offers.Contains(reward(guide.lesson)) &&
+            offers.Contains(reward(guide.starterGear)), "Missing the opening reward for " + id);
+    }
+}
+return new { SurvivalTactics = 4, RuntimeCombos = 4, OpeningDrafts = 384, CounterAndInterceptBounded = true };

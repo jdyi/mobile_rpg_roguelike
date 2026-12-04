@@ -1292,7 +1292,8 @@ namespace Glasswake
                         var number = extraImpactAmounts[extraNumber++];
                         number.enabled = true;
                         var splashCenter = figure.Home + new Vector2(figure.Frame.sizeDelta.x * .5f, -figure.Frame.sizeDelta.y * .51f);
-                        PositionNumber(number, splashCenter, frame, splash.ToString(), Cream);
+                        PositionNumber(number, splashCenter, frame, splash.ToString(),
+                            unit == lastActor && actionImpact.CounterDamage > 0 ? Gold : Cream);
                     }
                 }
             }

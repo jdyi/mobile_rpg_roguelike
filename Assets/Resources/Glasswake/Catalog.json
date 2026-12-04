@@ -24,6 +24,126 @@
   },
   "rewards": [
     {
+      "id": "bloodward",
+      "name": "Bloodward Mantle",
+      "category": "Equipment",
+      "family": "leech",
+      "slot": "Ward",
+      "art": "item_bloodglass",
+      "wornArt": "shield",
+      "tier": 3,
+      "price": 27,
+      "detail": "When you leech HP, give that much Ward to a threatened or wounded ally (up to 6).",
+      "build": "leech",
+      "stats": {
+        "armor": 1
+      },
+      "effects": [
+        {
+          "trigger": "Strike",
+          "kind": "LeechWard",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "id": "overflow_charm",
+      "name": "Overflow Charm",
+      "category": "Equipment",
+      "family": "ward",
+      "slot": "Sigil",
+      "art": "item_ward_charm",
+      "wornArt": "sigil",
+      "tier": 2,
+      "price": 18,
+      "detail": "Your healing skills turn up to 8 excess healing into Ward for the ally you heal.",
+      "build": "ward",
+      "stats": {
+        "magic": 2
+      },
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "OverflowWard",
+          "amount": 8
+        }
+      ]
+    },
+    {
+      "id": "counter_seal",
+      "name": "Counter Seal",
+      "category": "Equipment",
+      "family": "guard",
+      "slot": "Sigil",
+      "art": "item_guard_bell",
+      "wornArt": "sigil",
+      "tier": 2,
+      "price": 18,
+      "detail": "Guard primes one counter. Your first blocked hit each round returns up to 7 damage.",
+      "build": "guard",
+      "stats": {
+        "armor": 1
+      },
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "GuardCounter",
+          "amount": 7
+        }
+      ]
+    },
+    {
+      "id": "escort_shield",
+      "name": "Escort Shield",
+      "category": "Equipment",
+      "family": "intercept",
+      "slot": "Ward",
+      "art": "item_guard_shield",
+      "wornArt": "shield",
+      "tier": 2,
+      "price": 18,
+      "detail": "Guard to intercept the first special aimed at another ally this round.",
+      "build": "intercept",
+      "stats": {
+        "armor": 2
+      },
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Intercept",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "escort_token",
+      "name": "Escort Token",
+      "category": "Equipment",
+      "family": "intercept",
+      "slot": "Relic",
+      "art": "item_break_knot",
+      "wornArt": "relic",
+      "tier": 3,
+      "price": 27,
+      "detail": "Guard grants 4 Ward. It also primes a counter for the first hit you block this round.",
+      "build": "intercept",
+      "stats": {
+        "health": 2
+      },
+      "effects": [
+        {
+          "trigger": "Guard",
+          "kind": "Barrier",
+          "amount": 4
+        },
+        {
+          "trigger": "Guard",
+          "kind": "GuardCounter",
+          "amount": 5
+        }
+      ]
+    },
+    {
       "id": "wildfire",
       "name": "Wildfire",
       "category": "Skill",
@@ -2775,6 +2895,14 @@
   ],
   "builds": [
     {
+      "id": "intercept",
+      "name": "Escort Guard",
+      "plan": "Guard when an enemy marks a fragile ally. Intercept its special, then stack Ward or a counter.",
+      "skills": "Guard / Hold Fast",
+      "lesson": "grit",
+      "starterGear": "escort_shield"
+    },
+    {
       "id": "handoff",
       "name": "Handoff Captain",
       "plan": "Pull a secondary character ahead of a threat. Set up their best turn with Break or Focus.",
@@ -2801,7 +2929,7 @@
     {
       "id": "leech",
       "name": "Blood Drinker",
-      "plan": "Convert damage into recovery. Use a hard-hitting skill while wounded.",
+      "plan": "Attack while wounded to steal HP. Add Bloodward Mantle to turn health you steal into Ward for an ally.",
       "skills": "Cleave or Twin Thrust",
       "lesson": "twin",
       "starterGear": "leech_fang"
@@ -2852,16 +2980,19 @@
     {
       "id": "guard",
       "name": "Iron Counterguard",
-      "plan": "Guard a telegraphed strike, then spend the saved HP and Focus on a heavy skill.",
+      "plan": "Guard just before an enemy hits you. Return damage once per round and use the extra Focus for the next turn.",
       "skills": "Bulwark or Hold Fast",
-      "lesson": "grit"
+      "lesson": "grit",
+      "starterGear": "counter_seal"
     },
     {
       "id": "ward",
       "name": "Barrier Bastion",
-      "plan": "Layer timed wards and renew them between enemy specials.",
-      "skills": "Wardlight or Bulwark",
-      "lesson": "wardlight"
+      "plan": "At full health, your excess healing becomes Ward. Protect a wounded ally, then keep healing after it recovers.",
+      "skills": "Soothing Light / Wardlight",
+      "lesson": "soothe",
+      "followUpLesson": "wardlight",
+      "starterGear": "overflow_charm"
     },
     {
       "id": "focus",
