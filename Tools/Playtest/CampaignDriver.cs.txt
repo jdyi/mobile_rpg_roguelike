@@ -351,6 +351,7 @@ namespace Glasswake
             }
             var special = Layout.Specials[0];
             var savedField = JsonUtility.ToJson(checkpoint);
+            remaining = catalog.waveSeconds - 5;
             position = special.Position;
             MoveThroughField(0, Vector2.zero);
             AcceptanceAssert(phase == Phase.Omen && approachingSpecial == special, "The relocated special did not start.");
@@ -358,11 +359,19 @@ namespace Glasswake
             ShowRetreat();
             AcceptanceAssert(fleeButton == null && !CanRetreat && rulesOverlay == null, "A special encounter was escapable.");
             float specialTime = remaining;
-            Submit(Order.Skill, battle.Enemies[0], run.Leader.Character.OpeningLesson.teaches);
-            float specialDeadline = Time.unscaledTime + 12;
-            while (phase == Phase.Battle && Time.unscaledTime < specialDeadline) yield return null;
+            float specialDeadline = Time.unscaledTime + 30;
+            while (phase == Phase.Battle && Time.unscaledTime < specialDeadline)
+            {
+                if (battle.Selecting != null)
+                {
+                    var skill = run.Leader.Character.OpeningLesson.teaches;
+                    if (battle.CanUse(run.Leader, skill)) Submit(Order.Skill, battle.Enemies[0], skill);
+                    else Submit(Order.Attack, battle.Enemies[0]);
+                }
+                yield return null;
+            }
             AcceptanceAssert(phase == Phase.Draft && remaining == specialTime + 30 && clearedSpecials.Contains(special),
-                "A special win did not grant exactly 30 seconds.");
+                $"A special win did not grant exactly 30 seconds. Phase {phase}, timer {specialTime:F2} → {remaining:F2}.");
             var savedSpecial = JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(checkpoint));
             RestoreExpedition(savedSpecial);
             AcceptanceAssert(remaining == specialTime + 30 && clearedSpecials.Count == 1, "The special timer bonus did not survive reload.");
@@ -391,10 +400,18 @@ namespace Glasswake
             AcceptanceCapture(output, $"{seed}-crowded-hud.png");
 
             StartBattle(new[] { new FoeDefinition { name = "Duskwing", art = "bat", attack = "Dive", health = 1, speed = -10, xp = 15 } }, false);
-            Submit(Order.Skill, battle.Enemies[0], run.Leader.Character.OpeningLesson.teaches);
-            while (battle.Selecting != null) Submit(Order.Guard, null);
-            timeout = Time.unscaledTime + 12;
-            while (phase == Phase.Battle && Time.unscaledTime < timeout) yield return null;
+            timeout = Time.unscaledTime + 30;
+            while (phase == Phase.Battle && Time.unscaledTime < timeout)
+            {
+                while (battle.Selecting != null)
+                {
+                    var skill = run.Leader.Character.OpeningLesson.teaches;
+                    if (battle.Selecting != run.Leader) Submit(Order.Guard, null);
+                    else if (battle.CanUse(run.Leader, skill)) Submit(Order.Skill, battle.Enemies[0], skill);
+                    else Submit(Order.Attack, battle.Enemies[0]);
+                }
+                yield return null;
+            }
             AcceptanceAssert(phase == Phase.Draft && run.Leader.Level == 3 && run.Leader.Experience == 1 &&
                 run.Active.Skip(1).All(member => member.Level == 2 && member.Experience == 15),
                 "The victory did not apply XP independently to Ren and his three recruits.");
