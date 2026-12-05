@@ -7,6 +7,7 @@ namespace Glasswake
 {
     public sealed partial class GlasswakeGame
     {
+        private const float BattlefieldHeight = 503;
         private static readonly Color BattleFace = Hex("1B2236");
         private static readonly Color BattleEdge = Hex("53627A");
         private static readonly Color BattleRow = Hex("252F46");
@@ -30,41 +31,52 @@ namespace Glasswake
             return root;
         }
 
-        private void DrawBattleHeader()
+        private void DrawBattlefield()
         {
             ui.Box(0, 0, 1280, 720, Hex("121726"));
-            string kind = boss ? "GATE BOSS" : specialFight != null ? "SPECIAL ENCOUNTER" : "WILD ENCOUNTER";
-            ui.Label(kind + "   /   LV " + battle.Enemies[0].Level, 24, 10, 680, 22, 14, ManualEncounter ? Rose : Gold, bold: true);
-            ui.Label(ManualEncounter ? battle.Enemies[0].Definition.name : run.CurrentWave.region + " · " + encounterTerrain,
-                22, 32, 699, 46, 33, Cream, bold: true);
-            battleHelpButton = BattleUtility("Battle help", 738, 29, 128, 44, ShowBattleHelp);
+            var scenery = ui.RectAt("Battlefield", 0, 0, FieldWidth, BattlefieldHeight).gameObject.AddComponent<RawImage>();
+            scenery.texture = ui.SpriteFor(Arena)?.texture;
+            scenery.raycastTarget = false;
+            if (scenery.texture != null)
+            {
+                float nativeHeight = FieldWidth * scenery.texture.height / scenery.texture.width;
+                // Anchor the ground at the bottom and extend the top edge of the pixel sky.
+                scenery.uvRect = new Rect(0, 0, 1, BattlefieldHeight / nativeHeight);
+            }
+            ui.Picture("battle_veil", 0, BattlefieldHeight - 152, FieldWidth, 152, preserveAspect: false);
+        }
+
+        private void DrawBattleOverlays()
+        {
+            var overlay = ui.RectAt("Battle overlays", 0, 0, FieldWidth, 74);
+            battleHelpButton = BattleUtility("Battle help", ManualEncounter ? 926 : 800, 17, 128, 48, ShowBattleHelp, overlay);
             autoLabel = null;
             if (!ManualEncounter)
             {
-                var autoButton = BattleUtility("", 874, 29, 108, 44, ToggleAuto);
+                var autoButton = BattleUtility("", 940, 17, 114, 48, ToggleAuto, overlay);
                 autoButton.name = "Toggle auto battle";
-                autoLabel = ui.Label("", 0, 0, 108, 44, 16, Cream, TextAnchor.MiddleCenter, true, autoButton.transform);
+                autoLabel = ui.Label("", 0, 0, 114, 48, 16, Cream, TextAnchor.MiddleCenter, true, autoButton.transform);
             }
 
-            var timer = InsetPanel(1000, 13, 258, 61, accent: ManualEncounter ? Rose : Gold);
+            var timer = InsetPanel(1066, 13, 192, 56, overlay, ManualEncounter ? Rose : Gold);
             forecast = null;
             if (boss)
-                ui.Label("GATE SEALED", 10, 0, 238, 61, 19, Rose, TextAnchor.MiddleCenter, true, timer);
+                ui.Label("GATE SEALED", 10, 0, 172, 56, 18, Rose, TextAnchor.MiddleCenter, true, timer);
             else
             {
-                forecast = ui.Label("", 15, 5, 228, 22, 13, Muted, TextAnchor.MiddleRight, parent: timer);
-                clock = ui.Label("", 15, 25, 228, 31, 26, Cream, TextAnchor.MiddleRight, true, timer);
+                forecast = ui.Label("", 9, 4, 174, 21, 12, Muted, TextAnchor.MiddleCenter, parent: timer);
+                clock = ui.Label("", 9, 22, 174, 29, 25, Cream, TextAnchor.MiddleCenter, true, timer);
                 UpdateClock();
             }
 
-            var rail = InsetPanel(22, 82, 1236, 42);
-            ui.Label("TURN ORDER", 15, 0, 128, 42, 15, Muted, bold: true, parent: rail);
-            ui.Box(140, 10, 1, 22, BattleEdge, rail);
-            roundLabel = ui.Label("", 1049, 0, 169, 42, 17, Gold, TextAnchor.MiddleRight, true, rail);
+            var rail = InsetPanel(22, 17, 729, 48, overlay);
+            ui.Label("TURN ORDER", 14, 0, 99, 48, 14, Muted, bold: true, parent: rail);
+            ui.Box(114, 12, 1, 24, BattleEdge, rail);
+            roundLabel = ui.Label("", 623, 0, 92, 48, 16, Gold, TextAnchor.MiddleRight, true, rail);
             turnOrder.Clear();
             for (int i = 0; i < battle.Enemies.Length + run.Active.Count; i++)
             {
-                var marker = ui.Box(154 + 44 * i, 5, 35, 32, BattleFace, rail);
+                var marker = ui.Box(124 + 41 * i, 8, 35, 32, BattleFace, rail);
                 var portrait = ui.Picture("", 4, 0, 27, 28, marker.transform);
                 var team = ui.Box(7, 29, 21, 2, Gold, marker.transform);
                 turnOrder.Add((marker, portrait, team));

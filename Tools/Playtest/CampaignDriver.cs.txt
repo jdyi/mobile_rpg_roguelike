@@ -246,6 +246,13 @@ namespace Glasswake
             }
             AcceptanceAssert(phase == Phase.Battle && !ManualEncounter && distance >= encounterAt,
                 "Field movement failed to trigger the more widely spaced wild fight.");
+            AcceptanceBattleOverlays();
+            AcceptanceClick("Battle help");
+            AcceptanceAssert(rulesOverlay != null, "The overlaid Battle help button did not open its sheet.");
+            AcceptanceClick("Back to battle");
+            AcceptanceClick("Toggle auto battle");
+            AcceptanceAssert(autoBattle && autoLabel.text == "Auto on", "The overlaid Auto button did not enable auto battle.");
+            AcceptanceClick("Toggle auto battle");
             yield return new WaitForSecondsRealtime(.35f);
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-battle.png");
@@ -356,6 +363,7 @@ namespace Glasswake
             MoveThroughField(0, Vector2.zero);
             AcceptanceAssert(phase == Phase.Omen && approachingSpecial == special, "The relocated special did not start.");
             BeginBattle(new[] { new FoeDefinition { name = special.foe.name, art = special.foe.art, attack = "Swipe", health = 1, speed = -10 } }, false, special);
+            AcceptanceBattleOverlays();
             ShowRetreat();
             AcceptanceAssert(fleeButton == null && !CanRetreat && rulesOverlay == null, "A special encounter was escapable.");
             float specialTime = remaining;
@@ -379,6 +387,7 @@ namespace Glasswake
             record("SPECIAL | no flee | victory adds 30 seconds | bonus persisted through reload");
 
             StartBattle(new[] { run.CurrentWave.boss }, true);
+            AcceptanceBattleOverlays();
             AcceptanceAssert(fleeButton == null && !CanRetreat, "A mandatory gate boss was escapable.");
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-gate-battle.png");
@@ -388,6 +397,7 @@ namespace Glasswake
                 run.Apply(monster);
             var foes = run.CurrentWave.encounters;
             StartBattle(Enumerable.Range(0, Expedition.FormationLimit).Select(i => foes[i % foes.Length]).ToArray(), false);
+            AcceptanceBattleOverlays();
             AcceptanceAssert(targets.Count == 8 && battleParty.Count == 4 && turnOrder.Count == 12 &&
                 targets.All(target => target.interactable), "The crowded battle lost a target, party row, or initiative slot.");
             AcceptanceAssert(targets.Select((target, index) => target.GetComponentInChildren<Text>().text
@@ -426,6 +436,26 @@ namespace Glasswake
             AcceptanceCapture(output, $"{seed}-individual-xp.png");
             record("INDIVIDUAL XP | Ren Lv. 3 and 1 XP | three allies Lv. 2 and 15 XP each | new reward recruit Lv. 3");
             record("PASS | field layout | timed bottles | walk-in cottage interactions | wild-only flee | +30s special win | compact orders and skills | individual XP");
+        }
+
+        private void AcceptanceBattleOverlays()
+        {
+            var art = GetComponentsInChildren<RawImage>().Single(image => image.name == "Battlefield");
+            var overlay = battleHelpButton.transform.parent;
+            var labels = overlay.GetComponentsInChildren<Text>().Select(label => label.text).ToArray();
+            AcceptanceAssert(art.texture != null && art.rectTransform.anchoredPosition == Vector2.zero &&
+                art.rectTransform.sizeDelta.x == FieldWidth && art.rectTransform.sizeDelta.y >= 478 &&
+                art.transform.GetSiblingIndex() < overlay.GetSiblingIndex() && labels.Contains("TURN ORDER") &&
+                labels.Contains("Battle help") && (autoLabel == null) == ManualEncounter &&
+                labels.Any(text => boss ? text == "GATE SEALED" : text.Contains(specialFight == null ? "WIN −10S" : "WIN +30S")),
+                "The battle artwork or top overlay controls were missing.");
+            AcceptanceAssert(!GetComponentsInChildren<Text>().Any(label =>
+                label.text.Contains("ENCOUNTER   /   LV") || label.text.Contains("GATE BOSS   /   LV") ||
+                label.text.StartsWith(run.CurrentWave.region + " · ")), "The old battle heading was still visible.");
+            var rail = (RectTransform)roundLabel.transform.parent;
+            AcceptanceAssert(turnOrder.All(turn => turn.Marker.rectTransform.anchoredPosition.x + turn.Marker.rectTransform.sizeDelta.x
+                < roundLabel.rectTransform.anchoredPosition.x &&
+                turn.Marker.rectTransform.parent == rail), "Turn order portraits overlapped the round counter.");
         }
 
         private IEnumerator PlayAcceptanceExpedition(int seed, string output, Action<string> record, CampaignPlan plan, bool review)

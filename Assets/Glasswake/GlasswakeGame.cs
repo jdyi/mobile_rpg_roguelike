@@ -53,7 +53,6 @@ namespace Glasswake
         private float remaining, distance, encounterAt, transitionAt, responseAt, walkDistance;
         private Vector2 position, facing;
         private RegionMap region;
-        private EncounterTerrain encounterTerrain;
         private string battleArena;
         private FieldAtmosphere atmosphere;
         private Vector2 fieldOrigin, cameraPosition, cameraVelocity;
@@ -1040,8 +1039,8 @@ namespace Glasswake
         {
             boss = isBoss;
             specialFight = special;
-            encounterTerrain = boss ? EncounterTerrain.Courtyard : region.TerrainAt(position);
-            battleArena = run.CurrentWave.ArenaFor(encounterTerrain);
+            var terrain = boss ? EncounterTerrain.Courtyard : region.TerrainAt(position);
+            battleArena = run.CurrentWave.ArenaFor(terrain);
             if (ManualEncounter) autoBattle = false;
             int pressure = run.Pressure(boss ? 0 : remaining);
             if (special != null) pressure = Mathf.Max(1, pressure);
@@ -1060,10 +1059,7 @@ namespace Glasswake
 
         private void DrawBattle()
         {
-            DrawBattleHeader();
-            InsetPanel(22, 132, 1236, 375);
-            ui.Picture(Arena, 26, 136, 1228, 367, preserveAspect: false);
-            ui.Picture("battle_veil", 26, 351, 1228, 152, preserveAspect: false);
+            DrawBattlefield();
             figures.Clear();
 
             bool grid = battle.Enemies.Length > 4;
@@ -1108,6 +1104,7 @@ namespace Glasswake
             for (int i = 0; i < battle.Enemies.Length; i++) extraImpactAmounts.Add(DrawFloatingNumber());
             impactSprite.enabled = false;
 
+            DrawBattleOverlays();
             DrawBattleConsole(grid);
             RefreshBattle();
         }
