@@ -491,7 +491,7 @@ def terrain_border(p,px,py,edges,tones):
         if radius:
             p.line(px+x,py+y,px+a,py+b,tones[1])
 
-def make_map(index, region, wave=None):
+def make_map(index, region, wave=None, review_art=None):
     name,grass,water,dirt,path,light=region
     rng=random.Random(8431+index)
     terrain=[list("g"*W) for _ in range(H)]
@@ -585,6 +585,8 @@ def make_map(index, region, wave=None):
                 (x+4*w//5,y+h),(x+w//4,y+h)],tone)
     tree,flower,stone,cottage,fountain=field_props(region)
     castle=opening_keep() if index==0 else castle_sprite(region)
+    if review_art:
+        tree, castle = review_art
     for y,row in enumerate(terrain):
         for x,kind in enumerate(row):
             px,py=x*TILE,y*TILE
@@ -635,6 +637,9 @@ def make_map(index, region, wave=None):
         scenery.append((22*TILE,x*TILE+6,fountain,False))
     for py,px,asset,mirror in sorted(scenery,key=lambda placement:placement[0]):
         stamp_at_feet(p,asset,px,py,mirror)
+    if review_art:
+        p.save("review_castle_green")
+        return
     p.save(name)
     (OUT/(name+"_terrain.txt")).write_text("\n".join("".join(row) for row in terrain), encoding="ascii")
     cottage.save("field_cottage_" + name)

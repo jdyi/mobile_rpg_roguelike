@@ -82,6 +82,26 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "castle-art")
+            {
+                if (!reviewFirstEncounter) EnterCastleGreenReview();
+                AcceptanceAssert(run.Active.Count == 2 && !saveExpedition, "Expected an isolated two-character art review.");
+                for (int i = 0; i < 110; i++)
+                {
+                    if (phase == Phase.Field && i >= 6) MoveThroughField(.05f, Vector2.up);
+                    if (phase == Phase.Battle && i >= 42 && battle.Selecting != null)
+                        Submit(Order.Skill, battle.Enemies[0], battle.Selecting.BaseSkill);
+                    yield return new WaitForEndOfFrame();
+                    AcceptanceCapture(output, $"castle-art-{i:000}.png");
+                    if (phase == Phase.Draft) break;
+                    yield return new WaitForSecondsRealtime(.035f);
+                }
+                AcceptanceAssert(battle != null && battle.Enemies[0].Definition.art == "review_slime" &&
+                    (phase == Phase.Draft || battle.Enemies[0].Health < battle.Enemies[0].Definition.health),
+                    "The party did not land a hit in the courtyard.");
+                record("PASS | Castle Green walk, secondary character and courtyard impact");
+                yield break;
+            }
             // Keep the test's local checkpoint independent of a player's expedition.
             checkpointKey = $"Glasswake.Acceptance.{seed}";
             checkpoint = null;

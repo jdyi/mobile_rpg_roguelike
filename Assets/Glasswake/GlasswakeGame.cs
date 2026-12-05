@@ -143,6 +143,7 @@ namespace Glasswake
             }
             ui = new GlasswakeView(transform);
             catalog = RunCatalog.Load();
+            if (StartCastleGreenReview()) return;
             LoadRoster();
             checkpoint = ReadCheckpoint();
             openingMap = Resources.LoadAsync<Texture2D>("Glasswake/Pixel/" + catalog.waves[0].mapArt);
@@ -410,6 +411,12 @@ namespace Glasswake
             }
             if (distance < encounterAt || !region.CanEncounter(position)) return;
 
+            if (reviewFirstEncounter)
+            {
+                reviewFirstEncounter = false;
+                StartBattle(new[] { run.CurrentWave.encounters.First(foe => foe.art == "review_slime") }, false);
+                return;
+            }
             StartBattle(run.RollEncounter(random, run.Pressure(remaining)), false);
         }
 
@@ -1040,7 +1047,7 @@ namespace Glasswake
             boss = isBoss;
             specialFight = special;
             var terrain = boss ? EncounterTerrain.Courtyard : region.TerrainAt(position);
-            battleArena = run.CurrentWave.ArenaFor(terrain);
+            battleArena = foes.Any(foe => foe.art == "review_slime") ? "review_courtyard" : run.CurrentWave.ArenaFor(terrain);
             if (ManualEncounter) autoBattle = false;
             int pressure = run.Pressure(boss ? 0 : remaining);
             if (special != null) pressure = Mathf.Max(1, pressure);

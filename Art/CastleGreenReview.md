@@ -1,0 +1,14 @@
+﻿# Castle Green art review
+
+In Unity, choose **Glasswake → Play Castle Green art review**. Walk away from the gate with Ren and Iona. After 42 map pixels of travel, their first ordinary encounter is a Bramble Slime in the courtyard. Both characters use the normal battle commands. Stop Play mode to leave the rehearsal. The rehearsal keeps its roster and expedition in memory.
+
+## Drawing at gameplay scale
+
+- Draw the face once per facing. Ren uses dark violet hair and a blue tunic. Iona uses copper hair, a tied ponytail and a lance. Preserve the dark eye clusters when adding gear.
+- Fit each actor frame into 28 × 35 pixels and keep the boot baseline at row 32. Each row contains eight frames. In order, the rows are front walk, back walk, side walk, attack, skill, guard, hit, fallen and idle. The engine mirrors the side walk.
+- For attacks, draw the ready pose in column 0, anticipation in column 1, contact in column 2 and recovery in column 3. Damage resolves on contact. Keep the grip aligned with the existing gear layer and provide an unarmed atlas for equipped blades.
+- Draw the five slime frames as rest, breath, crouch, extension and recoil. Keep the flower and eyes readable through each change of shape.
+- Keep the courtyard's feet and shadows below the horizon. The 320 × 128 image leaves room for the turn order and timer. Keep the uppermost pixel row clear because wider camera framing can extend that row.
+- Export using point filtering, clamp wrapping, disabled mipmaps and the supplied Unity metadata. Review at phone size with combat controls visible.
+
+Run `python -B Art/CastleGreenStyle.py` from the project root to regenerate the ten preview textures. The acceptance player's `castle-art` plan walks the party into the encounter, submits skills and captures gameplay frames. The preview textures are prefixed or infixed with `review_` so their originals can be compared during approval.
