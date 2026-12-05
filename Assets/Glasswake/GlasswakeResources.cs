@@ -18,7 +18,7 @@ namespace Glasswake
 
         private void DrawBed()
         {
-            var bed = ui.Action("", 385, 189, 157, 82, RestInHouse);
+            var bed = ui.Action("", 385, 189, 157, 82, ShowRestPrompt);
             bed.name = "Sleep in bed";
             bed.interactable = !restedHouses.Contains(currentHouse);
             ui.Box(4, 4, 149, 74, Hex("4D2E2C"), bed.transform);
@@ -27,6 +27,22 @@ namespace Glasswake
             ui.Box(54, 13, 89, 53, restedHouses.Contains(currentHouse) ? Hex("565265") : Hex("395D76"), bed.transform);
             ui.Box(62, 13, 5, 53, Hex("7398AA"), bed.transform);
             ui.Label(restedHouses.Contains(currentHouse) ? "Bed used" : "Sleep", 381, 274, 165, 30, 17, Cream, TextAnchor.MiddleCenter);
+        }
+
+        private void ShowRestPrompt()
+        {
+            if (phase != Phase.House || rulesOverlay != null || restedHouses.Contains(currentHouse)) return;
+            bedContact = true;
+            var scrim = ui.Box(0, 0, FieldWidth, FieldHeight, new Color(Ink.r, Ink.g, Ink.b, .83f));
+            scrim.raycastTarget = true;
+            rulesOverlay = scrim.gameObject;
+            var panel = InsetPanel(354, 238, 572, 235, scrim.transform, Mint);
+            ui.Label("Sleep at this cottage?", 25, 17, 522, 49, 30, Cream, bold: true, parent: panel);
+            ui.Label(run.NeedsRest ? "Restore HP and Mana and revive fallen allies." : "Your party is already rested.",
+                25, 72, 522, 61, 19, Muted, parent: panel);
+            ui.Action("Keep exploring", 25, 157, 251, 51, CloseBattleHelp, parent: panel);
+            var sleep = ui.Action("Sleep", 297, 157, 250, 51, RestInHouse, true, panel);
+            sleep.interactable = run.NeedsRest;
         }
 
         private void RestInHouse()
@@ -49,19 +65,20 @@ namespace Glasswake
         {
             fieldSupplies.Clear();
             mapSupplies.Clear();
-            foreach (var site in run.CurrentWave.supplies.Where(site => !collectedSupplies.Contains(site)))
+            foreach (var site in Layout.Supplies.Where(site => !collectedSupplies.Contains(site)))
             {
                 bool mana = site.mana > 0;
                 var marker = ui.RectAt(mana ? "Mana bottle" : "HP bottle", 0, 0, 36, 45, viewport);
                 ui.Picture(mana ? ManaBottle : HealthBottle, 0, 0, 36, 45, marker);
                 fieldSupplies.Add((site, marker));
+                marker.gameObject.SetActive(site.appearsAt <= fieldElapsed);
             }
         }
 
         private void DrawSupplyMapMarkers(Transform parent, float x, float y, float width, float height, float size, bool showBottles = false)
         {
             mapSupplies.RemoveAll(entry => entry.Marker == null);
-            foreach (var site in run.CurrentWave.supplies.Where(site => !collectedSupplies.Contains(site)))
+            foreach (var site in Layout.Supplies.Where(site => !collectedSupplies.Contains(site)))
             {
                 var point = site.Position;
                 float left = x + width * point.x / region.Width - size / 2;
@@ -82,12 +99,13 @@ namespace Glasswake
                     marker = dot.gameObject;
                 }
                 mapSupplies.Add((site, marker));
+                marker.SetActive(site.appearsAt <= fieldElapsed);
             }
         }
 
         private void DrawCottageMapMarkers(Transform parent, float x, float y, float width, float height, float size)
         {
-            foreach (var house in run.CurrentWave.houses)
+            foreach (var house in Layout.Houses)
             {
                 float left = x + width * house.Door.x / region.Width - size / 2;
                 float top = y + height * house.Door.y / region.Height - size / 2;
@@ -103,7 +121,7 @@ namespace Glasswake
         {
             foreach (var (site, marker) in fieldSupplies)
             {
-                if (collectedSupplies.Contains(site) || Vector2.SqrMagnitude(position - site.Position) > 9 * 9 ||
+                if (site.appearsAt > fieldElapsed || collectedSupplies.Contains(site) || Vector2.SqrMagnitude(position - site.Position) > 9 * 9 ||
                     !run.UseSupplies(site, out int health, out int mana)) continue;
                 collectedSupplies.Add(site);
                 marker.gameObject.SetActive(false);
@@ -119,9 +137,16 @@ namespace Glasswake
             }
         }
 
-        private string CombatBalances(PartyMember member) =>
-            FieldVitals(member) +
-            (member.MaxFocus > 0 ? $"  /  {battle.Focus(member)}/{member.MaxFocus} Focus" : "");
+        private void RevealTrailSupplies(float previous)
+        {
+            foreach (var (site, marker) in fieldSupplies)
+            {
+                if (site.appearsAt <= previous || site.appearsAt > fieldElapsed || collectedSupplies.Contains(site)) continue;
+                marker.gameObject.SetActive(true);
+                foreach (var entry in mapSupplies)
+                    if (entry.Site == site && entry.Marker != null) entry.Marker.SetActive(true);
+            }
+        }
 
         private UnityEngine.UI.Text fieldVitals;
         private string FieldVitals(PartyMember member) => $"{member.Health}/{member.MaxHealth()} HP" +

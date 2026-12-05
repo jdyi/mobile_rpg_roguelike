@@ -60,12 +60,14 @@ namespace Glasswake
         public int x, y;
         public bool lessons;
         public Vector2 Door => RegionMap.CellCenter(x, y + 2);
+        public Vector2 Foot => new(Door.x, Door.y - 6);
     }
 
     [Serializable]
     public sealed class SupplySite
     {
         public int x, y, mana, health;
+        public float appearsAt;
         public Vector2 Position => RegionMap.CellCenter(x, y);
     }
 

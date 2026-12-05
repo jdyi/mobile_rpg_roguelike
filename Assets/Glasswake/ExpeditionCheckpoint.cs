@@ -12,11 +12,12 @@ namespace Glasswake
         public string screen, report, arena;
         public Vector2 position, facing, roomPosition;
         public Vector2[] trail;
-        public float remaining, distance, encounterAt;
+        public float remaining, distance, encounterAt, fieldElapsed;
+        public FieldLayoutData[] layouts;
         public bool boss, chestDraft, autoBattle, campSkills;
         public int battleSeed, battleGold, paidRefreshes;
         public int[] battleStartingLevels;
-        public string house, special, retreatedFrom;
+        public string house, special;
         public string[] openedHouses, clearedSpecials, restedHouses, collectedSupplies, foes, offers, campLessons, campPurchases;
 
         public static string HouseKey(WaveDefinition wave, HouseSite house) => $"{wave.mapArt}/{house.x}/{house.y}";

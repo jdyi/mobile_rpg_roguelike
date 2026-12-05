@@ -87,14 +87,15 @@ namespace Glasswake
             DrawBattleParty();
 
             InsetPanel(771, 524, 487, 178, accent: Gold);
-            ui.Label("ORDERS", 787, 528, 449, 21, 14, Gold, bold: true);
-            commandHint = ui.Label("", 787, 549, 452, 25, 16, Cream, bold: true);
-            attackButton = DrawOrderButton("Attack", "1", "order_attack", 787, Gold, Order.Attack);
-            skillButton = DrawOrderButton("Skills", "2", "order_skill", 941, BattleMana, Order.Skill);
-            guardButton = DrawOrderButton("Guard", "3", "order_guard", 1095, Mint, Order.Guard);
-            battleAdvice = ui.Label("", 787, 636, 245, 55, 14, Muted);
-            backButton = BattleUtility("Undo", 1040, 648, 77, 38, UndoOrder);
-            fleeButton = BattleUtility(boss ? "Gate sealed" : "Flee", 1125, 648, 114, 38, ShowRetreat);
+            ui.Label("ORDERS", 787, 528, 237, 21, 14, Gold, bold: true);
+            attackButton = DrawOrderButton("Attack", "1", "order_attack", 553, Gold, Order.Attack);
+            skillButton = DrawOrderButton("Skills", "2", "order_skill", 600, BattleMana, Order.Skill);
+            guardButton = DrawOrderButton("Guard", "3", "order_guard", 647, Mint, Order.Guard);
+            ui.Box(1026, 553, 1, 135, BattleEdge);
+            battleAdvice = ui.Label("", 1042, 553, 195, 83, 15, Muted);
+            backButton = BattleUtility("Undo", 1042, 647, 83, 40, UndoOrder);
+            fleeButton = ManualEncounter ? null : BattleUtility("Flee", 1133, 647, 105, 40, ShowRetreat);
+            if (ManualEncounter) ui.Label("No retreat", 1133, 647, 105, 40, 14, Muted, TextAnchor.MiddleCenter);
         }
 
         private void DrawBattleTargets(bool grid)
@@ -168,16 +169,15 @@ namespace Glasswake
             row.Health.color = ally.Health * 3 <= maximum ? Rose : Mint;
         }
 
-        private Button DrawOrderButton(string title, string shortcut, string icon, float x, Color accent, Order order)
+        private Button DrawOrderButton(string title, string shortcut, string icon, float y, Color accent, Order order)
         {
-            var button = BattleUtility("", x, 580, 144, 51, () => QueueOrder(order));
+            var button = BattleUtility("", 787, y, 225, 40, () => QueueOrder(order));
             button.name = title;
             var root = button.transform;
-            ui.Box(1, 0, 142, 2, accent, root);
-            ui.Picture(icon, 8, 11, 28, 28, root);
-            ui.Label(title, 43, 0, 75, 51, 19, Cream, bold: true, parent: root);
-            ui.Box(121, 14, 16, 23, Ink, root);
-            ui.Label(shortcut, 121, 14, 16, 23, 12, accent, TextAnchor.MiddleCenter, parent: root);
+            ui.Box(0, 4, 2, 32, accent, root);
+            ui.Picture(icon, 11, 7, 26, 26, root);
+            ui.Label(title, 46, 0, 131, 40, 19, Cream, bold: true, parent: root);
+            ui.Label(shortcut, 185, 0, 25, 40, 13, accent, TextAnchor.MiddleCenter, parent: root);
             return button;
         }
 
@@ -190,7 +190,7 @@ namespace Glasswake
             return button;
         }
 
-        private bool CanRetreat => phase == Phase.Battle && !boss && battle.Selecting != null;
+        private bool CanRetreat => phase == Phase.Battle && !ManualEncounter && battle.Selecting != null;
 
         private void ShowRetreat()
         {
@@ -210,7 +210,6 @@ namespace Glasswake
         private void Retreat()
         {
             if (!CanRetreat) return;
-            if (specialFight != null) retreatedFrom = specialFight;
             approachingSpecial = specialFight = null;
             approaching = null;
             battle = null;

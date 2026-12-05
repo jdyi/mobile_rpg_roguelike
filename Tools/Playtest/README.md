@@ -31,7 +31,7 @@ Run `ExpeditionResources.cs.txt` to check the fresh roster, unlock eligibility, 
 
 Use the `review` campaign plan to play two Ren expeditions with recovery detours. It walks through the normal movement and encounter handlers, enters cottages when the party needs the bed, and checks save and resume through the field menu. It checks both results screens and then starts a third expedition with Iona leading.
 
-Use `field-ui` with seed `5201` for the focused field and battle pass. It captures the sealed roster, the recovery map, the battle interface and skill sheet, the retreat confirmation, a formation of eight foes and four allies, and the individual XP reward screen. The check walks into the first wild fight, spends Mana, and verifies that retreat preserves the timer, resources, and checkpoint. It also covers the optional encounter re-entry radius and mandatory gate rules.
+Use `field-ui` with seed `5201` for the focused field and battle pass. It checks randomized reachable sites, timed recovery, walk-in cottage interactions, save and resume, the vertical command stack, the skill picker, and the timer rules for wild fights, specials, and gate bosses.
 
 ## First-expedition review
 
@@ -71,7 +71,7 @@ The Windows review cleared 27 battles and three gates in each of two expeditions
 
 Locked roster slots show a single lock icon. A recruit's portrait, name, and skills appear when they unlock. Each region has one HP bottle and one Mana bottle on different routes. Later random encounters use a walking threshold of 355–515 map pixels, and the opening uses 260–365. Flowers and small scenery share walkable ground. Fountains, trees, castle walls, and water keep their collision.
 
-Flee is available during order selection in wild and optional encounters. A retreat keeps HP, spent Mana, and the current gate time. Optional encounters can be approached again after stepping outside their trigger. Gate bosses still seal the exit.
+Flee is available during order selection in wild encounters. A retreat keeps HP, spent Mana, and the current gate time. Special encounters and gate bosses seal the exit. Defeating a special adds 30 seconds to the wave.
 
 Each active character earns the encounter's XP on victory and tracks a separate level and XP bar. Incoming characters match the primary character's current level and start their next-level XP bar at zero. The reward screen previews the incoming level and highlights individual level-ups. Older checkpoints initialize each party member from the former shared level and XP totals.
 
@@ -88,3 +88,9 @@ The Android touch pass started a fresh expedition, opened the field menu, and sa
 ## Opening castle
 
 The new keep uses a five-spire silhouette, dark teal roofs, lit lancet windows, and brass diamond banners. The title gives the keep its own valley composition and the opening camera holds the entire roofline and gate in frame. The courtyard arena repeats the keep's stone and banner details. Run `python Art/DrawGlasswake.py --opening-only` to regenerate these assets. The focused review captures the title and the first field frame. The resource suite also checks that the approach is walkable and the gate is solid.
+
+## Field variation and cottage contacts
+
+Each new wave places reachable cottages and special monsters near trails, with one starting bottle of each type. One extra HP bottle and one extra Mana bottle appear at separate randomized points as exploration time passes. Checkpoints save the layout, spawn progress, opened chests, used beds, and collected supplies. Older checkpoints keep their existing locations in previously visited regions. Run `python Art/DrawGlasswake.py --field-layout-only` to regenerate terrain and cottage sprites.
+
+Entering the chest's reach opens its draft. Entering the bed's reach asks for confirmation. Canceling preserves the party's resources and leaves the bed available. Attack, Skills, and Guard are stacked vertically. Skill rows are direct selections and show their effects and costs without repeating the party panel.

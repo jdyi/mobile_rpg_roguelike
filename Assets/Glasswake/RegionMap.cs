@@ -11,6 +11,7 @@ namespace Glasswake
         public const int TileSize = 12;
         private const float Radius = 3;
         private readonly string[] tiles;
+        private readonly HashSet<Vector2Int> buildings = new();
         public readonly Texture2D Texture;
         public int Width => tiles[0].Length * TileSize;
         public int Height => tiles.Length * TileSize;
@@ -38,6 +39,37 @@ namespace Glasswake
         }
 
         public static Vector2 CellCenter(int x, int y) => new((x + .5f) * TileSize, (y + .5f) * TileSize);
+        internal char Ground(Vector2Int cell) => Tile((cell.x + .5f) * TileSize, (cell.y + .5f) * TileSize);
+
+        internal void PlaceCottages(IEnumerable<HouseSite> houses)
+        {
+            buildings.Clear();
+            foreach (var house in houses)
+            for (int y = house.y - 1; y <= house.y + 1; y++)
+            for (int x = house.x - 1; x <= house.x + 1; x++)
+                buildings.Add(new Vector2Int(x, y));
+        }
+
+        internal List<Vector2Int> ReachableGround()
+        {
+            var start = Vector2Int.FloorToInt(Entry / TileSize);
+            var visited = new HashSet<Vector2Int> { start };
+            var pending = new Queue<Vector2Int>();
+            var result = new List<Vector2Int>();
+            pending.Enqueue(start);
+            var directions = new[] { Vector2Int.right, Vector2Int.down, Vector2Int.left, Vector2Int.up };
+            while (pending.Count > 0)
+            {
+                var tile = pending.Dequeue();
+                result.Add(tile);
+                foreach (var direction in directions)
+                {
+                    var next = tile + direction;
+                    if (Ground(next) is 'g' or 'p' or 'r' or 'b' && visited.Add(next)) pending.Enqueue(next);
+                }
+            }
+            return result;
+        }
 
         public Vector2 Move(Vector2 point, Vector2 delta)
         {
@@ -80,6 +112,7 @@ namespace Glasswake
         {
             int col = Mathf.FloorToInt(x / TileSize);
             int row = Mathf.FloorToInt(y / TileSize);
+            if (buildings.Contains(new Vector2Int(col, row))) return 'h';
             return row >= 0 && row < tiles.Length && col >= 0 && col < tiles[row].Length ? tiles[row][col] : '#';
         }
     }

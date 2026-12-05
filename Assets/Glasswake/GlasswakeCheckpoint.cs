@@ -42,19 +42,19 @@ namespace Glasswake
             {
                 screen = (screen is Phase.Menu or Phase.Pack ? Phase.Field : screen).ToString(), expedition = run.Capture(),
                 position = position, facing = facing, roomPosition = roomPosition, remaining = remaining, trail = trail.Capture(),
-                distance = distance, encounterAt = encounterAt, autoBattle = autoBattle,
+                distance = distance, encounterAt = encounterAt, autoBattle = autoBattle, fieldElapsed = fieldElapsed,
+                layouts = layouts.Select(entry => entry.Value.Capture(entry.Key)).ToArray(),
                 boss = screen == Phase.Omen ? site == null : boss, chestDraft = chestDraft,
                 house = currentHouse == null ? null : ExpeditionCheckpoint.HouseKey(wave, currentHouse),
                 special = site == null ? null : ExpeditionCheckpoint.SpecialKey(wave, site),
-                retreatedFrom = retreatedFrom == null ? null : ExpeditionCheckpoint.SpecialKey(wave, retreatedFrom),
-                openedHouses = catalog.waves.SelectMany(area => area.houses.Where(openedHouses.Contains)
-                    .Select(house => ExpeditionCheckpoint.HouseKey(area, house))).ToArray(),
-                restedHouses = catalog.waves.SelectMany(area => area.houses.Where(restedHouses.Contains)
-                    .Select(house => ExpeditionCheckpoint.HouseKey(area, house))).ToArray(),
-                collectedSupplies = catalog.waves.SelectMany(area => area.supplies.Where(collectedSupplies.Contains)
-                    .Select(supply => ExpeditionCheckpoint.SupplyKey(area, supply))).ToArray(),
-                clearedSpecials = catalog.waves.SelectMany(area => area.specials.Where(clearedSpecials.Contains)
-                    .Select(monster => ExpeditionCheckpoint.SpecialKey(area, monster))).ToArray(),
+                openedHouses = layouts.SelectMany(entry => entry.Value.Houses.Where(openedHouses.Contains)
+                    .Select(house => ExpeditionCheckpoint.HouseKey(catalog.waves[entry.Key], house))).ToArray(),
+                restedHouses = layouts.SelectMany(entry => entry.Value.Houses.Where(restedHouses.Contains)
+                    .Select(house => ExpeditionCheckpoint.HouseKey(catalog.waves[entry.Key], house))).ToArray(),
+                collectedSupplies = layouts.SelectMany(entry => entry.Value.Supplies.Where(collectedSupplies.Contains)
+                    .Select(supply => ExpeditionCheckpoint.SupplyKey(catalog.waves[entry.Key], supply))).ToArray(),
+                clearedSpecials = layouts.SelectMany(entry => entry.Value.Specials.Where(clearedSpecials.Contains)
+                    .Select(monster => ExpeditionCheckpoint.SpecialKey(catalog.waves[entry.Key], monster))).ToArray(),
                 foes = foes?.Select(foe => foe.name).ToArray(), battleSeed = seed, arena = battleArena,
                 report = report, battleGold = battleGold, battleStartingLevels = battleStartingLevels, paidRefreshes = paidRefreshes,
                 offers = RewardIds(offers), campLessons = RewardIds(campLessonOffers),
@@ -142,8 +142,21 @@ namespace Glasswake
             var restoredRun = Expedition.Restore(catalog, saved.expedition, unlocked);
             var wave = restoredRun.CurrentWave;
             var loadedRegion = new RegionMap(wave);
-            var house = wave.houses.SingleOrDefault(site => ExpeditionCheckpoint.HouseKey(wave, site) == saved.house);
-            var special = wave.specials.SingleOrDefault(site => ExpeditionCheckpoint.SpecialKey(wave, site) == saved.special);
+            var savedLayouts = (saved.layouts ?? Array.Empty<FieldLayoutData>()).ToDictionary(entry => entry.wave);
+            var restoredLayouts = new Dictionary<int, FieldLayout>();
+            for (int i = 0; i <= restoredRun.Wave; i++)
+            {
+                var area = catalog.waves[i];
+                savedLayouts.TryGetValue(i, out var data);
+                if (data != null && (data.houses?.Length != area.houses.Length || data.specials?.Length != area.specials.Length ||
+                    data.supplies == null || data.supplies.Any(site => site == null)))
+                    throw new InvalidDataException("The saved region layout is incomplete.");
+                restoredLayouts.Add(i, new FieldLayout(area, data));
+            }
+            var layout = restoredLayouts[restoredRun.Wave];
+            loadedRegion.PlaceCottages(layout.Houses);
+            var house = layout.Houses.SingleOrDefault(site => ExpeditionCheckpoint.HouseKey(wave, site) == saved.house);
+            var special = layout.Specials.SingleOrDefault(site => ExpeditionCheckpoint.SpecialKey(wave, site) == saved.special);
             if ((screen == Phase.House || saved.chestDraft) && house == null ||
                 (screen is Phase.Omen or Phase.Battle) && !string.IsNullOrEmpty(saved.special) && special == null)
                 throw new InvalidDataException("The saved encounter or cottage is missing.");
@@ -167,7 +180,8 @@ namespace Glasswake
             region = loadedRegion;
             currentHouse = house;
             specialFight = special;
-            retreatedFrom = wave.specials.SingleOrDefault(site => ExpeditionCheckpoint.SpecialKey(wave, site) == saved.retreatedFrom);
+            layouts.Clear();
+            foreach (var entry in restoredLayouts) layouts.Add(entry.Key, entry.Value);
             openedHouses.Clear();
             clearedSpecials.Clear();
             restedHouses.Clear();
@@ -176,12 +190,13 @@ namespace Glasswake
             var defeated = new HashSet<string>(saved.clearedSpecials ?? Array.Empty<string>());
             var rested = new HashSet<string>(saved.restedHouses ?? Array.Empty<string>());
             var gathered = new HashSet<string>(saved.collectedSupplies ?? Array.Empty<string>());
-            foreach (var area in catalog.waves)
+            foreach (var (index, sites) in layouts)
             {
-                openedHouses.UnionWith(area.houses.Where(site => visited.Contains(ExpeditionCheckpoint.HouseKey(area, site))));
-                clearedSpecials.UnionWith(area.specials.Where(site => defeated.Contains(ExpeditionCheckpoint.SpecialKey(area, site))));
-                restedHouses.UnionWith(area.houses.Where(site => rested.Contains(ExpeditionCheckpoint.HouseKey(area, site))));
-                collectedSupplies.UnionWith(area.supplies.Where(site => gathered.Contains(ExpeditionCheckpoint.SupplyKey(area, site))));
+                var area = catalog.waves[index];
+                openedHouses.UnionWith(sites.Houses.Where(site => visited.Contains(ExpeditionCheckpoint.HouseKey(area, site))));
+                clearedSpecials.UnionWith(sites.Specials.Where(site => defeated.Contains(ExpeditionCheckpoint.SpecialKey(area, site))));
+                restedHouses.UnionWith(sites.Houses.Where(site => rested.Contains(ExpeditionCheckpoint.HouseKey(area, site))));
+                collectedSupplies.UnionWith(sites.Supplies.Where(site => gathered.Contains(ExpeditionCheckpoint.SupplyKey(area, site))));
             }
             position = region.CanEncounter(saved.position) ? saved.position : region.Entry;
             facing = saved.facing == Vector2.zero ? Vector2.up : saved.facing.normalized;
@@ -193,7 +208,9 @@ namespace Glasswake
             walkDistance = 0;
             roomPosition = saved.roomPosition;
             roomFacing = MotionPose.Up;
-            remaining = Mathf.Clamp(saved.remaining, 0, catalog.waveSeconds);
+            bedContact = false;
+            fieldElapsed = Mathf.Max(0, saved.fieldElapsed);
+            remaining = Mathf.Clamp(saved.remaining, 0, catalog.waveSeconds + wave.specials.Length * SpecialTimeBonus);
             distance = saved.distance;
             encounterAt = saved.encounterAt;
             boss = saved.boss;

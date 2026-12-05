@@ -125,7 +125,7 @@ namespace Glasswake
             if (plan != null) record($"BUILD START | {plan.Id} | {run.TrackedBuild.name}");
             if (review)
             {
-                AcceptanceAssert(fieldSupplies.All(entry => entry.Marker.GetComponentInChildren<Image>().sprite != null &&
+                AcceptanceAssert(fieldSupplies.All(entry => entry.Marker.GetComponentInChildren<Image>(true).sprite != null &&
                     entry.Marker.GetChild(0).name == (entry.Site.mana > 0 ? ManaBottle : HealthBottle)), "A field bottle uses the wrong art.");
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, $"{seed}-field-bottles.png");
@@ -185,11 +185,32 @@ namespace Glasswake
 
         private IEnumerator PlayFieldReview(int seed, string output, Action<string> record)
         {
-            AcceptanceAssert(encounterAt is >= 260 and <= 365 && run.CurrentWave.supplies.Length == 2,
+            foreach (var wave in catalog.waves)
+            {
+                var houses = new HashSet<Vector2Int>();
+                var specials = new HashSet<Vector2Int>();
+                var bottles = new HashSet<Vector2Int>();
+                for (int variation = 0; variation < 24; variation++)
+                {
+                    var map = new RegionMap(wave);
+                    var sites = FieldLayout.Generate(wave, map, new System.Random(seed + variation));
+                    var reachable = new HashSet<Vector2Int>(map.ReachableGround());
+                    var snapshot = sites.Capture(0);
+                    houses.Add(snapshot.houses[0]);
+                    specials.Add(snapshot.specials[0]);
+                    bottles.Add(new Vector2Int(sites.Supplies[0].x, sites.Supplies[0].y));
+                    AcceptanceAssert(sites.Houses.All(site => reachable.Contains(Vector2Int.FloorToInt(site.Door / RegionMap.TileSize))) &&
+                        sites.Specials.All(site => reachable.Contains(new Vector2Int(site.x, site.y))) &&
+                        sites.Supplies.All(site => reachable.Contains(new Vector2Int(site.x, site.y))), "A randomized landmark was unreachable.");
+                }
+                AcceptanceAssert(houses.Count >= 18 && specials.Count >= 18 && bottles.Count >= 18,
+                    "Specials, cottages or recovery bottles reused the same starting location across runs.");
+            }
+            AcceptanceAssert(encounterAt is >= 260 and <= 365 && Layout.Supplies.Count(site => site.appearsAt == 0) == 2,
                 "The opening walk distance or recovery density is unchanged.");
             foreach (var (site, marker) in fieldSupplies)
             {
-                var bottle = marker.GetComponentInChildren<Image>();
+                var bottle = marker.GetComponentInChildren<Image>(true);
                 AcceptanceAssert(bottle.sprite != null && bottle.name == (site.mana > 0 ? ManaBottle : HealthBottle),
                     "A bottle on the field uses the wrong resource art.");
             }
@@ -217,7 +238,7 @@ namespace Glasswake
                     Vector2 move = directions[(direction + offset) % directions.Length];
                     var next = region.Move(position, move * 1.6f);
                     if (next == position || Vector2.Distance(next, region.Entry) > 72 ||
-                        run.CurrentWave.specials.Any(site => Vector2.Distance(next, site.Position) < 15)) continue;
+                        Layout.Specials.Any(site => Vector2.Distance(next, site.Position) < 15)) continue;
                     MoveThroughField(1f / 30, move);
                     break;
                 }
@@ -228,11 +249,22 @@ namespace Glasswake
             yield return new WaitForSecondsRealtime(.35f);
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-battle.png");
+            var attackRect = (RectTransform)attackButton.transform;
+            var skillRect = (RectTransform)skillButton.transform;
+            var guardRect = (RectTransform)guardButton.transform;
+            AcceptanceAssert(attackRect.anchoredPosition.x == skillRect.anchoredPosition.x &&
+                skillRect.anchoredPosition.x == guardRect.anchoredPosition.x &&
+                attackRect.anchoredPosition.y > skillRect.anchoredPosition.y && skillRect.anchoredPosition.y > guardRect.anchoredPosition.y,
+                "Attack, Skills and Guard did not use a vertical column.");
             AcceptanceClick("Skills");
+            string openingSkill = run.Leader.Character.OpeningLesson.teaches.name;
+            AcceptanceAssert(!rulesOverlay.GetComponentsInChildren<Text>().Any(label => label.text == "Use" ||
+                label.text.Contains("HP  /") || label.text.EndsWith("'s skills")) &&
+                rulesOverlay.GetComponentsInChildren<Button>().Any(button => button.name == openingSkill && button.interactable),
+                "The skill screen still duplicates party stats or does not let the player choose a skill directly.");
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-battle-skills.png");
-            AcceptanceClick("Close");
-            Submit(Order.Skill, battle.Enemies[0], run.Leader.Character.OpeningLesson.teaches);
+            AcceptanceClick(openingSkill);
             float timeout = Time.unscaledTime + 12;
             while (phase == Phase.Battle && battle.Selecting == null && Time.unscaledTime < timeout) yield return null;
             AcceptanceAssert(phase == Phase.Battle && battle.Selecting != null && run.Leader.Mana < run.Leader.MaxMana,
@@ -252,25 +284,93 @@ namespace Glasswake
                 "Retreat altered time, granted rewards, healed resources, or failed to reset the next encounter.");
             record($"WILD RETREAT | {timer:F2}s preserved | {vitals} | battles={wins} | next distance={encounterAt}");
 
-            var special = run.CurrentWave.specials[0];
+            var house = Layout.Houses[0];
+            position = house.Door + Vector2.up;
+            MoveThroughField(1f / 30, Vector2.down);
+            AcceptanceAssert(phase == Phase.House && currentHouse == house, "The randomized cottage door was unusable.");
+            roomPosition = new Vector2(465, 292);
+            MoveThroughHouse(.1f, Vector2.down);
+            AcceptanceAssert(rulesOverlay != null && run.NeedsRest, "Walking into the bed did not open a rest prompt.");
+            var healthBefore = run.Leader.Health;
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-bed-prompt.png");
+            AcceptanceClick("Keep exploring");
+            MoveThroughHouse(.1f, Vector2.down);
+            AcceptanceAssert(rulesOverlay == null && run.Leader.Health == healthBefore, "Canceling sleep retriggered immediately or healed the party.");
+            MoveThroughHouse(.2f, Vector2.up);
+            MoveThroughHouse(.2f, Vector2.down);
+            AcceptanceClick("Sleep");
+            AcceptanceAssert(restedHouses.Contains(house) && !run.NeedsRest, "Confirming bed rest did not restore the party.");
+            roomPosition = new Vector2(640, 292);
+            MoveThroughHouse(.1f, Vector2.down);
+            AcceptanceAssert(phase == Phase.Draft && chestDraft && openedHouses.Contains(house) && offers.Length > 0,
+                "Walking into the chest did not open its rewards.");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-walk-in-chest.png");
+            AcceptanceClick("Skip reward");
+            MoveThroughHouse(.1f, Vector2.down);
+            AcceptanceAssert(phase == Phase.House, "A claimed chest could be reopened by contact.");
+            AcceptanceClick("Leave cottage");
+            record("COTTAGE | walk-in chest loot | walk-in sleep confirmation, cancel and confirm");
+
+            var upcoming = Layout.Supplies.Where(site => site.appearsAt > 0).OrderBy(site => site.appearsAt).ToArray();
+            AcceptanceAssert(upcoming.Length == 2 && upcoming.Count(site => site.mana > 0) == 1 &&
+                upcoming.All(site => !fieldSupplies.Single(entry => entry.Site == site).Marker.gameObject.activeSelf),
+                "Timed recovery drops should start hidden, one of each type.");
+            foreach (var site in upcoming)
+            {
+                remaining = catalog.waveSeconds;
+                AdvanceFieldClock(site.appearsAt - fieldElapsed + .01f);
+                AcceptanceAssert(fieldSupplies.Single(entry => entry.Site == site).Marker.gameObject.activeSelf &&
+                    mapSupplies.Any(entry => entry.Site == site && entry.Marker.activeSelf), "A timed recovery drop failed to appear.");
+            }
+            yield return new WaitForEndOfFrame();
+            AcceptanceClick("Menu");
+            AcceptanceClick("Region map");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, $"{seed}-timed-bottles.png");
+            AcceptanceClick("Close map");
+            AcceptanceClick("Resume expedition");
+
+            var layoutBefore = JsonUtility.ToJson(Layout.Capture(run.Wave));
+            RestoreExpedition(JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(checkpoint)));
+            AcceptanceAssert(JsonUtility.ToJson(Layout.Capture(run.Wave)) == layoutBefore &&
+                Layout.Supplies.All(site => fieldSupplies.Single(entry => entry.Site == site).Marker.gameObject.activeSelf ==
+                    (site.appearsAt <= fieldElapsed)), "Restoring the run moved the sites or reset the bottle schedule.");
+            foreach (var bottle in Layout.Supplies.Where(site => site.appearsAt > 0))
+            {
+                run.Leader.Health -= 2;
+                run.Leader.Mana -= 2;
+                int health = run.Leader.Health, mana = run.Leader.Mana;
+                position = bottle.Position;
+                MoveThroughField(0, Vector2.zero);
+                AcceptanceAssert(collectedSupplies.Contains(bottle) &&
+                    (bottle.mana > 0 ? run.Leader.Mana > mana && run.Leader.Health == health :
+                        run.Leader.Health > health && run.Leader.Mana == mana),
+                    "A timed bottle did not restore its displayed resource.");
+            }
+            var special = Layout.Specials[0];
+            var savedField = JsonUtility.ToJson(checkpoint);
             position = special.Position;
-            BeginBattle(new[] { special.foe }, false, special);
-            AcceptanceClick("Flee");
-            AcceptanceClick("Flee battle");
-            var loaded = JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(checkpoint));
-            RestoreExpedition(loaded);
             MoveThroughField(0, Vector2.zero);
-            AcceptanceAssert(phase == Phase.Field && retreatedFrom == special && !clearedSpecials.Contains(special),
-                "Retreating from an optional encounter immediately restarted it or marked it defeated.");
-            position = region.Entry;
-            MoveThroughField(0, Vector2.zero);
-            position = special.Position;
-            MoveThroughField(0, Vector2.zero);
-            AcceptanceAssert(phase == Phase.Omen && approachingSpecial == special, "The optional monster did not return after leaving its trigger.");
-            record("OPTIONAL RETREAT | re-entry grace survived a checkpoint | leaving the radius restored the encounter");
+            AcceptanceAssert(phase == Phase.Omen && approachingSpecial == special, "The relocated special did not start.");
+            BeginBattle(new[] { new FoeDefinition { name = special.foe.name, art = special.foe.art, attack = "Swipe", health = 1, speed = -10 } }, false, special);
+            ShowRetreat();
+            AcceptanceAssert(fleeButton == null && !CanRetreat && rulesOverlay == null, "A special encounter was escapable.");
+            float specialTime = remaining;
+            Submit(Order.Skill, battle.Enemies[0], run.Leader.Character.OpeningLesson.teaches);
+            float specialDeadline = Time.unscaledTime + 12;
+            while (phase == Phase.Battle && Time.unscaledTime < specialDeadline) yield return null;
+            AcceptanceAssert(phase == Phase.Draft && remaining == specialTime + 30 && clearedSpecials.Contains(special),
+                "A special win did not grant exactly 30 seconds.");
+            var savedSpecial = JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(checkpoint));
+            RestoreExpedition(savedSpecial);
+            AcceptanceAssert(remaining == specialTime + 30 && clearedSpecials.Count == 1, "The special timer bonus did not survive reload.");
+            RestoreExpedition(JsonUtility.FromJson<ExpeditionCheckpoint>(savedField));
+            record("SPECIAL | no flee | victory adds 30 seconds | bonus persisted through reload");
 
             StartBattle(new[] { run.CurrentWave.boss }, true);
-            AcceptanceAssert(!fleeButton.interactable && !CanRetreat, "A mandatory gate boss was escapable.");
+            AcceptanceAssert(fleeButton == null && !CanRetreat, "A mandatory gate boss was escapable.");
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-gate-battle.png");
 
@@ -308,7 +408,7 @@ namespace Glasswake
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-individual-xp.png");
             record("INDIVIDUAL XP | Ren Lv. 3 and 1 XP | three allies Lv. 2 and 15 XP each | new reward recruit Lv. 3");
-            record("PASS | hidden roster | sparse supplies | slower encounters | wild and special retreat | mandatory gate | 8 targets and 4 allies | individual XP");
+            record("PASS | field layout | timed bottles | walk-in cottage interactions | wild-only flee | +30s special win | compact orders and skills | individual XP");
         }
 
         private IEnumerator PlayAcceptanceExpedition(int seed, string output, Action<string> record, CampaignPlan plan, bool review)
@@ -372,7 +472,7 @@ namespace Glasswake
                             var direction = directions[(start + offset) % directions.Length];
                             var next = region.Move(position, direction * (48 * step));
                             if (next == position || Vector2.Distance(next, region.Entry) > 75 ||
-                                run.CurrentWave.specials.Any(monster => Vector2.Distance(next, monster.Position) < 13)) continue;
+                                Layout.Specials.Any(monster => Vector2.Distance(next, monster.Position) < 13)) continue;
                             MoveThroughField(step, direction);
                             break;
                         }
@@ -457,6 +557,7 @@ namespace Glasswake
                         {
                             string cottage = currentHouse.name;
                             AcceptanceClick("Sleep in bed");
+                            AcceptanceClick("Sleep");
                             record($"COTTAGE REST | {cottage} | party={string.Join(", ", run.Active.Select(FieldVitals))}");
                             yield return new WaitForEndOfFrame();
                             AcceptanceCapture(output, $"{seed}-cottage-{wave + 1}.png");

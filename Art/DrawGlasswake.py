@@ -548,7 +548,7 @@ def make_map(index, region, wave=None):
     for x,y in houses:
         for yy in range(y-1,y+2):
             for xx in range(x-1,x+2):
-                terrain[yy][xx]="h"
+                terrain[yy][xx]="g"
         for yy in range(y+2,y+5):
             if terrain[yy][x]!="w":
                 terrain[yy][x]="p"
@@ -630,8 +630,6 @@ def make_map(index, region, wave=None):
                 scenery.append((py,px,stone if variant<4 else flower,variant%2==0))
             elif kind=="g" and variant==8 and math.sin(x*.26-y*.21)>.36:
                 scenery.append((py-2,px,flower,variant%2==0))
-    for x,y in houses:
-        scenery.append(((y+2)*TILE,x*TILE+6,cottage,False))
     scenery.append((19*TILE,64*TILE+6,castle,False))
     for x in (59,69):
         scenery.append((22*TILE,x*TILE+6,fountain,False))
@@ -639,6 +637,7 @@ def make_map(index, region, wave=None):
         stamp_at_feet(p,asset,px,py,mirror)
     p.save(name)
     (OUT/(name+"_terrain.txt")).write_text("\n".join("".join(row) for row in terrain), encoding="ascii")
+    cottage.save("field_cottage_" + name)
 
 def opening_title():
     p=Raster(320,180)
@@ -1673,7 +1672,14 @@ if __name__=="__main__":
     parser.add_argument("--supplies-only",action="store_true",help="Regenerate the two field recovery bottles.")
     parser.add_argument("--interface-only",action="store_true",help="Regenerate the battle and roster interface sprites.")
     parser.add_argument("--opening-only",action="store_true",help="Regenerate the opening map, courtyard, and title artwork.")
+    parser.add_argument("--field-layout-only",action="store_true",help="Regenerate terrain and movable cottage art.")
     options=parser.parse_args()
+    if options.field_layout_only:
+        waves={wave["mapArt"]:wave for wave in json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))["waves"]}
+        for i,region in enumerate(REGIONS):
+            if region[0] in waves:
+                make_map(i,region,waves[region[0]])
+        raise SystemExit(0)
     if options.opening_only:
         wave=json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))["waves"][0]
         make_map(0,REGIONS[0],wave)

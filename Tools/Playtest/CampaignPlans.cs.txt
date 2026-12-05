@@ -21,10 +21,10 @@ namespace Glasswake
             bool manaNeeded = living.Any(member => member.MaxMana - member.Mana >= 4);
             bool fallen = living.Length < run.Active.Count;
             if (!hpNeeded && !manaNeeded && !fallen) return false;
-            var supply = run.CurrentWave.supplies.Where(site => !collectedSupplies.Contains(site) &&
+            var supply = Layout.Supplies.Where(site => site.appearsAt <= fieldElapsed && !collectedSupplies.Contains(site) &&
                 (hpNeeded && site.health > 0 || manaNeeded && site.mana > 0))
                 .OrderBy(site => Vector2.SqrMagnitude(site.Position - position)).FirstOrDefault();
-            var house = run.CurrentWave.houses.Where(site => !restedHouses.Contains(site))
+            var house = Layout.Houses.Where(site => !restedHouses.Contains(site))
                 .OrderBy(site => Vector2.SqrMagnitude(site.Door - position)).FirstOrDefault();
             if (!fallen && supply != null && (house == null || Vector2.Distance(position, supply.Position) < 200))
                 return ReviewWalkTo(supply.Position);

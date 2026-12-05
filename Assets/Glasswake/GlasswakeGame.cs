@@ -21,7 +21,7 @@ namespace Glasswake
         private const float FieldFigureHeight = 80;
         private const float WalkPixelsPerFrame = 3.5f;
         private const float OmenDuration = 4.2f;
-        private const float BattleTimeCost = 10;
+        private const float BattleTimeCost = 10f, SpecialTimeBonus = 30f;
         private const float MiniMapX = 1020, MiniMapY = 21, MiniMapWidth = 236, MiniMapHeight = 177;
         private const float RoomDoorX = 640, RoomDoorY = 552, RoomDoorHalfWidth = 34;
 
@@ -31,13 +31,18 @@ namespace Glasswake
         private Phase phase;
         private bool boss, chestDraft, campSkills, cameraReady, impactPresented;
         private FoeDefinition approaching;
-        private FieldEncounter approachingSpecial, specialFight, retreatedFrom;
+        private FieldEncounter approachingSpecial, specialFight;
         private const float SpecialEncounterRadius = 10;
         private readonly HashSet<FieldEncounter> clearedSpecials = new();
         private readonly HashSet<HouseSite> openedHouses = new();
         private readonly HashSet<RewardDefinition> campPurchases = new();
         private readonly List<(FieldEncounter Encounter, RectTransform Marker)> fieldSpecials = new();
         private HouseSite currentHouse;
+        private readonly List<(HouseSite House, RectTransform Marker)> fieldCottages = new();
+        private readonly Dictionary<int, FieldLayout> layouts = new();
+        private FieldLayout Layout => layouts[run.Wave];
+        private float fieldElapsed;
+        private bool bedContact;
         private Figure roomFigure;
         private Vector2 roomPosition;
         private MotionPose roomFacing;
@@ -54,7 +59,7 @@ namespace Glasswake
         private Vector2 fieldOrigin, cameraPosition, cameraVelocity;
         private readonly PartyTrail trail = new();
         private readonly List<Figure> fieldParty = new();
-        private readonly List<Figure> fieldDepth = new(Expedition.PartyLimit);
+        private readonly List<(RectTransform Frame, float Y)> fieldDepth = new(Expedition.PartyLimit);
         private readonly (Image Image, Vector2 Point, float Starts)[] stepDust = new (Image, Vector2, float)[6];
         private int dustIndex;
         private readonly Dictionary<object, Figure> figures = new();
@@ -66,7 +71,7 @@ namespace Glasswake
         private RawImage mapImage;
         private RectTransform mapMarker, omenPortrait;
         private DirectionPad pad;
-        private Text clock, forecast, combatLog, roundLabel, commandHint;
+        private Text clock, forecast, combatLog, roundLabel;
         private Text battleAdvice;
         private Image omenVeil, omenKey, impactSprite;
         private Text impactAmount, recoverAmount;
@@ -107,7 +112,6 @@ namespace Glasswake
             public Image Sprite;
             public (RewardDefinition Item, Image Layer)[] Gear;
             public Vector2 Home;
-            public float FieldY;
             public Vector2 LastFieldPoint;
             public float Stride;
             public bool FieldPlaced;
@@ -155,6 +159,7 @@ namespace Glasswake
             openedHouses.Clear();
             restedHouses.Clear();
             collectedSupplies.Clear();
+            layouts.Clear();
             campPurchases.Clear();
             campLessonOffers = null;
             campSkills = false;
@@ -191,11 +196,14 @@ namespace Glasswake
         private void StartWave()
         {
             region = new RegionMap(run.CurrentWave, run.Wave == 0 ? openingTexture : null);
+            layouts[run.Wave] = FieldLayout.Generate(run.CurrentWave, region, random);
+            region.PlaceCottages(Layout.Houses);
+            fieldElapsed = 0;
             remaining = run.Catalog.waveSeconds;
             battleArena = null;
             boss = chestDraft = false;
             approaching = null;
-            approachingSpecial = specialFight = retreatedFrom = null;
+            approachingSpecial = specialFight = null;
             currentHouse = null;
             position = region.Entry;
             facing = Vector2.up;
@@ -264,7 +272,11 @@ namespace Glasswake
 
         private bool AdvanceFieldClock(float dt)
         {
-            remaining = Mathf.Max(0, remaining - dt);
+            float elapsed = Mathf.Min(remaining, dt);
+            float previous = fieldElapsed;
+            fieldElapsed += elapsed;
+            remaining -= elapsed;
+            RevealTrailSupplies(previous);
             if (remaining <= 0)
             {
                 BeginOmen(run.CurrentWave.boss, null);
@@ -295,7 +307,7 @@ namespace Glasswake
                 }
                 return false;
             }
-            if (phase is Phase.House or Phase.Omen || phase == Phase.Battle && battle.Resolving) return false;
+            if (phase == Phase.House && rulesOverlay == null || phase == Phase.Omen || phase == Phase.Battle && battle.Resolving) return false;
             if (rulesOverlay == null && phase == Phase.Menu && (PausePressed() || CancelPressed()))
             {
                 Open(Phase.Field);
@@ -376,7 +388,7 @@ namespace Glasswake
             }
             if (move.y < -.1f)
             {
-                var doorway = run.CurrentWave.houses.FirstOrDefault(site =>
+                var doorway = Layout.Houses.FirstOrDefault(site =>
                     Mathf.Abs(position.x - site.Door.x) <= 9 &&
                     position.y <= site.Door.y && position.y >= site.Door.y - 4);
                 if (doorway != null)
@@ -389,10 +401,8 @@ namespace Glasswake
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
             DrawStepDust();
             CollectNearbySupplies();
-            if (retreatedFrom != null && Vector2.SqrMagnitude(position - retreatedFrom.Position) > 12 * 12)
-                retreatedFrom = null;
-            var special = run.CurrentWave.specials.FirstOrDefault(encounter =>
-                encounter != retreatedFrom && !clearedSpecials.Contains(encounter) &&
+            var special = Layout.Specials.FirstOrDefault(encounter =>
+                !clearedSpecials.Contains(encounter) &&
                 Vector2.SqrMagnitude(position - encounter.Position) <= SpecialEncounterRadius * SpecialEncounterRadius);
             if (special != null)
             {
@@ -561,7 +571,7 @@ namespace Glasswake
                 stepDust[i] = (dust, Vector2.zero, -1);
             }
             fieldSpecials.Clear();
-            foreach (var encounter in run.CurrentWave.specials.Where(encounter => !clearedSpecials.Contains(encounter)))
+            foreach (var encounter in Layout.Specials.Where(encounter => !clearedSpecials.Contains(encounter)))
             {
                 var marker = ui.RectAt(encounter.foe.name, 0, 0, 103, 104, viewport);
                 ui.Picture("elite_marker", 20, 67, 63, 32, marker);
@@ -570,6 +580,12 @@ namespace Glasswake
                 fieldSpecials.Add((encounter, marker));
             }
             DrawFieldSupplies(viewport);
+            fieldCottages.Clear();
+            foreach (var house in Layout.Houses)
+            {
+                var cottage = ui.Picture("field_cottage_" + run.CurrentWave.mapArt, 0, 0, 36 * FieldScale, 34 * FieldScale, viewport);
+                fieldCottages.Add((house, cottage.rectTransform));
+            }
             fieldParty.Clear();
             foreach (var member in run.Active)
                 fieldParty.Add(DrawFigure(member, 0, 0, FieldFigureWidth, FieldFigureHeight, viewport));
@@ -620,6 +636,7 @@ namespace Glasswake
             currentHouse = house;
             roomPosition = new Vector2(RoomDoorX, 532);
             roomFacing = MotionPose.Up;
+            bedContact = false;
             Open(Phase.House);
         }
 
@@ -638,14 +655,19 @@ namespace Glasswake
             roomFigure = DrawFigure(run.Leader, 0, 0, FieldFigureWidth, FieldFigureHeight);
             RenderHouseLeader(Vector2.zero);
             DrawDirectionPad();
-            ui.Label("Sleep once per cottage to recover HP and Mana. Tap or use E / A.", 305, 609, 670, 48, 18, Cream, TextAnchor.MiddleCenter);
             ui.Action("Leave cottage", 995, 610, 250, 50, LeaveHouse);
             DrawNotice(365, 674, 550);
         }
 
         private void WalkHouse(float dt)
         {
-            var move = ReadMovement();
+            if (rulesOverlay != null) return;
+            MoveThroughHouse(dt, ReadMovement(), (Keyboard.current?.eKey.wasPressedThisFrame ?? false) ||
+                (Gamepad.current?.buttonSouth.wasPressedThisFrame ?? false));
+        }
+
+        private void MoveThroughHouse(float dt, Vector2 move, bool interact = false)
+        {
             var next = roomPosition + move * (176 * dt);
             bool atDoor = Mathf.Abs(next.x - RoomDoorX) <= RoomDoorHalfWidth;
             if (atDoor && move.y > .1f && next.y >= RoomDoorY)
@@ -654,14 +676,16 @@ namespace Glasswake
                 return;
             }
             next.x = Mathf.Clamp(next.x, 373, 907);
-            next.y = Mathf.Clamp(next.y, 282, atDoor ? RoomDoorY : 537);
+            next.y = Mathf.Clamp(next.y, 271, atDoor ? RoomDoorY : 537);
             var traveled = next - roomPosition;
             roomPosition = next;
             RenderHouseLeader(traveled);
-            if (roomPosition.y >= 320 || !((Keyboard.current?.eKey.wasPressedThisFrame ?? false) ||
-                (Gamepad.current?.buttonSouth.wasPressedThisFrame ?? false))) return;
-            if (Mathf.Abs(roomPosition.x - 640) < 59) OpenChest();
-            else if (Mathf.Abs(roomPosition.x - 465) < 92) RestInHouse();
+            bool atBed = roomPosition.y <= 279 && roomPosition.x is >= 385 and <= 542;
+            bool enteringBed = atBed && !bedContact && traveled.sqrMagnitude > 0;
+            bedContact = atBed;
+            if (atBed && (enteringBed || interact)) ShowRestPrompt();
+            else if (roomPosition.y <= 279 && roomPosition.x is >= 603 and <= 677 &&
+                (traveled.sqrMagnitude > 0 || interact)) OpenChest();
         }
 
         private void RenderHouseLeader(Vector2 move)
@@ -737,7 +761,7 @@ namespace Glasswake
 
         private void DrawSpecialMapMarkers(Transform parent, float x, float y, float width, float height, float size)
         {
-            foreach (var special in run.CurrentWave.specials)
+            foreach (var special in Layout.Specials)
             {
                 if (clearedSpecials.Contains(special)) continue;
                 var point = special.Position;
@@ -820,9 +844,15 @@ namespace Glasswake
                 var feet = ui.SnapToScreenPixel((site.Position - fieldOrigin) * FieldScale);
                 marker.anchoredPosition = new Vector2(feet.x - 18, -feet.y + 41);
             }
-
-            int firstSibling = fieldParty[0].Frame.parent.childCount - fieldParty.Count;
             fieldDepth.Clear();
+            foreach (var (house, marker) in fieldCottages)
+            {
+                var feet = ui.SnapToScreenPixel((house.Foot - fieldOrigin) * FieldScale);
+                marker.anchoredPosition = new Vector2(feet.x - 18 * FieldScale, -feet.y + 34 * FieldScale);
+                fieldDepth.Add((marker, house.Foot.y));
+            }
+
+            int firstSibling = fieldParty[0].Frame.parent.childCount - fieldParty.Count - fieldCottages.Count;
             for (int i = 0; i < fieldParty.Count; i++)
             {
                 Vector2 direction = facing;
@@ -846,12 +876,9 @@ namespace Glasswake
                     figure.SourcePose ? figure.MirrorSource : side && direction.x > 0);
                 var feet = ui.SnapToScreenPixel((point - fieldOrigin) * FieldScale);
                 figure.Frame.anchoredPosition = new Vector2(feet.x - FieldFigureWidth / 2, -feet.y + FieldFigureHeight - 4);
-                figure.FieldY = point.y;
-                int depth = fieldDepth.Count;
-                while (depth > 0 && fieldDepth[depth - 1].FieldY > point.y) depth--;
-                fieldDepth.Insert(depth, figure);
+                fieldDepth.Add((figure.Frame, point.y));
             }
-            // Draw the southernmost sprite above its neighbors at crossings.
+            fieldDepth.Sort((a, b) => a.Y.CompareTo(b.Y));
             for (int i = 0; i < fieldDepth.Count; i++)
                 if (fieldDepth[i].Frame.GetSiblingIndex() != firstSibling + i)
                     fieldDepth[i].Frame.SetSiblingIndex(firstSibling + i);
@@ -995,7 +1022,7 @@ namespace Glasswake
             displayedSeconds = seconds;
             clock.text = FormatClock(seconds);
             clock.color = remaining <= 15 ? Rose : Cream;
-            if (forecast != null) forecast.text = specialFight == null ? "GATE TIMER  /  WIN −10S" : "GATE TIMER  /  PAUSED";
+            if (forecast != null) forecast.text = specialFight == null ? "GATE TIMER  /  WIN −10S" : "GATE TIMER  /  WIN +30S";
         }
 
         private static string FormatClock(int seconds) => (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
@@ -1213,43 +1240,46 @@ namespace Glasswake
             scrim.raycastTarget = true;
             rulesOverlay = scrim.gameObject;
             var parent = scrim.transform;
-            if (choose) InsetPanel(233, 63, 814, 596, parent, Gold);
-            else ui.Frame(233, 63, 814, 596, Gold, Panel, parent);
-            ui.Label(member.Name + "'s skills", 261, 81, 565, 51, 34, Cream, bold: true, parent: parent);
-            string info = choose ? CombatBalances(member) : "Base skill and learned techniques";
-            ui.Label(info, 263, 133, 744, 36, 17, Mint, parent: parent);
             var skills = member.Skills.ToArray();
             const int perPage = 5;
+            int rows = Mathf.Min(perPage, skills.Length - page * perPage);
+            int height = 140 + rows * 71;
+            float top = (FieldHeight - height) / 2;
+            var panel = InsetPanel(233, top, 814, height, parent, Gold);
+            ui.Label("Skills", 26, 12, 750, 46, 31, Cream, bold: true, parent: panel);
             for (int row = 0; row < perPage && page * perPage + row < skills.Length; row++)
             {
                 var skill = skills[page * perPage + row];
                 var opening = member.Character.OpeningLesson;
                 var lesson = opening?.teaches == skill ? opening : member.Lessons.FirstOrDefault(entry => entry.teaches == skill);
-                int y = 180 + row * 76;
-                Color edge = lesson != null && lesson.tier > 1 ? TierColor(lesson.tier) : BattleEdge;
-                if (choose) InsetPanel(262, y, 752, 67, parent, edge);
-                else ui.Frame(262, y, 752, 67, edge, Ink, parent);
-                ui.Label(skill.name, 277, y + 4, 253, 29, 20, Cream, bold: true, parent: parent);
-                ui.Label(skill.ScalingText, 530, y + 4, 345, 29, 16, Mint, parent: parent);
-                ui.Label(lesson?.detail ?? RecruitDetail(member.Character), 277, y + 34, 600, 26, 14, Muted, parent: parent);
-                ui.Label("Break " + skill.BreakDamage, 881, y + 44, 116, 21, 13, Mint, TextAnchor.MiddleCenter, parent: parent);
+                int y = 65 + row * 71;
+                bool affordable = !choose || battle.CanUse(member, skill);
+                Transform card;
                 if (choose)
                 {
-                    bool affordable = battle.CanUse(member, skill);
-                    var use = ui.Action(affordable ? "Use" : "Need " + skill.Resource, 879, y + 6, 122, 35, () =>
+                    var use = BattleUtility("", 26, y, 762, 64, () =>
                     {
                         if (rulesOverlay != parent.gameObject || battle.Selecting != member) return;
                         EnsureTarget();
                         CloseBattleHelp();
                         Submit(Order.Skill, selectedTarget, skill);
-                    }, true, parent);
+                    }, panel);
+                    use.name = skill.name;
                     use.interactable = affordable;
+                    card = use.transform;
                 }
+                else card = ui.Box(26, y, 762, 64, BattleRow, panel).transform;
+                ui.Label(skill.name, 12, 4, 270, 27, 20, affordable ? Cream : Muted, bold: true, parent: card);
+                string essentials = skill.ScalingText + (skill.BreakDamage > 0 ? $"  ·  Break {skill.BreakDamage}" : "");
+                ui.Label(affordable ? essentials : essentials + "  ·  Unavailable", 283, 4, 467, 27, 15,
+                    affordable ? Mint : Rose, TextAnchor.MiddleRight, parent: card);
+                ui.Label(lesson?.detail ?? RecruitDetail(member.Character), 12, 31, 730, 27, 15, Muted, parent: card);
             }
-            if (page > 0) ui.Action("Previous", 262, 592, 134, 44, () => ShowSkillList(member, choose, page - 1), parent: parent);
+            int bottom = height - 60;
+            if (page > 0) ui.Action("Previous", 26, bottom, 134, 44, () => ShowSkillList(member, choose, page - 1), parent: panel);
             if ((page + 1) * perPage < skills.Length)
-                ui.Action("Next", 409, 592, 134, 44, () => ShowSkillList(member, choose, page + 1), parent: parent);
-            ui.Action("Close", 855, 592, 147, 44, CloseBattleHelp, true, parent);
+                ui.Action("Next", 173, bottom, 134, 44, () => ShowSkillList(member, choose, page + 1), parent: panel);
+            ui.Action("Close", 641, bottom, 147, 44, CloseBattleHelp, true, panel);
         }
 
         private void CloseBattleHelp()
@@ -1406,7 +1436,6 @@ namespace Glasswake
             var member = battle.Selecting;
             EnsureTarget();
             DrawTargetMarker();
-            commandHint.text = member == null ? "Orders resolving" : member.Name + "   /   " + CombatBalances(member);
             if (autoLabel != null)
             {
                 autoLabel.text = autoBattle ? "Auto on" : "Auto off";
@@ -1423,24 +1452,21 @@ namespace Glasswake
                     !battle.Broken(selectedTarget) && battle.CanActBefore(member, selectedTarget);
                 bool canInterrupt = respondingToSpecial && member.Skills.Any(skill =>
                     skill.Tactic == TurnTactic.InterruptSpecial && battle.CanUse(member, skill));
-                battleAdvice.text = canInterrupt ? "Interrupt can stop this special.\nThe foe attacks normally."
+                battleAdvice.text = canInterrupt ? "Interrupt the special."
                     : respondingToSpecial && canBreakTarget && member.Skills.Any(skill => skill.Tactic != TurnTactic.ActLast &&
                         battle.CanUse(member, skill) && skill.BreakDamage >= battle.BreakLeft(selectedTarget))
-                        ? "Break before the special\nto cancel the foe's action."
-                    : threatened ? "A special targets this ally.\nGuard cuts its damage."
-                    : selectedTarget != null && battle.Broken(selectedTarget) ? "Broken foes take extra damage\nand miss their next action."
-                    : canBreakTarget ? "A skill can Break this foe.\nCheck the turn order above."
-                    : member.MaxFocus > 0 && battle.Focus(member) == 0 ?
-                        (member.Skills.Any(skill => skill.Resource == CombatResource.Mana && battle.CanUse(member, skill))
-                            ? "Switch to a Mana skill.\nGuard restores 1 Focus." : "Guard restores 1 Focus.\nAttack is free.")
-                    : !ManualEncounter && run.OpeningFightsLeft > 0 ? "Skills drain the Break meter.\nAt zero, the foe skips a turn." : "";
+                        ? "Break to cancel the special."
+                    : threatened ? "Special incoming. Guard to reduce damage."
+                    : selectedTarget != null && battle.Broken(selectedTarget) ? "Broken foes take extra damage."
+                    : canBreakTarget ? "A skill can Break this foe."
+                    : member.MaxFocus > 0 && battle.Focus(member) == 0 ? "Guard restores 1 Focus." : "";
                 battleAdvice.color = threatened ? Rose : canBreakTarget ? Mint : Muted;
             }
             battleHelpButton.interactable = !battle.Resolving;
             attackButton.interactable = guardButton.interactable = planning;
             skillButton.interactable = planning;
             backButton.interactable = planning && run.Active.Any(x => battle.Planned(x).HasValue);
-            fleeButton.interactable = CanRetreat;
+            if (fleeButton != null) fleeButton.interactable = CanRetreat;
 
             for (int i = 0; i < battle.Enemies.Length; i++)
             {
@@ -1530,7 +1556,11 @@ namespace Glasswake
                 report += "  /  −" + Mathf.CeilToInt(cost) + "s";
             }
             if (fallen) report += "  /  Rest at a cottage to revive fallen allies.";
-            if (specialFight != null) clearedSpecials.Add(specialFight);
+            if (specialFight != null && clearedSpecials.Add(specialFight))
+            {
+                remaining += SpecialTimeBonus;
+                report += "  /  +30s to the gate";
+            }
             offers = RewardDraft.Roll(run, random, run.Leader.Level, elevated: specialFight != null);
             paidRefreshes = 0;
             sounds.Reward();
