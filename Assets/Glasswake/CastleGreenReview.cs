@@ -6,7 +6,7 @@ namespace Glasswake
 {
     public sealed partial class GlasswakeGame
     {
-        private bool reviewFirstEncounter;
+        private bool reviewFirstEncounter, approved18Rehearsal;
 
 #if UNITY_EDITOR
         [UnityEditor.MenuItem("Glasswake/Play Castle Green art review")]
@@ -40,10 +40,13 @@ namespace Glasswake
             saveExpedition = false;
             LoadRoster();
             unlocked.Add("lancer");
-            catalog.starter.art = "review_wayfarer";
-            catalog.starter.sourcePose = false;
+            approved18Rehearsal = motionStudy == 0;
             var iona = catalog.rewards.Single(reward => reward.id == "lancer");
-            iona.art = "review_lancer";
+            if (!approved18Rehearsal)
+            {
+                catalog.starter.art = "review_wayfarer";
+                iona.art = "review_lancer";
+            }
             var slime = catalog.waves[0].encounters.First(foe => foe.art == "slime");
             slime.art = "review_slime";
             slime.sourcePose = false;

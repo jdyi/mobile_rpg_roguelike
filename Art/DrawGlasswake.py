@@ -1596,6 +1596,8 @@ def draw_roster_source(name):
 
 
 def draw_party_and_enemies():
+    from DrawRen18 import export
+    export()
     catalog=json.loads((OUT.parent/"Catalog.json").read_text(encoding="utf-8-sig"))
     ren=approved_sprite("wayfarer")
     ren.save("wayfarer")
@@ -1605,7 +1607,7 @@ def draw_party_and_enemies():
     sunthorn_slime(bramble).save("sunthorn_slime")
     recruits=[catalog["starter"],*(entry for entry in catalog["rewards"] if entry["category"]=="Recruit")]
     for name in sorted({entry["art"] for entry in recruits if entry.get("fixedPose")}):
-        if name in APPROVED_SPRITES:
+        if name in APPROVED_SPRITES or name in ("ren18","iona18"):
             continue
         style=CAST.get(name)
         draw=draw_actor if style is not None else draw_creature

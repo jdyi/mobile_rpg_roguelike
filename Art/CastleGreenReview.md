@@ -2,7 +2,17 @@
 
 In Unity, choose **Glasswake → Play Castle Green art review**. Walk away from the gate with Ren and Iona. After 42 map pixels of travel, their first ordinary encounter is a Bramble Slime in the courtyard. Both characters use the normal battle commands. Stop Play mode to leave the rehearsal. The rehearsal keeps its roster and expedition in memory.
 
-## Drawing at gameplay scale
+## Approved Ren 18
+
+The current rehearsal uses the auburn-haired traveler with the blue scarf and brown jacket. The original board is [RenSelection.png](Source/RenSelection.png). Its 256 × 224 crop begins at (570, 846). Ren's starting field idle, battle idle, and portraits use the extracted texture directly. His other poses use a 32 × 28 grid. Iona's copper ponytail, split red coat, and long spear distinguish her beside Ren. The first rehearsal victory offers the Ashwood Sword so its reward card and equipped appearance can be inspected together.
+
+Run `python -B Art/DrawRen18.py` to rebuild the textures. The `approved-ren18` acceptance plan exports the live sprite texture, a native-size screen exposure, and sequential gameplay frames. The archived recording was captured in the Windows Unity player at 768 × 432. Recheck both its texture and its screen pixels with `python -B Art/VerifyRen18.py --bound Art/Ren18Review/unity-idle.png --unity Art/Ren18Review/unity-native.png`.
+
+View the [native-size comparison](Ren18Review/compare.png) and [playable sequence](Ren18Review/castle-green.mp4).
+
+## Earlier motion studies
+
+The numbered motion studies retain the earlier rehearsal art and its dimensions.
 
 - Draw the face once per facing. Ren uses dark violet hair and a blue tunic. Iona uses copper hair, a tied ponytail and a lance. Preserve the dark eye clusters when adding gear.
 - Fit each actor frame into 28 × 35 pixels and keep the boot baseline at row 32. Each row contains eight frames. In order, the rows are front walk, back walk, side walk, attack, skill, guard, hit, fallen and idle. The engine mirrors the side walk.

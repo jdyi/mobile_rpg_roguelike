@@ -82,6 +82,11 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "approved-ren18")
+            {
+                yield return RecordApprovedRen(output, record);
+                yield break;
+            }
             if (planId == "gameplay-motion")
             {
                 yield return RecordGameplayMotion(output, record);
@@ -795,6 +800,81 @@ namespace Glasswake
         private static void AcceptanceAssert(bool condition, string failure)
         {
             if (!condition) throw new InvalidOperationException(failure);
+        }
+
+        private IEnumerator RecordApprovedRen(string output, Action<string> record)
+        {
+            Screen.SetResolution(768,432,Screen.fullScreen);
+            yield return null;
+            EnterCastleGreenReview();
+            random = new System.Random(1818);
+            yield return new WaitForEndOfFrame();
+            var ren = fieldParty[0].Sprite;
+            AcceptanceAssert(ren.sprite == ui.SpriteFor("ren18"), "Field did not select the exact approved portrait.");
+            File.WriteAllBytes(Path.Combine(output,"bound-idle.png"),ren.sprite.texture.EncodeToPNG());
+            // Reparent the actual field Image for one pixel-for-pixel exposure. Its assigned sprite stays live.
+            var plate = new GameObject("Native-size capture",typeof(RectTransform),typeof(Canvas));
+            var canvas = plate.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 1000;
+            canvas.pixelPerfect = true;
+            var rect = ren.rectTransform;
+            var originalParent = rect.parent;
+            var origin = rect.anchoredPosition;
+            var dimensions = rect.sizeDelta;
+            rect.SetParent(plate.transform,false);
+            rect.sizeDelta = ren.sprite.rect.size;
+            rect.anchoredPosition = new Vector2(32,-32);
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output,"native.png");
+            rect.SetParent(originalParent,false);
+            rect.sizeDelta=dimensions; rect.anchoredPosition=origin;
+            Destroy(plate);
+            var folder=Path.Combine(output,"ren18-sequence");
+            Directory.CreateDirectory(folder);
+            var actors=new HashSet<object>();
+            bool assigned=false;
+            encounterAt=110;
+            var route=new[] { Vector2.up,Vector2.right,Vector2.down,Vector2.left,Vector2.up };
+            int rewardFrames=0, assignmentFrames=0, equippedFrames=0;
+            for (int f=0;f<320;f++)
+            {
+                if (phase==Phase.Field && !assigned && f>10)
+                    MoveThroughField(1f/24,route[Math.Min((f-11)/11,route.Length-1)]);
+                if (phase==Phase.Battle)
+                {
+                    if (battle.Selecting!=null) Submit(Order.Attack,battle.Enemies[0]);
+                    if (lastActor is PartyMember && impactPresented) actors.Add(lastActor);
+                }
+                if (phase==Phase.Draft)
+                {
+                    if (rulesOverlay==null && ++rewardFrames>=10)
+                    {
+                        var sword=offers.First(item=>item.id=="ash_sword");
+                        ChooseReward(sword,false);
+                    }
+                    else if (rulesOverlay!=null && ++assignmentFrames>=8)
+                    {
+                        AcceptanceClick("Equip on "+run.Leader.Name);
+                        assigned=true;
+                    }
+                }
+                if (assigned && phase==Phase.Field)
+                {
+                    equippedFrames++;
+                    if (equippedFrames==12) AcceptanceCapture(output,"equipped.png");
+                    if (equippedFrames>12) MoveThroughField(1f/24,Vector2.right);
+                }
+                yield return new WaitForEndOfFrame();
+                var screen=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(folder,$"{f:000}.jpg"),screen.EncodeToJPG(91));
+                Destroy(screen);
+                if (equippedFrames>30) break;
+            }
+            AcceptanceAssert(actors.Count==2 && equippedFrames>30 && run.Leader.Gear["Blade"].id=="ash_sword" &&
+                fieldParty[0].Gear.All(layer=>layer.Layer.enabled && layer.Layer.sprite!=null),
+                $"Castle Green review recorded {actors.Count} attackers, {equippedFrames} equipped frames, and {fieldParty[0].Gear.Count()} worn layers.");
+            record("PASS | approved Ren native exposure, field walk, two attackers, reward assignment and worn blade");
         }
 
         private IEnumerator RecordGameplayMotion(string output, Action<string> record)

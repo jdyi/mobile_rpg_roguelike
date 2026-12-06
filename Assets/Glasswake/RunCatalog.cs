@@ -10,13 +10,13 @@ namespace Glasswake
     public sealed class RewardDefinition
     {
         public string id, name, category, family, art, detail, slot, skill;
-        public string wornArt, build, unlock, unlockWith, openingLesson;
+        public string gearFamily, wornArt, build, unlock, unlockWith, openingLesson;
         public GearEffectDefinition[] effects;
         public BuildStats stats, aura, secondary;
         public SkillDefinition teaches, signature;
         [NonSerialized] public RewardDefinition OpeningLesson;
         public int tier, health, power, armor, price, speed, accuracy, mana, unlockCount, unlockWithCount, unlockRuns;
-        public bool fixedPose, sourcePose, directionalSourcePose, noFocus;
+        public bool portraitIdle, fixedPose, sourcePose, directionalSourcePose, noFocus;
         public bool Recruit => category == "Recruit";
         public bool Equipment => category == "Equipment";
         public bool Lesson => category == "Skill";

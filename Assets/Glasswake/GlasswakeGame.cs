@@ -89,8 +89,9 @@ namespace Glasswake
         private EnemySlot selectedTarget;
         private object lastActor, lastTarget;
         private const float ActionSeconds = .50f;
-        private float ContactBeat => StudyActor ? Beats[motionStudy-1].y : .35f;
-        private float RecoveryBeat => StudyActor ? ContactBeat + .16f : .59f;
+        private bool SpearThrust => lastActor is PartyMember member && member.Character.art == "iona18" && windupPose == MotionPose.Attack;
+        private float ContactBeat => StudyActor ? Beats[motionStudy-1].y : SpearThrust ? .48f : .35f;
+        private float RecoveryBeat => StudyActor ? ContactBeat + .16f : SpearThrust ? .68f : .59f;
         private float actionStarted;
         private float ActionDuration => StudyActor ? Beats[motionStudy-1].x : battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
         private BattleImpact actionImpact;
@@ -116,6 +117,8 @@ namespace Glasswake
             public bool FieldPlaced;
             public MotionPose FieldFacing = MotionPose.Up;
             public float Tempo;
+            public string GearFamily;
+            public bool PortraitIdle;
             public bool FixedPose, EquippedBlade, SourcePose, DirectionalSourcePose, MirrorSource;
             public int Pose = -1;
         }
@@ -903,6 +906,8 @@ namespace Glasswake
                 Frame = frame,
                 Outfit = outfit,
                 Sprite = ui.Picture(member.Character.art, 0, 0, w, h, outfit),
+                GearFamily = member.Character.gearFamily,
+                PortraitIdle = member.Character.portraitIdle,
                 FixedPose = member.Character.fixedPose,
                 SourcePose = member.Character.sourcePose,
                 DirectionalSourcePose = member.Character.directionalSourcePose,
@@ -936,7 +941,9 @@ namespace Glasswake
                 var motion = figure.EquippedBlade ? ui.MotionFrame(id + "_unarmed", pose, frameNumber) : null;
                 motion ??= ui.MotionFrame(id, pose, frameNumber);
                 bool stepping = frameNumber % 2 == 1;
-                if (motion != null)
+                if (figure.PortraitIdle && (pose == MotionPose.BattleIdle || pose == MotionPose.Down && frameNumber == 0))
+                    figure.Sprite.sprite = ui.SpriteFor(id);
+                else if (motion != null)
                     figure.Sprite.sprite = motion;
                 else if (figure.FixedPose)
                 {
@@ -958,7 +965,7 @@ namespace Glasswake
             foreach (var (item, layer) in figure.Gear)
             {
                 var frame = figure.SourcePose ? SourceGearFrame(item, pose, frameNumber)
-                    : ui.GearFrame(item.WornArt, item.tier, pose, frameNumber);
+                    : ui.GearFrame(figure.GearFamily + item.WornArt, item.tier, pose, frameNumber);
                 layer.sprite = frame != null ? frame : ui.SpriteFor(item.art);
                 layer.enabled = layer.sprite != null;
                 if (frame != null)
@@ -1345,7 +1352,7 @@ namespace Glasswake
                 bool struck = impact && actionImpact.Damage > 0 && unit == lastTarget;
                 int advance = acting ? actionPose switch
                 {
-                    MotionPose.Attack => frame switch { 1 => -9, 2 => 27, 3 => 7, _ => 0 },
+                    MotionPose.Attack => frame switch { 1 => -9, 2 => SpearThrust ? 45 : 27, 3 => 7, _ => 0 },
                     MotionPose.Skill => frame switch { 1 => -4, 2 => 12, _ => 0 },
                     _ => 0
                 } : 0;
@@ -1581,6 +1588,11 @@ namespace Glasswake
                 report += "  /  +30s to the gate";
             }
             offers = RewardDraft.Roll(run, random, run.Leader.Level, elevated: specialFight != null);
+            if (approved18Rehearsal && run.BattlesWon == 1)
+            {
+                var sword = catalog.rewards.First(reward => reward.id == "ash_sword");
+                if (!offers.Contains(sword)) offers[0] = sword;
+            }
             paidRefreshes = 0;
             sounds.Reward();
             Open(Phase.Draft);
