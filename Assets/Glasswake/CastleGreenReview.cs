@@ -24,6 +24,9 @@ namespace Glasswake
         {
             bool requested = Environment.GetCommandLineArgs().Contains("-glasswakeArtReview");
 #if UNITY_EDITOR
+            int study = UnityEditor.SessionState.GetInt("Glasswake.MotionStudy", 0);
+            UnityEditor.SessionState.EraseInt("Glasswake.MotionStudy");
+            if (study > 0) { LoadMotionStudy(study); requested = true; }
             requested |= UnityEditor.SessionState.GetBool("Glasswake.ArtReview", false);
             UnityEditor.SessionState.EraseBool("Glasswake.ArtReview");
 #endif

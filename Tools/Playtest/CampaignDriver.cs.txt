@@ -82,6 +82,11 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "gameplay-motion")
+            {
+                yield return RecordGameplayMotion(output, record);
+                yield break;
+            }
             if (planId == "castle-art")
             {
                 if (!reviewFirstEncounter) EnterCastleGreenReview();
@@ -790,6 +795,51 @@ namespace Glasswake
         private static void AcceptanceAssert(bool condition, string failure)
         {
             if (!condition) throw new InvalidOperationException(failure);
+        }
+
+        private IEnumerator RecordGameplayMotion(string output, Action<string> record)
+        {
+            Screen.SetResolution(768,432,Screen.fullScreen);
+            yield return null;
+            Application.targetFrameRate = 30;
+            for (int number=1;number<=20;number++)
+            {
+                LoadMotionStudy(number);
+                catalog = RunCatalog.Load();
+                catalog.waves[0].encounters.First(foe => foe.art=="slime").health = 120;
+                EnterCastleGreenReview();
+                random = new System.Random(414);
+                var path = Path.Combine(output, number.ToString("00"));
+                Directory.CreateDirectory(path);
+                var hits = new HashSet<object>();
+                int fieldFrames=0, battleFrames=0;
+                for (int f=0;f<280;f++)
+                {
+                    if (phase == Phase.Field)
+                    {
+                        fieldFrames++;
+                        MoveThroughField(1f/24,fieldFrames<8 ? Vector2.right : Vector2.up);
+                    }
+                    else if (phase == Phase.Battle)
+                    {
+                        battleFrames++;
+                        if (battleFrames > 8 && battle.Selecting != null && hits.Count<2)
+                            Submit(Order.Attack, battle.Enemies[0]);
+                        if (lastActor is PartyMember && impactPresented) hits.Add(lastActor);
+                    }
+                    yield return new WaitForEndOfFrame();
+                    var screenshot = ScreenCapture.CaptureScreenshotAsTexture();
+                    if (f==10)
+                        AcceptanceAssert(screenshot.GetPixels32().Any(px=>px.g>90 && px.r>40),
+                            "Game view readback is blank.");
+                    File.WriteAllBytes(Path.Combine(path,$"{f:000}.jpg"),screenshot.EncodeToJPG(87));
+                    Destroy(screenshot);
+                    if (hits.Count==2 && Time.unscaledTime-actionStarted >= ActionDuration) break;
+                    if (hits.Count==2 && lastActor==null) break;
+                }
+                AcceptanceAssert(fieldFrames>10 && hits.Count==2, $"Study {number} did not show both party attacks.");
+                record($"PASS | {number:00} {StudyNames[number-1]} | field {fieldFrames}, battle {battleFrames}, two party attacks");
+            }
         }
 
         private static void AcceptanceCapture(string output, string filename)

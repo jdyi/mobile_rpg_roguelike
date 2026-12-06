@@ -89,10 +89,10 @@ namespace Glasswake
         private EnemySlot selectedTarget;
         private object lastActor, lastTarget;
         private const float ActionSeconds = .50f;
-        private const float ContactBeat = .35f;
-        private const float RecoveryBeat = .59f;
+        private float ContactBeat => StudyActor ? Beats[motionStudy-1].y : .35f;
+        private float RecoveryBeat => StudyActor ? ContactBeat + .16f : .59f;
         private float actionStarted;
-        private float ActionDuration => battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
+        private float ActionDuration => StudyActor ? Beats[motionStudy-1].x : battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
         private BattleImpact actionImpact;
         private MotionPose windupPose;
         private readonly Dictionary<EnemySlot, int> enemyHealthBeforeImpact = new();
@@ -175,7 +175,7 @@ namespace Glasswake
             StartWave();
         }
 
-        private void OnDestroy() => sounds?.Release();
+        private void OnDestroy() { ReleaseStudy(); sounds?.Release(); }
 
         private IEnumerator EnterCastleGreen(Button button)
         {
@@ -235,6 +235,7 @@ namespace Glasswake
         private void Update()
         {
             if (ui == null) return;
+            CheckStudyKeys();
             ui.Resize();
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
             ui.TickTransition(dt);
@@ -617,6 +618,7 @@ namespace Glasswake
             DrawDirectionPad();
             DrawNotice(364, 654, 552);
             RenderField(false, 0);
+            DrawStudyLabel();
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
         }
 
@@ -875,7 +877,7 @@ namespace Glasswake
                     bool sideways = figure.FieldFacing == MotionPose.Side ? x > y * .8f : x > y * 1.2f;
                     figure.FieldFacing = sideways ? MotionPose.Side : direction.y >= 0 ? MotionPose.Down : MotionPose.Up;
                 }
-                int frame = moving && step > .01f ? Mathf.FloorToInt(figure.Stride / WalkPixelsPerFrame) % PartyFrames : 0;
+                int frame = moving && step > .01f ? Mathf.FloorToInt(figure.Stride / StudyStride) % PartyFrames : 0;
                 bool side = figure.FieldFacing == MotionPose.Side;
                 if (side) figure.MirrorSource = direction.x > 0;
                 SetAnimationPose(figure, run.Active[i].Character.art, figure.FieldFacing, frame,
@@ -920,6 +922,13 @@ namespace Glasswake
             figure.Pose = frameIndex;
             var size = figure.Outfit.sizeDelta;
             figure.Outfit.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
+            if (motionStudy > 0 && (id == "review_wayfarer" || id == "review_lancer"))
+            {
+                figure.Sprite.sprite = studyPoses[id == "review_lancer" ? 1 : 0,(int)pose,frameNumber];
+                figure.Sprite.rectTransform.sizeDelta = size * 1.45f;
+                figure.Sprite.rectTransform.anchoredPosition = new Vector2(-size.x*.225f,size.y*.24f);
+                return;
+            }
             if (figure.SourcePose)
                 PoseSourceSprite(figure, id, pose, frameNumber, size, mirror);
             else
@@ -1112,6 +1121,7 @@ namespace Glasswake
             impactSprite.enabled = false;
 
             DrawBattleOverlays();
+            DrawStudyLabel();
             DrawBattleConsole(grid);
             RefreshBattle();
         }
@@ -1355,6 +1365,11 @@ namespace Glasswake
                         MotionPose.Hit => contact ? 1 : 3,
                         _ => frame
                     };
+                    if (motionStudy > 0 && acting && pose is (MotionPose.Attack or MotionPose.Skill))
+                    {
+                        poseFrame = StudyActionFrame(progress);
+                        StageStudyStrike(figure, progress);
+                    }
                     SetAnimationPose(figure, member.Character.art, pose, poseFrame, false);
                 }
                 else if (unit is EnemySlot enemy)
