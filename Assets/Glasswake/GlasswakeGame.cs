@@ -373,15 +373,12 @@ namespace Glasswake
 
         private void Walk(float dt)
         {
-            const float maxStep = 1f / 30;
+            int steps = Mathf.Max(1, Mathf.CeilToInt(dt * 30));
+            float step = dt / steps;
             var move = ReadMovement();
-            // Check terrain and contacts at the same resolution during a slow frame.
-            while (dt > maxStep && phase == Phase.Field && rulesOverlay == null)
-            {
-                MoveThroughField(maxStep, move);
-                dt -= maxStep;
-            }
-            if (phase == Phase.Field && rulesOverlay == null) MoveThroughField(dt, move);
+            // Use equal steps so a tiny remainder does not trigger the idle pose.
+            for (int i = 0; i < steps && phase == Phase.Field && rulesOverlay == null; i++)
+                MoveThroughField(step, move);
         }
 
         private void MoveThroughField(float dt, Vector2 move)
@@ -686,13 +683,13 @@ namespace Glasswake
         private void WalkHouse(float dt)
         {
             if (rulesOverlay != null) return;
-            const float maxStep = 1f / 30;
+            int steps = Mathf.Max(1, Mathf.CeilToInt(dt * 30));
+            float step = dt / steps;
             var move = ReadMovement();
             bool interact = (Keyboard.current?.eKey.wasPressedThisFrame ?? false) ||
                 (Gamepad.current?.buttonSouth.wasPressedThisFrame ?? false);
-            MoveThroughHouse(Mathf.Min(maxStep, dt), move, interact);
-            for (dt -= maxStep; dt > 0 && phase == Phase.House && rulesOverlay == null; dt -= maxStep)
-                MoveThroughHouse(Mathf.Min(maxStep, dt), move);
+            for (int i = 0; i < steps && phase == Phase.House && rulesOverlay == null; i++)
+                MoveThroughHouse(step, move, i == 0 && interact);
         }
 
         private void MoveThroughHouse(float dt, Vector2 move, bool interact = false)

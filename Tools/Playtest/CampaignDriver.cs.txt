@@ -217,6 +217,17 @@ namespace Glasswake
             random = new System.Random(seed);
             if (fieldReview)
             {
+                var slowTrail = new PartyTrail();
+                slowTrail.Reset(Vector2.zero);
+                slowTrail.Walk(Vector2.right * 44);
+                slowTrail.Walk(Vector2.right * 44.25f);
+                var follower = slowTrail.At(1, out _);
+                var restoredTrail = new PartyTrail();
+                restoredTrail.Restore(slowTrail.Capture(), Vector2.right * 44.25f);
+                AcceptanceAssert(Mathf.Abs(follower.x - 22.25f) < .001f &&
+                    Vector2.Distance(restoredTrail.At(1, out _), follower) < .001f,
+                    "Slow movement must advance the followers continuously and survive a checkpoint.");
+                record("FOLLOWERS | subpixel leader movement and restored spacing");
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, $"{seed}-opening-castle.png");
                 yield return PlayFieldReview(seed, output, record);

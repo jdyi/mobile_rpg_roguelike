@@ -121,6 +121,7 @@ namespace Glasswake
     {
         private const float Spacing = 22;
         private readonly List<(Vector2 Point, float Distance)> history = new(256);
+        private Vector2 tip;
         private int first;
         private float total;
 
@@ -128,6 +129,7 @@ namespace Glasswake
         {
             history.Clear();
             history.Add((point, 0));
+            tip = point;
             first = 0;
             total = 0;
         }
@@ -163,6 +165,7 @@ namespace Glasswake
 
         public void Walk(Vector2 point)
         {
+            tip = point;
             float step = Vector2.Distance(history[^1].Point, point);
             if (step < .6f) return;
             total += step;
@@ -176,7 +179,15 @@ namespace Glasswake
 
         public Vector2 At(int slot, out Vector2 direction)
         {
-            float target = total - slot * Spacing;
+            // Include unsampled movement so slow analog input advances the whole party every frame.
+            var last = history[^1].Point;
+            float pending = Vector2.Distance(last, tip);
+            float target = total + pending - slot * Spacing;
+            if (target >= total && pending > 0)
+            {
+                direction = tip - last;
+                return Vector2.Lerp(last, tip, (target - total) / pending);
+            }
             direction = Vector2.up;
             for (int i = history.Count - 1; i > first; i--)
             {
