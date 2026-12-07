@@ -82,6 +82,36 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "expedition-formation")
+            {
+                Screen.SetResolution(768,432,false);
+                saveExpedition=false;
+                LoadRoster();
+                unlocked.Add("mira");
+                unlocked.Add("lancer");
+                BeginRun();
+                foreach (string id in new[] { "lancer","mira","rumble" })
+                    run.Apply(catalog.rewards.Single(item=>item.id==id));
+                run.Apply(catalog.rewards.Single(item=>item.id=="ash_sword"),run.Leader);
+                var crown=catalog.rewards.Single(item=>item.id=="brightstone");
+                run.Apply(crown,run.Active.Last());
+                AcceptanceAssert(run.Active.Last().Gear.Values.Contains(crown),"Rumble did not equip the crown.");
+                var foes=Enumerable.Range(0,Expedition.FormationLimit)
+                    .Select(i=>run.CurrentWave.encounters[i%run.CurrentWave.encounters.Length]).ToArray();
+                foes[run.CurrentWave.boss.specialEvery-1]=run.CurrentWave.boss;
+                StartBattle(foes,false);
+                yield return new WaitForSecondsRealtime(.5f);
+                AcceptanceAssert(targets.Count==8 && battleParty.Count==4 && turnOrder.Count==12 &&
+                    battle.Enemies.Any(e=>e.Definition==run.CurrentWave.boss && battle.SpecialThisRound(e)),
+                    "The eight-enemy staging did not expose the boss's telegraph.");
+                foreach (var member in run.Active)
+                    AcceptanceAssert(figures[member].Sprite.sprite==ui.SpriteFor(member.Character.art),
+                        member.Name+" did not use their source portrait for the battle idle.");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output,"formation.png");
+                record("PASS | four party members, eight enemies and pending Hollowhart special");
+                yield break;
+            }
             if (planId == "approved-ren18")
             {
                 yield return RecordApprovedRen(output, record);
@@ -119,6 +149,13 @@ namespace Glasswake
             roster = new RosterProgress();
             unlocked.Clear();
             Open(Phase.Arrival);
+            bool filming = planId == "expedition-art";
+            if (filming)
+            {
+                Screen.SetResolution(768,432,false);
+                StartCoroutine(FilmExpedition(output));
+                yield return new WaitForSecondsRealtime(.6f);
+            }
             bool fieldReview = planId == "field-ui";
             if (fieldReview)
             {
@@ -148,7 +185,7 @@ namespace Glasswake
                 yield return PlayFieldReview(seed, output, record);
                 yield break;
             }
-            bool review = planId == "review";
+            bool review = planId == "review" || filming;
             var plan = review ? null : FindCampaignPlan(planId);
             run.TrackedBuild = run.Catalog.FindBuild(plan?.Opening ?? "fire");
             record($"START | {Application.platform} | seed={seed} | {Application.version} | {Screen.width}x{Screen.height}");
@@ -170,6 +207,11 @@ namespace Glasswake
             }
 
             yield return PlayAcceptanceExpedition(seed, output, record, plan, review);
+            if (filming)
+            {
+                yield return new WaitForSecondsRealtime(1);
+                yield break;
+            }
             if (review)
             {
                 AcceptanceAssert(roster.expeditions == 1 && unlocked.Count == 0 && run.EarnedLeaders.Length == 0,
@@ -800,6 +842,30 @@ namespace Glasswake
         private static void AcceptanceAssert(bool condition, string failure)
         {
             if (!condition) throw new InvalidOperationException(failure);
+        }
+
+        private IEnumerator FilmExpedition(string output)
+        {
+            string frames = Path.Combine(output,"expedition-frames");
+            Directory.CreateDirectory(frames);
+            int index=0;
+            float next=0;
+            bool special=false;
+            while (true)
+            {
+                yield return new WaitForEndOfFrame();
+                if (Time.unscaledTime < next) continue;
+                next=Time.unscaledTime+1f/15;
+                var image=ScreenCapture.CaptureScreenshotAsTexture();
+                if (!special && phase==Phase.Battle && boss && lastActor is EnemySlot &&
+                    impactPresented && actionImpact.Pose==MotionPose.Skill)
+                {
+                    File.WriteAllBytes(Path.Combine(output,"boss-special.png"),image.EncodeToPNG());
+                    special=true;
+                }
+                File.WriteAllBytes(Path.Combine(frames,$"{index++:00000}.jpg"),image.EncodeToJPG(88));
+                Destroy(image);
+            }
         }
 
         private IEnumerator RecordApprovedRen(string output, Action<string> record)

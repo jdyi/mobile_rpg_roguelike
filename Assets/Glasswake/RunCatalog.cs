@@ -16,7 +16,8 @@ namespace Glasswake
         public SkillDefinition teaches, signature;
         [NonSerialized] public RewardDefinition OpeningLesson;
         public int tier, health, power, armor, price, speed, accuracy, mana, unlockCount, unlockWithCount, unlockRuns;
-        public bool portraitIdle, fixedPose, sourcePose, directionalSourcePose, noFocus;
+        public bool extendedStrike, portraitIdle, fixedPose, sourcePose, directionalSourcePose, noFocus;
+        public int headgearDrop;
         public bool Recruit => category == "Recruit";
         public bool Equipment => category == "Equipment";
         public bool Lesson => category == "Skill";

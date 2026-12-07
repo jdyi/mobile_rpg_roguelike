@@ -42,7 +42,7 @@ Damage uses the matching Melee or Magic stat multiplied by the attack or skill's
 
 Party animation sheets use eight columns of 28×35 frames. Rows are down, up, side, attack, skill, guard, hit, fallen, and battle idle. Right-facing movement mirrors the side strip. Enemies have their own idle, windup, strike, and recoil poses. Effects and numbers land on the strike beat.
 
-Run `python Art/DrawGlasswake.py` to regenerate the [sprites, arenas, maps, and collision grids](Assets/Resources/Glasswake/Pixel). Use `python Art/DrawGlasswake.py --cast-only` to regenerate the cast, animation sheets, equipment, and combat effects. New PNGs should use point filtering and uncompressed import settings.
+The art exporter requires Python and NumPy. Run `python Art/DrawGlasswake.py` to regenerate the [sprites, arenas, maps, and collision grids](Assets/Resources/Glasswake/Pixel). Use `--cast-only` for characters, enemies, equipment, and combat effects. Run `python Art/VerifyExpeditionArt.py` to check the selected portraits, pose grids, and equipment attachments. New PNGs should use point filtering and uncompressed import settings.
 
 ## Unity MCP
 

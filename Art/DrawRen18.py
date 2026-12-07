@@ -75,7 +75,7 @@ def grip(action,f):
     dx,dy,_=offsets(action,f)
     if action=="attack":return ((11,21),(14,19),(7,18),(10,21))[f%4]
     if action=="skill":return ((11,21),(12,17),(9,13),(10,20))[f%4]
-    if action=="fallen":return 12,25
+    if action=="fallen":return 18,21
     if action in ("side","up","guard"):return 10+dx,21+dy
     return 21+dx,22+dy
 
@@ -112,7 +112,7 @@ def figure(base,action,f,name,armed=True):
         for y in range(PH):
             for x in range(PW):
                 px=base.sample(x,y)
-                if px[3] and x%2==0 and y%2==0:p.box(3+y*3//4,7+x//2,2,2,bytes(px[:3]).hex())
+                if px[3]:p.pixel(2+y,26-x//2,px)
         return p
     for y in range(PH):
         for x in range(PW):
@@ -163,7 +163,7 @@ def sheet(draw):
 
 def export():
     original=extract();original.save("ren18")
-    for name,base in (("ren18",logical(original)),("iona18",iona())):
+    for name,base in (("ren18",logical(original)),):
         for suffix,armed in (("",True),("_unarmed",False)):
             sheet(lambda pose,f:figure(base,pose,f,name,armed)).save("motion_"+name+suffix)
         if name=="iona18":figure(base,"idle",0,name).save(name)

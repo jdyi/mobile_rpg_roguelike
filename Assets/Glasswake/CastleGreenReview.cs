@@ -50,7 +50,7 @@ namespace Glasswake
             var slime = catalog.waves[0].encounters.First(foe => foe.art == "slime");
             slime.art = "review_slime";
             slime.sourcePose = false;
-            openingTexture = GlasswakeView.PixelTexture("review_castle_green");
+            openingTexture = GlasswakeView.PixelTexture(approved18Rehearsal ? catalog.waves[0].mapArt : "review_castle_green");
             BeginRun();
             run.Apply(iona);
             reviewFirstEncounter = true;

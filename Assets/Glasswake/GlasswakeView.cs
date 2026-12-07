@@ -9,13 +9,13 @@ namespace Glasswake
 {
     public sealed class GlasswakeView
     {
-        public static readonly Color Ink = Hex("1A1A29");
-        public static readonly Color Panel = Hex("252A48");
-        public static readonly Color Tile = Hex("39476D");
-        public static readonly Color Rule = Hex("74829A");
-        public static readonly Color Cream = Hex("F7E7BE");
+        public static readonly Color Ink = Hex("201B25");
+        public static readonly Color Panel = Hex("302B39");
+        public static readonly Color Tile = Hex("484052");
+        public static readonly Color Rule = Hex("8A7680");
+        public static readonly Color Cream = Hex("F4E5C7");
         public static readonly Color Muted = Hex("C6CAD3");
-        public static readonly Color Gold = Hex("EDBF84");
+        public static readonly Color Gold = Hex("F1C47F");
         public static readonly Color Mint = Hex("9ED9B3");
         public static readonly Color Rose = Hex("F69D92");
         private readonly Dictionary<string, Sprite> art = new();

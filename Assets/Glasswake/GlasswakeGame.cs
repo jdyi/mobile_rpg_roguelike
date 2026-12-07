@@ -118,6 +118,8 @@ namespace Glasswake
             public MotionPose FieldFacing = MotionPose.Up;
             public float Tempo;
             public string GearFamily;
+            public int HeadgearDrop;
+            public bool ExtendedStrike;
             public bool PortraitIdle;
             public bool FixedPose, EquippedBlade, SourcePose, DirectionalSourcePose, MirrorSource;
             public int Pose = -1;
@@ -907,6 +909,8 @@ namespace Glasswake
                 Outfit = outfit,
                 Sprite = ui.Picture(member.Character.art, 0, 0, w, h, outfit),
                 GearFamily = member.Character.gearFamily,
+                HeadgearDrop = member.Character.headgearDrop,
+                ExtendedStrike = member.Character.extendedStrike,
                 PortraitIdle = member.Character.portraitIdle,
                 FixedPose = member.Character.fixedPose,
                 SourcePose = member.Character.sourcePose,
@@ -941,7 +945,7 @@ namespace Glasswake
                 var motion = figure.EquippedBlade ? ui.MotionFrame(id + "_unarmed", pose, frameNumber) : null;
                 motion ??= ui.MotionFrame(id, pose, frameNumber);
                 bool stepping = frameNumber % 2 == 1;
-                if (figure.PortraitIdle && (pose == MotionPose.BattleIdle || pose == MotionPose.Down && frameNumber == 0))
+                if (figure.PortraitIdle && (!figure.EquippedBlade || id == "ren18") && (pose == MotionPose.BattleIdle || pose == MotionPose.Down && frameNumber == 0))
                     figure.Sprite.sprite = ui.SpriteFor(id);
                 else if (motion != null)
                     figure.Sprite.sprite = motion;
@@ -960,18 +964,44 @@ namespace Glasswake
                 bool legacyFall = motion == null && pose == MotionPose.Fallen;
                 figure.Outfit.localRotation = legacyFall ? Quaternion.Euler(0, 0, -90) : Quaternion.identity;
                 if (motion != null || legacyFall)
-                    figure.Outfit.anchoredPosition = new Vector2(size.x / 2, -size.y / 2 - (legacyFall ? size.y * .36f : 0));
+                {
+                    float breath = pose == MotionPose.BattleIdle && frameNumber == 6
+                        ? Mathf.Min(size.x / 32f, size.y / 28f) : 0;
+                    figure.Outfit.anchoredPosition = ui.SnapToScreenPixel(new Vector2(size.x / 2,
+                        -size.y / 2 + breath - (legacyFall ? size.y * .36f : 0)));
+                }
+            }
+            if (figure.ExtendedStrike)
+            {
+                var spriteRect = figure.Sprite.rectTransform;
+                spriteRect.anchoredPosition = Vector2.zero;
+                spriteRect.sizeDelta = size;
+                if (!figure.EquippedBlade && frameNumber == 2 && pose is (MotionPose.Attack or MotionPose.Skill))
+                {
+                    float unit = Mathf.Min(size.x / 64f, size.y / 56f);
+                    var reach = ui.AtlasFrame("reach_" + id, 2, 1, 0, pose == MotionPose.Attack ? 0 : 1);
+                    if (reach != null)
+                    {
+                        figure.Sprite.sprite = reach;
+                        spriteRect.sizeDelta = new Vector2(128 * unit, 56 * unit);
+                        spriteRect.anchoredPosition = new Vector2((size.x - 64 * unit) / 2 - 64 * unit,
+                            (56 * unit - size.y) / 2);
+                    }
+                }
             }
             foreach (var (item, layer) in figure.Gear)
             {
                 var frame = figure.SourcePose ? SourceGearFrame(item, pose, frameNumber)
-                    : ui.GearFrame(figure.GearFamily + item.WornArt, item.tier, pose, frameNumber);
+                    : ui.GearFrame(item.art, item.tier, pose, frameNumber)
+                        ?? ui.GearFrame(figure.GearFamily + item.WornArt, item.tier, pose, frameNumber);
                 layer.sprite = frame != null ? frame : ui.SpriteFor(item.art);
                 layer.enabled = layer.sprite != null;
                 if (frame != null)
                 {
                     layer.color = Color.white;
-                    layer.rectTransform.anchoredPosition = Vector2.zero;
+                    float pixelsToCanvas = Mathf.Min(size.x / 32f, size.y / 28f);
+                    float drop = item.WornArt == "circlet" && pose != MotionPose.Fallen ? figure.HeadgearDrop : 0;
+                    layer.rectTransform.anchoredPosition = Vector2.down * (drop * pixelsToCanvas);
                     layer.rectTransform.sizeDelta = size;
                     continue;
                 }
@@ -1063,7 +1093,7 @@ namespace Glasswake
             boss = isBoss;
             specialFight = special;
             var terrain = boss ? EncounterTerrain.Courtyard : region.TerrainAt(position);
-            battleArena = foes.Any(foe => foe.art == "review_slime") ? "review_courtyard" : run.CurrentWave.ArenaFor(terrain);
+            battleArena = foes.Any(foe => foe.art == "review_slime") ? (approved18Rehearsal ? run.CurrentWave.arenaArt : "review_courtyard") : run.CurrentWave.ArenaFor(terrain);
             if (ManualEncounter) autoBattle = false;
             int pressure = run.Pressure(boss ? 0 : remaining);
             if (special != null) pressure = Mathf.Max(1, pressure);
@@ -1385,7 +1415,8 @@ namespace Glasswake
                     figure.Frame.gameObject.SetActive(enemy.Health > 0 || takingHit);
                     int idleFrame = Mathf.FloorToInt((Time.unscaledTime + figure.Tempo) * 4) % 4 == 1 ? 1 : 0;
                     int enemyFrame = struck || acting && actionPose == MotionPose.Hit ? 4
-                        : acting ? frame switch { 1 => 2, 2 => 3, _ => 0 } : idleFrame;
+                        : acting ? frame switch { 1 => 2, 2 => 3, _ => 0 }
+                        : battle.SpecialThisRound(enemy) ? 2 : idleFrame;
                     if (enemy.Definition.sourcePose)
                     {
                         float lift = enemyFrame switch { 1 => 3, 2 => -2, 3 => 8, 4 => 2, _ => 0 };

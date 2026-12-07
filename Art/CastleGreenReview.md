@@ -10,6 +10,12 @@ Run `python -B Art/DrawRen18.py` to rebuild the textures. The `approved-ren18` a
 
 View the [native-size comparison](Ren18Review/compare.png) and [playable sequence](Ren18Review/castle-green.mp4).
 
+## Iona 06, Mira 02 and Rumble 07
+
+The three approved foregrounds come directly from the [selection sheet](Source/ApprovedCast/Selection.png). Their portraits and starting idle poses preserve the original RGB values. Each character has a separate source sheet for walking, attack, skill, guard, hit and defeat. Iona and Mira have wider contact frames so their spear and staff can extend without shrinking the character. The remaining party, enemies, landmarks, interiors, battle scenes and items are built from the [production sheets](Source/ApprovedCast).
+
+The Windows acceptance plan `expedition-formation` stages all four approved characters against eight enemies. `expedition-art` records a seeded expedition from the title screen through results using the normal encounter, reward, equipment, and boss handlers.
+
 ## Earlier motion studies
 
 The numbered motion studies retain the earlier rehearsal art and its dimensions.

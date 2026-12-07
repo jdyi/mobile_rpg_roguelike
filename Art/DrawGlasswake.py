@@ -449,30 +449,11 @@ def castle_sprite(region):
     return p
 
 def field_props(region):
-    grass,water,dirt,path,light=region[1:]
-    tree=Raster(25,26)
-    tree.shape([(10,15),(15,15),(15,24),(10,24)],dirt)
-    tree.shape([(2,15),(4,10),(7,9),(8,5),(14,3),(18,6),(20,9),(23,12),(23,18),
-                (19,21),(12,20),(5,21),(2,18)],grass[1])
-    tree.poly([(4,14),(8,8),(14,5),(18,8),(21,13),(19,17),(12,16),(6,17)],grass[2])
-    tree.box(7,9,5,2,grass[3]); tree.box(10,8,4,1,grass[3]); tree.box(15,12,4,2,grass[3])
-    tree.box(7,17,4,2,grass[1]); tree.box(17,16,4,2,grass[1]); tree.box(11,5,3,1,grass[4])
-    flower=Raster(8,8)
-    flower.box(3,3,1,4,grass[0]); flower.box(4,5,2,1,grass[1])
-    flower.box(2,2,3,2,BLOSSOM); flower.box(3,1,1,3,light)
-    stone=Raster(12,12)
-    stone.shape([(1,9),(2,5),(5,3),(9,4),(11,8),(9,10),(3,10)],STONE[2])
-    stone.box(4,5,4,1,STONE[3]); stone.box(3,9,6,1,STONE[1])
-    cottage=Raster(36,34)
-    masonry(cottage,4,14,29,19,(INK,"714f45","bb9065","dcb387"))
-    cottage.shape([(1,16),(8,7),(12,5),(25,5),(33,13),(35,17)],dirt)
-    cottage.box(10,8,15,2,path); cottage.box(5,15,25,2,light)
-    cottage.box(13,22,10,10,INK); cottage.box(15,23,6,9,"694839")
-    cottage.box(19,27,2,1,light); cottage.box(6,22,4,4,"f7be77")
-    fountain=Raster(24,20)
-    fountain.shape([(1,13),(4,10),(19,10),(22,13),(21,17),(17,19),(5,19),(2,17)],STONE[2])
-    fountain.box(5,13,14,3,water[2]); fountain.box(10,4,3,10,STONE[3]); fountain.box(7,6,9,2,water[3])
-    return tree,flower,stone,cottage,fountain
+    from ExpeditionSprites import tree as canopy
+    from ApprovedArt import landmark
+    index=REGIONS.index(region)
+    return (canopy(region),landmark(13,10,9),landmark(14,15,13),
+            landmark(8+index,36,34),landmark(12,24,20))
 def walk_line(a,b):
     count=max(abs(a[0]-b[0]),abs(a[1]-b[1]))
     return [(round(a[0]+(b[0]-a[0])*i/count),round(a[1]+(b[1]-a[1])*i/count)) for i in range(count+1)] if count else [a]
@@ -584,7 +565,8 @@ def make_map(index, region, wave=None, review_art=None):
         p.poly([(x,y+h//2),(x+w//5,y+2),(x+3*w//5,y),(x+w,y+h//3),
                 (x+4*w//5,y+h),(x+w//4,y+h)],tone)
     tree,flower,stone,cottage,fountain=field_props(region)
-    castle=opening_keep() if index==0 else castle_sprite(region)
+    from ExpeditionSprites import dressed_keep
+    castle=dressed_keep(index,region)
     if review_art:
         tree, castle = review_art
     for y,row in enumerate(terrain):
@@ -667,147 +649,35 @@ def opening_title():
     tree=field_props(REGIONS[0])[0]
     for x,y in ((10,121),(27,132),(151,129),(179,120),(186,147),(207,128),(243,149),(286,115),(309,134)):
         stamp_at_feet(p,tree,x,y,x%2==0)
-    stamp_at_feet(p,scale_sprite(opening_keep(),154,138),87,151)
+    from ExpeditionSprites import dressed_keep
+    stamp_at_feet(p,scale_sprite(dressed_keep(0,REGIONS[0]),154,138),87,151)
     for x,y in ((9,174),(24,155),(146,172),(177,174),(229,172),(290,167)):
         stamp_at_feet(p,tree,x,y,x%2==0)
     p.save("arrival")
 
 def house_art():
-    room=Raster(240,160)
-    room.box(0,0,240,160,"242033")
-    room.box(12,17,216,139,"4b3643")
-    room.box(22,30,196,116,"9b684e")
-    for row in range(31,146,7):
-        room.box(23,row,194,1,"794e43")
-        for x in range(24+(row%3)*9,216,37):
-            room.box(x,row,1,6,"794e43")
-            room.box(x+2,row+2,12,1,"ad7e5b")
-    room.box(19,17,202,4,"cf9b66"); room.box(18,21,4,123,"63434a"); room.box(218,21,4,123,"63434a")
-    room.box(105,145,30,10,"d3a477"); room.box(108,147,24,6,"aa7454")
-    room.box(90,67,60,50,"674552"); room.box(93,70,54,44,"a05e61")
-    room.box(97,74,46,36,"b3756b")
-    for x in (42,168):
-        room.box(x,30,25,11,"593847"); room.box(x+1,30,23,3,"c08a58")
-        room.box(x+3,32,4,4,"f1bf82"); room.box(x+13,34,9,3,"729499")
-    room.save("house_interior")
-    for opened in (False,True):
-        chest=Raster(24,22)
-        chest.shape([(3,8),(20,8),(22,12),(22,18),(2,18),(2,12)],"a36742")
-        if opened:
-            chest.shape([(4,5),(19,5),(21,11),(20,13),(3,13),(2,10)],"714044")
-            chest.box(5,9,14,4,"2a2334")
-        else:
-            chest.shape([(4,5),(19,5),(21,10),(2,10)],"cb8a4f")
-        chest.box(5,12,14,1,"f3bd6f"); chest.box(10,10,4,5,"f6d17f")
-        chest.box(11,12,2,2,"634138")
-        chest.save("chest_open" if opened else "chest_closed")
+    from ApprovedArt import scene
+    scale_sprite(scene(3),240,160).save("house_interior")
+    from ApprovedArt import landmark
+    chest=landmark(15,25,22)
+    chest.save("chest_closed")
+    opened=Raster(25,24)
+    opened.stamp(chest,0,2)
+    opened.poly([(2,9),(21,7),(23,10),(21,14),(3,15)],"261e27")
+    opened.line(3,15,21,14,"e4af73")
+    opened.save("chest_open")
     marker=Raster(24,13)
     marker.shape([(6,2),(17,2),(22,5),(22,8),(17,10),(6,10),(1,8),(1,5)],"935460")
     marker.box(7,3,10,1,"e4a36d"); marker.box(6,8,12,1,"e4a36d")
     marker.save("elite_marker")
 
 def arena(index):
-    _,grass,water,dirt,path,light=REGIONS[index]
-    p=Raster(320,104)
-    p.box(0,0,320,104,grass[0])
-    p.box(0,0,320,31,water[2])
-    p.box(0,16,320,22,water[3])
-    for i,x in enumerate((3,39,97,146,208,266,302)):
-        y=4+(i*7)%11
-        p.box(x,y+2,22,2,light); p.box(x+5,y,12,2,light)
-        p.box(x+2,y+4,16,1,water[3])
-    p.box(0,44,320,60,path)
-    for course,(row,bottom,step) in enumerate(((49,57,19),(57,68,23),(68,83,29),(83,103,36))):
-        p.box(0,row,320,1,dirt)
-        for col,x in enumerate(range(2+step//2*(course%2),320,step)):
-            p.box(x,row+1,1,bottom-row-1,dirt)
-            if (col+course)%3==0:
-                p.box(x+2,row+2,min(10,step//2),1,light)
-                p.box(x+4,row+3,4,1,light)
-    for x,y in ((21,64),(58,91),(109,74),(244,71),(289,91)):
-        p.box(x,y,5,1,grass[0]); p.box(x+1,y-2,1,2,grass[2]); p.box(x+3,y-3,1,3,grass[3])
-    if index in (0,3):
-        wall=KEEP_STONE if index==0 else ("392c44","5d405b","8e6779","c28c91")
-        masonry(p,0,15,320,31,wall)
-        for x in (19,84,223,287):
-            masonry(p,x,8,14,38,KEEP_STONE_SHADE if index==0 else wall)
-            p.box(x-2,8,18,3,wall[3])
-            p.box(x-1,42,16,3,wall[3])
-        if index==0:
-            p.box(0,13,320,2,KEEP_STONE[3])
-            for x in (51,106,211,268):
-                keep_lancet(p,x,21,5,13,"9ce7db")
-            for x in (72,244):
-                keep_banner(p,x,15)
-            keep_gate(p,135,18,50,27)
-            p.box(128,45,65,2,KEEP_STONE[1])
-            p.box(126,47,69,1,KEEP_STONE[3])
-        else:
-            for x in (48,102,200,258):
-                p.shape([(x,33),(x,25),(x+4,21),(x+8,25),(x+8,33)],INK)
-                p.box(x+4,25,1,6,water[3])
-            stone_gate(p,136,20,48,24,wall)
-            for x in (121,192):
-                p.box(x,28,3,12,wall[1]); p.box(x-2,27,7,3,"bf714d")
-                p.box(x,24,3,5,"ffb45e"); p.box(x+1,26,1,3,"fff1ac")
-    else:
-        tree=field_props(REGIONS[index])[0]
-        # Layer larger square canopy clusters behind the foreground tree line.
-        for x,y,w in ((-4,23,49),(35,25,58),(79,17,53),(116,20,52),(151,26,44),
-                      (186,21,55),(229,18,42),(267,25,60)):
-            p.box(x,y+8,w,43-y-8,grass[1])
-            p.box(x+6,y+3,w-12,8,grass[1])
-            p.box(x+13,y,w-24,4,grass[2])
-        for x,ground in ((13,47),(36,50),(63,44),(91,48),(119,46),
-                         (202,46),(227,49),(257,44),(285,49),(312,46)):
-            stamp_at_feet(p,tree,x,ground,x%2==0)
-        p.box(0,49,320,1,grass[1])
-    p.save("arena"+str(index))
+    from ApprovedArt import stage
+    stage(index).save("arena"+str(index))
 
 def local_arena(index, terrain):
-    region=REGIONS[index]
-    _,grass,water,dirt,path,light=region
-    p=Raster(320,104)
-    p.box(0,0,320,104,grass[2])
-    p.box(0,0,320,39,water[2])
-    p.box(0,26,320,13,water[3])
-    for x,y,w in ((8,11,18),(62,6,30),(123,14,42),(192,7,26),(253,13,41)):
-        p.box(x,y,w,2,light)
-        p.box(x+4,y-2,w-9,3,light)
-    p.poly([(-5,39),(28,29),(58,27),(90,34),(123,26),(158,28),(194,33),
-            (228,25),(258,26),(291,29),(322,37),(322,49),(0,49)],grass[1])
-    p.poly([(0,63),(42,56),(99,54),(149,62),(197,54),(232,55),(280,62),(320,56),
-            (320,77),(263,81),(211,76),(163,78),(106,76),(49,83),(0,76)],grass[3])
-    tree,_,stone,_,_=field_props(region)
-    if terrain=="grove":
-        p.box(0,30,320,19,grass[1])
-        for i,x in enumerate(range(9,330,22)):
-            stamp_at_feet(p,tree,x,47+(i*5)%12,i%2==0)
-        for x,y in ((9,75),(32,93),(269,88),(299,70)):
-            stamp_at_feet(p,tree,x,y)
-    elif terrain=="road":
-        p.poly([(102,37),(145,37),(170,51),(221,64),(320,72),(320,98),
-                (215,89),(151,69),(124,52),(107,40)],dirt)
-        p.poly([(110,38),(143,38),(166,54),(219,67),(319,76),(319,94),(216,86),
-                (154,66),(127,50)],path)
-        for x,y in ((41,64),(72,78),(199,62),(266,76),(296,96)):
-            stamp_at_feet(p,stone,x,y)
-    elif terrain=="riverside":
-        p.poly([(0,41),(58,42),(119,49),(174,44),(238,39),(319,42),(319,64),
-                (273,68),(231,65),(181,70),(126,68),(70,62),(0,69)],water[1])
-        for x,y,w in ((5,55,45),(66,57,13),(95,53,28),(142,60,46),(188,55,28),(239,50,40),(271,59,33)):
-            p.box(x,y,w,2,water[2]); p.box(x+4,y+3,max(6,w//2),1,water[3])
-        for x,y in ((5,73),(32,67),(58,68),(103,69),(161,75),(214,72),(282,72),(314,69)):
-            p.line(x,y,x-2,y-6,grass[0]); p.line(x+2,y,x+3,y-4,grass[1])
-    else:
-        for x,y in ((25,48),(88,43),(224,42),(297,48)):
-            stamp_at_feet(p,tree,x,y)
-        for x,y in ((32,69),(56,88),(144,93),(245,75),(290,89)):
-            p.box(x,y,5,1,grass[1])
-            p.box(x+1,y-2,1,2,light); p.box(x+4,y-4,1,4,light)
-    for x,y in ((24,100),(94,96),(179,85),(277,99)):
-        p.box(x,y,6,1,grass[1]); p.box(x+1,y-2,1,2,grass[0]); p.box(x+4,y-4,1,4,grass[3])
-    p.save(f"arena{index}_{terrain}")
+    from ApprovedArt import stage
+    stage(index,terrain).save(f"arena{index}_{terrain}")
 
 def touch_controls():
     for name,outer,inner in (("touch_ring",29,27),("touch_thumb",27,0)):
@@ -1219,7 +1089,17 @@ def animated_foe(name, sprite, airborne=False):
     for index,(width,height) in enumerate(((sprite.w,sprite.h),(sprite.w,sprite.h),
                                           (sprite.w+2,sprite.h-2),(sprite.w-1,sprite.h+2),
                                           (sprite.w+2,sprite.h-2))):
+        if index==2:
+            width+=2
+            height=max(3,height-3)
+        elif index==3:
+            height+=2
         pose=scale_sprite(sprite,width,height)
+        if index==2:
+            # A bent silhouette with a bright leading edge persists while a special is pending.
+            for row in range(pose.h//4,pose.h*2//3,3):
+                edge=next((xx for xx in range(pose.w-1,-1,-1) if pose.sample(xx,row)[3]),None)
+                if edge is not None:pose.box(edge-1,row,2,1,"ffca73")
         lift=(4 if airborne else 1) if index==1 else 0
         sheet.stamp(pose,index*frame_w+(frame_w-width)//2,frame_h-height-2-lift)
     sheet.save("foe_"+name)
@@ -1460,6 +1340,11 @@ def effect_sheet(kind):
     for frame,(wide,tall) in enumerate(((22,18),(44,36),(39,32),(26,22))):
         pose=scale_sprite(impact,wide,tall)
         sheet.stamp(pose,frame*impact.w+(impact.w-wide)//2,(impact.h-tall)//2)
+        if frame in (1,2):
+            for sx,sy in ((6,8),(34,5),(38,25)):
+                spread=2*(frame-1)
+                x=frame*impact.w+sx+spread
+                sheet.line(x,sy+spread,x+1,sy+spread-2,"ffe3a4")
     sheet.save("burst_"+kind)
     impact.save("fx_"+kind)
 
@@ -1489,25 +1374,9 @@ ICON_PALETTES = {
 }
 
 def draw_trail_bottles():
-    for mana, name, glass, liquid, light in (
-        (True, "supply_mana", "2d5089", "4e9cdf", "b5e8ff"),
-        (False, "supply_health", "285b47", "65bd72", "d0ffb4"),
-    ):
-        bottle = Raster(12, 15)
-        bottle.box(2, 13, 8, 1, "324839")
-        body = [(4,3),(7,3),(7,5),(9,7),(9,11),(8,12),(3,12),(2,11),(2,7),(4,5)] if mana else [
-            (4,3),(7,3),(7,6),(9,7),(10,9),(9,11),(8,12),(3,12),(1,10),(2,8),(4,6)]
-        bottle.shape(body, glass)
-        bottle.box(3, 8 if mana else 9, 6, 3 if mana else 2, liquid)
-        bottle.box(4, 1, 4, 2, INK)
-        bottle.box(5, 1, 2, 1, "e1b783")
-        bottle.box(5, 4, 1, 2, light)
-        if mana:
-            bottle.poly([(6,7),(7,9),(6,11),(5,9)], light)
-        else:
-            bottle.box(5, 7, 1, 5, light)
-            bottle.box(3, 9, 5, 1, light)
-        bottle.save(name)
+    from ApprovedArt import cell as approved_cell,fit
+    for index,name in ((10,"supply_mana"),(16,"supply_health")):
+        fit(approved_cell("Items",index,6,5),18,20).save(name)
 
 def draw_battle_interface():
     lock = Raster(18, 19)
@@ -1518,21 +1387,25 @@ def draw_battle_interface():
     lock.box(4,11,1,5,"c1ac8d")
     lock.box(8,12,3,2,INK)
     lock.box(9,14,1,2,INK)
+    lock.box(7,10,3,3,"f8da93")
     lock.save("lock_roster")
 
     sword = Raster(16, 16)
     sword.shape([(2,12),(6,8),(5,7),(7,5),(9,7),(13,2),(15,1),(14,5),(10,10),(11,11),(9,13),(7,11),(4,15)], "efc689")
     sword.line(8,9,13,4,"fff0cc")
+    sword.line(5,12,9,15,"efc184")
     sword.save("order_attack")
 
     spark = Raster(16, 16)
     spark.shape([(7,1),(9,1),(11,5),(15,7),(15,9),(11,11),(9,15),(7,15),(5,11),(1,9),(1,7),(5,5)], "63b9c5")
     spark.poly([(8,3),(9,7),(13,8),(9,9),(8,13),(7,9),(3,8),(7,7)], "c1f0ec")
+    spark.box(13,4,2,2,"ffda8e")
     spark.save("order_skill")
 
     shield = Raster(16, 16)
     shield.shape([(3,3),(8,1),(13,3),(14,8),(12,12),(8,15),(4,12),(2,8)], "749e98")
     shield.poly([(5,4),(8,3),(8,12),(5,10),(4,7)], "b6dfcb")
+    shield.line(6,9,8,12,"ffdc8a")
     shield.save("order_guard")
 
     veil = Raster(2, 48)
@@ -1582,6 +1455,38 @@ def draw_item_icon(item):
         p.shape([(6,5),(17,5),(20,8),(19,17),(16,20),(7,20),(4,17),(4,9)],shade)
         p.shape([(7,6),(16,6),(18,9),(17,16),(15,18),(8,18),(6,16),(6,10)],base)
         p.shape([(12,7),(15+variant,11),(13,16),(9,14),(8,10)],light)
+    # Each class carries a high-contrast fitting at both reward and worn scale.
+    if kind=="sword":
+        p.line(6,12,13,18,light)
+        p.box(8,14,2,2,shade)
+    elif kind=="circlet":
+        p=Raster(24,24)
+        p.shape([(2,8),(6,10),(7,6),(11,10),(15,5),(16,10),(21,7),(19,16),(5,17)],base)
+        p.line(5,15,18,14,light)
+        p.shape([(11,8),(14,11),(12,15),(9,12)],light)
+    elif kind=="shield":p.line(9,13,12,16,light)
+    elif kind=="wand":p.box(16,5,2,3,light)
+    else:p.box(11,10,2,2,light)
+    identity=item["id"]
+    if "lantern" in identity or "clock" in identity:
+        p=Raster(24,24)
+        p.shape([(6,7),(8,4),(16,4),(18,7),(18,18),(15,21),(9,21),(6,18)],shade)
+        p.box(8,8,9,10,base)
+        p.box(9,9,6,7,light)
+        if "clock" in identity:
+            p.line(12,9,12,13,shade);p.line(12,13,15,15,shade)
+        else:
+            p.box(11,7,2,12,shade);p.box(9,2,6,2,light)
+    elif "flag" in identity or "standard" in identity:
+        p=Raster(24,24)
+        p.box(5,3,2,19,shade)
+        p.shape([(7,5),(20,5),(17,10),(20,14),(7,14)],base)
+        p.box(10,7,4,3,light);p.box(5,2,3,2,light)
+    elif "coil" in identity or "knot" in identity:
+        p=Raster(24,24)
+        for x,y in ((4,11),(8,8),(12,5)):
+            p.shape([(x,y+2),(x+2,y),(x+6,y),(x+8,y+2),(x+8,y+5),(x+5,y+7),(x+2,y+7),(x,y+5)],base)
+            p.box(x+2,y+2,4,3,shade);p.box(x+2,y,4,1,light)
     return p
 
 def draw_roster_source(name):
@@ -1602,66 +1507,33 @@ def draw_party_and_enemies():
     ren=approved_sprite("wayfarer")
     ren.save("wayfarer")
     approved_ren_unarmed(ren).save("wayfarer_unarmed")
-    bramble=approved_sprite("slime")
+    import CastleGreenStyle as castle
+    import ExpeditionSprites as expedition
+    import ApprovedArt as approved
+    bramble=castle.bramble(__import__("DrawGlasswake"),0)
     bramble.save("slime")
     sunthorn_slime(bramble).save("sunthorn_slime")
     recruits=[catalog["starter"],*(entry for entry in catalog["rewards"] if entry["category"]=="Recruit")]
-    for name in sorted({entry["art"] for entry in recruits if entry.get("fixedPose")}):
-        if name in APPROVED_SPRITES or name in ("ren18","iona18"):
-            continue
-        style=CAST.get(name)
-        draw=draw_actor if style is not None else draw_creature
-        style=style or CREATURES.get(name)
-        if style is None:
-            Raster.load(SOURCE/(name+".png")).save(name)
-            continue
-        draw(style,"idle",0).save(name)
-        draw_sheet(lambda action,frame: draw(style,action,frame)).save("motion_"+name)
-        if name in CAST:
-            draw_sheet(lambda action,frame: draw_actor(style,action,frame,signature=False)).save("motion_"+name+"_unarmed")
-    for name in sorted({entry["art"] for entry in recruits if entry.get("directionalSourcePose")}):
-        draw_roster_source(name)
-    foes={
-        "beetle":(copperback(),False),
-        "bat":(duskwing("433b60","775984","b58eca","ffdc99"),True),
-        "ghost":(wisp("9e5a61","dd9966","f9d69c","533a51"),True),
-        "stag":(hollowhart("405551","738057","b8bd7e","e6cb92"),False),
-        "knight":(gatekeeper(),False),
-        "wyvern":(wyvern("364b75","5c8cb0","ceeaf0","8db8ca"),True),
-        "phoenix":(phoenix(),True),
-        "briarback":(recolor(copperback(),{"c47648":"649361","edaa63":"9ac47a","ad5640":"3c6950"}),False),
-        "ragged_matron":(duskwing("54364e","ad627e","d7899a","fae2a8"),True),
-        "pale_hart":(hollowhart("486479","a2bac0","d3e5d9","e9f3db"),False),
-        "cinder_drake":(wyvern("683b52","c07764","f7e09b","e4a274"),True),
-        "glacier_bat":(duskwing("475672","74a4aa","b6d8d4","f6f0c5"),True),
-        "rimeback":(recolor(copperback(),{"c47648":"53869d","edaa63":"91bcc9","ad5640":"496785"}),False),
-        "crown_wisp":(wisp("714f80","a06d9b","e4b6c3","3c2f50"),True),
-        "mossling":(mossling("528b62","305f55","adbf7a"),False),
-        "thornhare":(hare("ad795b","684a49","f5c697"),False),
-        "bark_guard":(bark_guard("996547","583f43","7e9b61","fcda88"),False),
-        "needle_mantis":(needle_mantis("294f48","548f65","bdc77c"),False),
-        "spindle":(spindle("7e527d","4a3555","f0ab83"),False),
-        "cinder_bat":(duskwing("5e3a50","ad5b6a","e9957a","ffe0a2"),True),
-        "crucible":(recolor(copperback(),{"c47648":"a14b55","edaa63":"ec8e65","ad5640":"685063"}),False),
-        "cinder_hare":(hare("b45e56","633848","ffc181",False),False),
-        "elite_hare":(hare("5a8d62","3b6550","f4d18f"),False),
-        "elder_bark":(bark_guard("866847","4e3e3e","a3b66d","ffe5a8"),False),
-    }
+    for entry in recruits:
+        if entry["art"]!="ren18":
+            approved.export_actor(entry["art"])
+    for name in ("slime","sunthorn_slime"):
+        poses=[castle.bramble(__import__("DrawGlasswake"),i) for i in range(5)]
+        strip=Raster(poses[0].w*5,poses[0].h)
+        for i,pose in enumerate(poses):
+            strip.stamp(sunthorn_slime(pose) if name=="sunthorn_slime" else pose,i*pose.w,0)
+        strip.save("foe_"+name)
     foe_art={enemy["art"] for wave in catalog["waves"]
              for enemy in [*wave["encounters"],*(encounter["foe"] for encounter in wave["specials"]),wave["boss"]]}
-    for name in sorted(foe_art):
-        if name in APPROVED_SPRITES or name=="sunthorn_slime":
-            continue
-        if name in foes:
-            sprite,airborne=foes[name]
-            animated_foe(name,sprite,airborne)
-        else:
-            (OUT/(name+".png")).write_bytes((SOURCE/(name+".png")).read_bytes())
+    for name in sorted(foe_art-{"slime","sunthorn_slime"}):
+        animated_foe(name,approved.enemy(name),name in {"bat","ghost","phoenix","cinder_bat","crown_wisp","ragged_matron","cinder_drake"})
     items=atlas("items")
     for index,item in enumerate(ITEM_ORDER):
         reduce_colors(cutout(items,cell(items,index%2,index//2,2,2),22,22)).save(item)
     for item in (entry for entry in catalog["rewards"] if entry.get("iconStyle")):
-        draw_item_icon(item).save(item["art"])
+        icon=expedition.silhouette(item) if item["category"]=="Equipment" else draw_item_icon(item)
+        icon.save(item["art"])
+        if item["category"]=="Equipment":expedition.draw_worn(item)
     for effect in ("slash","cleave","claw","ward","pierce","volley","heal","omen"):
         effect_sheet(effect)
     for name in ("sword","shield","circlet","wand"):

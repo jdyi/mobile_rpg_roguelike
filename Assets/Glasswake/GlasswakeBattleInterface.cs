@@ -8,11 +8,11 @@ namespace Glasswake
     public sealed partial class GlasswakeGame
     {
         private const float BattlefieldHeight = 503;
-        private static readonly Color BattleFace = Hex("1B2236");
-        private static readonly Color BattleEdge = Hex("53627A");
-        private static readonly Color BattleRow = Hex("252F46");
-        private static readonly Color BattleSelection = Hex("493D38");
-        private static readonly Color BattleThreat = Hex("422E41");
+        private static readonly Color BattleFace = Hex("26212C");
+        private static readonly Color BattleEdge = Hex("826E69");
+        private static readonly Color BattleRow = Hex("37303E");
+        private static readonly Color BattleSelection = Hex("5B4436");
+        private static readonly Color BattleThreat = Hex("573440");
         private static readonly Color BattleMana = Hex("98C9EF");
         private readonly List<Image> targetAccents = new();
         private readonly List<(Image Back, Image Accent, Text Name, Text Vitals, Text State, Image Health)> battleParty = new();
@@ -26,6 +26,7 @@ namespace Glasswake
             ui.Box(0, 5, width, height - 10, edge, root);
             ui.Box(5, 2, width - 10, height - 4, BattleFace, root);
             ui.Box(2, 5, width - 4, height - 10, BattleFace, root);
+            ui.Box(5, 3, width - 10, 2, BattleRow, root);
             ui.Box(9, 0, 34, 2, accent ?? Gold, root);
             ui.Box(width - 43, height - 2, 34, 2, edge, root);
             return root;
@@ -33,7 +34,7 @@ namespace Glasswake
 
         private void DrawBattlefield()
         {
-            ui.Box(0, 0, 1280, 720, Hex("121726"));
+            ui.Box(0, 0, 1280, 720, Hex("1A161F"));
             var scenery = ui.RectAt("Battlefield", 0, 0, FieldWidth, BattlefieldHeight).gameObject.AddComponent<RawImage>();
             scenery.texture = ui.SpriteFor(Arena)?.texture;
             scenery.raycastTarget = false;
