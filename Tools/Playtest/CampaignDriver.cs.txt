@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Glasswake
@@ -82,7 +83,7 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
-            if (planId == "expedition-formation")
+            if (planId == "expedition-formation" || planId == "approved-party")
             {
                 Screen.SetResolution(768,432,false);
                 saveExpedition=false;
@@ -96,6 +97,42 @@ namespace Glasswake
                 var crown=catalog.rewards.Single(item=>item.id=="brightstone");
                 run.Apply(crown,run.Active.Last());
                 AcceptanceAssert(run.Active.Last().Gear.Values.Contains(crown),"Rumble did not equip the crown.");
+                if (planId == "approved-party")
+                {
+                    // Reopen the field with the full rehearsal party and move through the castle gate.
+                    Open(Phase.Field);
+                    StartCoroutine(FilmExpedition(output));
+                    encounterAt=1000;
+                    var controller=InputSystem.AddDevice<Gamepad>();
+                    try
+                    {
+                        foreach (var direction in new[] { Vector2.down,Vector2.right,Vector2.up,Vector2.left })
+                        {
+                            InputSystem.QueueDeltaStateEvent(controller.leftStick,direction);
+                            yield return new WaitForSecondsRealtime(.9f);
+                        }
+                    }
+                    finally { InputSystem.RemoveDevice(controller); }
+                    StartBattle(new[] { run.CurrentWave.boss },true);
+                    var seen=new HashSet<string>();
+                    float deadline=Time.unscaledTime+35;
+                    while (phase==Phase.Battle && seen.Count<4 && Time.unscaledTime<deadline)
+                    {
+                        var actor=battle.Selecting;
+                        if (actor!=null)
+                        {
+                            bool skill=actor!=run.Leader && battle.CanUse(actor,actor.BaseSkill);
+                            Submit(skill ? Order.Skill : Order.Attack,battle.Enemies[0],skill ? actor.BaseSkill : null);
+                        }
+                        if (impactPresented && lastActor is PartyMember ally && actionImpact.Pose is (MotionPose.Attack or MotionPose.Skill))
+                            seen.Add(ally.Name);
+                        yield return null;
+                    }
+                    AcceptanceAssert(seen.Count==4,"Missing a selected actor's action in the recording.");
+                    yield return new WaitForSecondsRealtime(.6f);
+                    record("PASS | Castle Green walk and combat actions from "+string.Join(", ",seen));
+                    yield break;
+                }
                 var foes=Enumerable.Range(0,Expedition.FormationLimit)
                     .Select(i=>run.CurrentWave.encounters[i%run.CurrentWave.encounters.Length]).ToArray();
                 foes[run.CurrentWave.boss.specialEvery-1]=run.CurrentWave.boss;

@@ -710,7 +710,8 @@ namespace Glasswake
                 if (roomFacing == MotionPose.Side) roomFigure.MirrorSource = move.x > 0;
             }
             int frame = move.sqrMagnitude > .01f ? Mathf.FloorToInt(Time.unscaledTime * 12) % PartyFrames : 0;
-            SetAnimationPose(roomFigure, run.Leader.Character.art, roomFacing, frame, roomFigure.MirrorSource);
+            SetAnimationPose(roomFigure, run.Leader.Character.art, roomFacing, frame, roomFigure.MirrorSource,
+                atRest: move.sqrMagnitude <= .01f);
             roomFigure.Frame.anchoredPosition = ui.SnapToScreenPixel(new Vector2(roomPosition.x - FieldFigureWidth / 2,
                 -roomPosition.y + FieldFigureHeight));
         }
@@ -886,7 +887,7 @@ namespace Glasswake
                 bool side = figure.FieldFacing == MotionPose.Side;
                 if (side) figure.MirrorSource = direction.x > 0;
                 SetAnimationPose(figure, run.Active[i].Character.art, figure.FieldFacing, frame,
-                    figure.SourcePose ? figure.MirrorSource : side && direction.x > 0);
+                    figure.SourcePose ? figure.MirrorSource : side && direction.x > 0, atRest: !moving || step <= .01f);
                 var feet = ui.SnapToScreenPixel((point - fieldOrigin) * FieldScale);
                 figure.Frame.anchoredPosition = new Vector2(feet.x - FieldFigureWidth / 2, -feet.y + FieldFigureHeight - 4);
                 fieldDepth.Add((figure.Frame, point.y));
@@ -924,9 +925,11 @@ namespace Glasswake
             return figure;
         }
 
-        private void SetAnimationPose(Figure figure, string id, MotionPose pose, int frameNumber, bool mirror)
+        private void SetAnimationPose(Figure figure, string id, MotionPose pose, int frameNumber, bool mirror,
+            bool atRest = false)
         {
             int frameIndex = (int)pose * PartyFrames * 2 + frameNumber * 2 + (mirror ? 1 : 0);
+            if (atRest) frameIndex += 2 * PartyFrames * ((int)MotionPose.BattleIdle + 1);
             if (figure.Pose == frameIndex) return;
             figure.Pose = frameIndex;
             var size = figure.Outfit.sizeDelta;
@@ -945,7 +948,8 @@ namespace Glasswake
                 var motion = figure.EquippedBlade ? ui.MotionFrame(id + "_unarmed", pose, frameNumber) : null;
                 motion ??= ui.MotionFrame(id, pose, frameNumber);
                 bool stepping = frameNumber % 2 == 1;
-                if (figure.PortraitIdle && (!figure.EquippedBlade || id == "ren18") && (pose == MotionPose.BattleIdle || pose == MotionPose.Down && frameNumber == 0))
+                if (figure.PortraitIdle && (!figure.EquippedBlade || id == "ren18") &&
+                    (pose == MotionPose.BattleIdle || pose == MotionPose.Down && atRest))
                     figure.Sprite.sprite = ui.SpriteFor(id);
                 else if (motion != null)
                     figure.Sprite.sprite = motion;

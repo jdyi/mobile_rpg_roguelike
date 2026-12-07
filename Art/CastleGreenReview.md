@@ -16,6 +16,10 @@ The three approved foregrounds come directly from the [selection sheet](Source/A
 
 The Windows acceptance plan `expedition-formation` stages all four approved characters against eight enemies. `expedition-art` records a seeded expedition from the title screen through results using the normal encounter, reward, equipment, and boss handlers.
 
+Watch the [seven-second party clip](ExpeditionReview/approved-party.mp4) to see the four travel together and take individual combat actions. The [eight-enemy formation](ExpeditionReview/eight-enemies.png) shows their silhouettes at the 768 × 432 gameplay resolution. The [boss impact frame](ExpeditionReview/boss-special.png) captures an enemy special as it lands.
+
+The [full expedition recording](ExpeditionReview/expedition.mp4) runs 7 minutes 21 seconds from the title screen to the [victory screen](ExpeditionReview/results.png). The automated player won 25 encounters across three regions with 395 orders. The driver advances unused field time. The party clip above includes the subsequent walking-loop fix.
+
 ## Earlier motion studies
 
 The numbered motion studies retain the earlier rehearsal art and its dimensions.
