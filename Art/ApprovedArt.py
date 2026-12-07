@@ -65,7 +65,7 @@ def cut(name,rect):
         matte[r,c]=False
         img[r,c]=0
         queue.extend(((r-1,c),(r+1,c),(r,c-1),(r,c+1)))
-    if name=="Landmarks":clear_neighbor_fragments(img)
+    if name in ("Landmarks","Items"):clear_neighbor_fragments(img)
     ys,xs=np.where(img[:,:,3]>0)
     return sprite(img[ys.min():ys.max()+1,xs.min():xs.max()+1])
 
