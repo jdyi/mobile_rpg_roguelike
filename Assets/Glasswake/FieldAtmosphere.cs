@@ -12,6 +12,7 @@ namespace Glasswake
         private readonly float scale;
         private readonly bool flakes;
         private readonly bool meadowOnly;
+        private readonly bool lava;
         private readonly Sprite[] frames;
         private readonly Sprite[] ripples;
         private readonly Image[] sprites = new Image[20];
@@ -26,6 +27,7 @@ namespace Glasswake
             this.scale = scale;
             flakes = mapArt == "frostmere";
             meadowOnly = mapArt == "overworld";
+            lava = mapArt == "sunfall";
             string kind = mapArt switch
             {
                 "copperwood" => "leaf",
@@ -56,7 +58,7 @@ namespace Glasswake
                 int pattern = hash & 2047;
                 if (pattern % 6 < 2) continue;
                 var home = new Vector2(col * CellSize + 7 + pattern % 29, row * CellSize + 8 + (pattern / 19) % 26);
-                bool water = region.IsWater(home);
+                bool water = !lava && region.IsWater(home);
                 if (!water && meadowOnly && !region.IsMeadow(home)) continue;
 
                 float rhythm = time * (.8f + pattern % 5 * .1f) + pattern * .011f;

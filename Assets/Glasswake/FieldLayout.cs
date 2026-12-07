@@ -8,7 +8,7 @@ namespace Glasswake
     [Serializable]
     internal sealed class FieldLayoutData
     {
-        public int wave;
+        public int wave, version;
         public Vector2Int[] houses, specials;
         public SupplySite[] supplies;
     }
@@ -18,9 +18,11 @@ namespace Glasswake
         public readonly HouseSite[] Houses;
         public readonly FieldEncounter[] Specials;
         public readonly SupplySite[] Supplies;
+        public readonly int Version;
 
         public FieldLayout(WaveDefinition wave, FieldLayoutData data = null)
         {
+            Version = data?.version ?? 0;
             Houses = wave.houses.Select((house, index) => new HouseSite
             {
                 x = data?.houses[index].x ?? house.x, y = data?.houses[index].y ?? house.y,
@@ -35,7 +37,7 @@ namespace Glasswake
 
         public FieldLayoutData Capture(int wave) => new()
         {
-            wave = wave, houses = Houses.Select(site => new Vector2Int(site.x, site.y)).ToArray(),
+            wave = wave, version = Version, houses = Houses.Select(site => new Vector2Int(site.x, site.y)).ToArray(),
             specials = Specials.Select(site => new Vector2Int(site.x, site.y)).ToArray(), supplies = Supplies
         };
 
@@ -99,6 +101,7 @@ namespace Glasswake
 
             return new FieldLayout(wave, new FieldLayoutData
             {
+                version = 1,
                 houses = houseCells.ToArray(), specials = encounters.ToArray(), supplies = supplies.ToArray()
             });
         }

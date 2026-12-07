@@ -22,6 +22,18 @@ namespace Glasswake
         public bool Equipment => category == "Equipment";
         public bool Lesson => category == "Skill";
         public bool Relic => Equipment && slot == "Relic";
+        public bool Item => Equipment && slot is ("Sigil" or "Relic");
+        public bool Weapon => Equipment && slot == "Blade";
+        public string BodyPart => id switch
+        {
+            "focus_brace" or "dodge_wrap" => "Arms",
+            "rally_sash" or "reserve_buckle" => "Waist",
+            "woven_slippers" => "Feet",
+            "padded_vest" or "bloodward" or "desperate_ward" => "Body",
+            _ => "Off hand"
+        };
+        public string SlotLabel => Weapon ? "Weapon" : Item ? "Item" : "Equipment · " + BodyPart;
+        public DamageType WeaponType => WornArt == "wand" ? DamageType.Magic : DamageType.Melee;
         public int ShopPrice => price > 0 || !Lesson ? price : tier switch { 1 => 10, 2 => 18, 3 => 27, 4 => 37, _ => 48 };
         public string WornArt => string.IsNullOrEmpty(wornArt) ? art : wornArt;
         public BuildStats Modifiers => stats + new BuildStats { health = health, melee = power, armor = armor };
@@ -247,7 +259,18 @@ namespace Glasswake
             !Skills.Any(skill => skill.name == lesson.teaches.name);
         public bool CanEquip(RewardDefinition reward) => reward.Equipment &&
             (reward.effects?.All(effect => Supports(effect.Resource, effect.cost)) ?? true);
-        public DamageType AttackType => Gear.TryGetValue("Blade", out var blade) && blade.WornArt == "wand" ? DamageType.Magic : DamageType.Melee;
+        public IEnumerable<RewardDefinition> Weapons => Gear.Where(entry => entry.Value.Weapon)
+            .OrderBy(entry => entry.Key).Select(entry => entry.Value);
+        public DamageType AttackType => Weapons.FirstOrDefault()?.WeaponType ?? DamageType.Melee;
+        public string EquipKey(RewardDefinition reward)
+        {
+            if (reward.Item) return "Item:" + reward.id;
+            if (!reward.Weapon) return "Equipment:" + reward.BodyPart;
+            if (Gear.TryGetValue("Blade", out var first) && first != reward && Gear.GetValueOrDefault("Blade2") != reward)
+                return "Blade2";
+            return Gear.GetValueOrDefault("Blade2") == reward ? "Blade2" : "Blade";
+        }
+        public RewardDefinition ReplacedBy(RewardDefinition reward) => Gear.GetValueOrDefault(EquipKey(reward));
         public string Name => Character.name.Split(',')[0];
 
         public PartyMember(RewardDefinition character, int level, Expedition expedition = null)
@@ -322,8 +345,8 @@ namespace Glasswake
             get
             {
                 BuildStats stats = default;
-                foreach (var member in Active)
-                    if (member.Gear.TryGetValue("Relic", out var relic)) stats += relic.aura;
+                foreach (var relic in Active.SelectMany(member => member.Gear.Values).Where(gear => gear.Relic))
+                    stats += relic.aura;
                 return stats;
             }
         }
@@ -333,8 +356,8 @@ namespace Glasswake
             get
             {
                 BuildStats stats = default;
-                foreach (var member in Active)
-                    if (member.Gear.TryGetValue("Relic", out var relic)) stats += relic.secondary;
+                foreach (var relic in Active.SelectMany(member => member.Gear.Values).Where(gear => gear.Relic))
+                    stats += relic.secondary;
                 return stats;
             }
         }
@@ -363,7 +386,7 @@ namespace Glasswake
             {
                 character = member.Character.id, health = member.Health, rank = member.Rank, mana = member.Mana,
                 level = member.Level, experience = member.Experience,
-                gear = member.Gear.Values.Select(item => item.id).ToArray(),
+                gear = member.Gear.OrderBy(entry => entry.Key).Select(entry => entry.Value.id).ToArray(),
                 lessons = member.Lessons.Select(item => item.id).ToArray()
             }).ToArray(),
             formation = Active.Select(member => member.Character.id).ToArray(),
@@ -401,7 +424,8 @@ namespace Glasswake
                 var member = new PartyMember(rewards[saved.character], level, run) { Rank = saved.rank, Health = saved.health };
                 member.Experience = Math.Clamp(data.hasMemberProgress ? saved.experience : data.experience, 0, member.NextLevel - 1);
                 if (data.hasManaBalances) member.Mana = Math.Clamp(saved.mana, 0, member.MaxMana);
-                foreach (var item in saved.gear.Select(id => rewards[id]).Where(member.CanEquip)) member.Gear.Add(item.slot, item);
+                foreach (var item in saved.gear.Select(id => rewards[id]).Where(member.CanEquip))
+                    member.Gear[member.EquipKey(item)] = item;
                 foreach (var lesson in saved.lessons.Select(id => rewards[id]))
                 {
                     if (member.CanLearn(lesson)) member.Lessons.Add(lesson);
@@ -495,15 +519,25 @@ namespace Glasswake
             return true;
         }
 
-        public bool Equip(RewardDefinition reward, PartyMember wearer)
+        public bool Equip(RewardDefinition reward, PartyMember wearer, RewardDefinition replaceWeapon = null)
         {
             if (!OwnedEquipment.Contains(reward) || !Members.Contains(wearer) || !wearer.CanEquip(reward)) return false;
+            if (replaceWeapon != null && (!reward.Weapon || !wearer.Weapons.Contains(replaceWeapon))) return false;
+            string slot = wearer.EquipKey(replaceWeapon ?? reward);
             foreach (var member in Members)
             {
-                if (member.Gear.TryGetValue(reward.slot, out var current) && current == reward)
-                    member.Gear.Remove(reward.slot);
+                string equipped = member.Gear.FirstOrDefault(pair => pair.Value == reward).Key;
+                if (equipped != null) member.Gear.Remove(equipped);
             }
-            wearer.Gear[reward.slot] = reward;
+            wearer.Gear[slot] = reward;
+            ClampHealth();
+            return true;
+        }
+
+        public bool Unequip(RewardDefinition reward, PartyMember wearer)
+        {
+            if (!Members.Contains(wearer) || wearer.ReplacedBy(reward) != reward) return false;
+            wearer.Gear.Remove(wearer.EquipKey(reward));
             ClampHealth();
             return true;
         }

@@ -17,10 +17,11 @@ namespace Glasswake
         public int Height => tiles.Length * TileSize;
         public Vector2 Entry { get; }
 
-        public RegionMap(WaveDefinition wave, Texture2D texture = null)
+        public RegionMap(WaveDefinition wave, Texture2D texture = null, bool legacyLayout = false)
         {
-            Texture = texture != null ? texture : GlasswakeView.PixelTexture(wave.mapArt);
-            var terrain = Resources.Load<TextAsset>("Glasswake/Pixel/" + wave.mapArt + "_terrain");
+            string map = legacyLayout && wave.mapArt is ("copperwood" or "sunfall") ? "legacy_" + wave.mapArt : wave.mapArt;
+            Texture = texture != null ? texture : GlasswakeView.PixelTexture(map);
+            var terrain = Resources.Load<TextAsset>("Glasswake/Pixel/" + map + "_terrain");
             if (Texture == null || terrain == null)
                 throw new InvalidOperationException("Missing region art or collision grid for " + wave.mapArt);
             Texture.filterMode = FilterMode.Point;

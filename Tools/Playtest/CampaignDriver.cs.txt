@@ -83,6 +83,11 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "field-loadout")
+            {
+                yield return ReviewFieldAndLoadout(seed, output, record);
+                yield break;
+            }
             if (planId is "expedition-formation" or "approved-party" or "visual-polish")
             {
                 Screen.SetResolution(768,432,false);
@@ -339,6 +344,81 @@ namespace Glasswake
                 record("REPLAY LEADER | Iona | Ren recruitable");
             }
             record($"PASS | replay={tracked.name} | first region={run.CurrentWave.region}");
+        }
+
+        private IEnumerator ReviewFieldAndLoadout(int seed, string output, Action<string> record)
+        {
+            BeginRun();
+            var requested = new[] { "ash_sword", "fire_rod", "leech_fang", "padded_vest", "woven_slippers",
+                "desperate_ward", "brightstone", "lesson_stone", "lucky_cord", "blood_spur", "luck_coin" }
+                .Select(id => catalog.rewards.Single(reward => reward.id == id)).ToArray();
+            var ren = run.Leader;
+            foreach (var item in requested.Where((_, index) => index != 2 && index != 5))
+                AcceptanceAssert(run.Acquire(item) && run.Equip(item, ren), "Could not carry " + item.name);
+            AcceptanceAssert(ren.Weapons.Count() == 2 && ren.Gear.Values.Count(item => item.Item) == 5 &&
+                ren.Gear.ContainsValue(requested[3]) && ren.Gear.ContainsValue(requested[4]), "Loadout limits were applied incorrectly.");
+            AcceptanceAssert(run.Acquire(requested[5]) && run.Equip(requested[5], ren) &&
+                !ren.Gear.ContainsValue(requested[3]) && ren.Gear.ContainsValue(requested[4]), "Body replacement removed the wrong equipment.");
+            AcceptanceAssert(run.Acquire(requested[2]) && run.Equip(requested[2], ren, requested[0]) &&
+                !ren.Gear.ContainsValue(requested[0]) && ren.Gear.ContainsValue(requested[1]) && ren.Weapons.Count() == 2,
+                "Chosen weapon replacement failed.");
+            var restored = Expedition.Restore(catalog, run.Capture());
+            AcceptanceAssert(restored.Leader.Weapons.SequenceEqual(ren.Weapons) &&
+                restored.Leader.Gear.Count == ren.Gear.Count, "The loadout changed after a checkpoint.");
+            bool twoHits = false;
+            for (int battleSeed = 0; battleSeed < 40 && !twoHits; battleSeed++)
+            {
+                var practice = new FoeDefinition { name = "Test target", health = 500, attack = "Wait", speed = -20 };
+                var trial = new PartyBattle(restored, new System.Random(battleSeed), new[] { practice }, false, 0);
+                trial.Submit(Order.Attack, trial.Enemies[0]);
+                while (trial.ResolveNext(out var actor, out _, out _, out var impact))
+                    if (actor == restored.Leader && impact.Hits == 2 && impact.Damage > 0) twoHits = true;
+            }
+            AcceptanceAssert(twoHits, "Two equipped weapons never resolved two successful strikes.");
+            Open(Phase.Field);
+            for (int step = 0; step < 25 && noticeView == null; step++) MoveThroughField(.03f, Vector2.down);
+            AcceptanceAssert(noticeView != null && noticeView.GetComponentInChildren<Text>().text.Contains("castle is locked"),
+                "Walking into the gate did not show its message.");
+            var walker = fieldParty[0];
+            var image = walker.Sprite.rectTransform;
+            float imageHeight = image.rect.width * walker.Sprite.sprite.rect.height / walker.Sprite.sprite.rect.width;
+            var sole = image.TransformPoint(new Vector3(image.rect.center.x, image.rect.yMax - imageHeight * (27f / 28), 0));
+            var ground = walker.Frame.TransformPoint(new Vector3(walker.Frame.rect.center.x, walker.Frame.rect.yMin, 0));
+            AcceptanceAssert(Mathf.Abs(sole.y - ground.y) < 1.5f, "Ren is visibly above the ground line.");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, "locked-castle.png");
+            AcceptanceClick("Menu");
+            AcceptanceClick("Party and gear");
+            AcceptanceAssert(!GetComponentsInChildren<Button>().Any(button => button.name == "Items" || button.name == "Equipment"),
+                "The top-level party screen exposed a loadout tab.");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, "party.png");
+            AcceptanceClick("View Ren");
+            AcceptanceClick("Skills");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, "skills.png");
+            AcceptanceClick("Close");
+            AcceptanceClick("Equipment");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, "equipment.png");
+            AcceptanceClick("Back to Ren");
+            AcceptanceClick("Items");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, "items.png");
+            for (int wave = 0; wave < catalog.waves.Length; wave++)
+            {
+                run.Wave = wave;
+                random = new System.Random(seed + wave);
+                StartWave();
+                ShowFullMap();
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "region-" + wave + ".png");
+                CloseBattleHelp();
+                StartBattle(new[] { run.CurrentWave.boss }, true);
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "boss-" + wave + ".png");
+            }
+            record("PASS | gate warning, scoped party screens, unlimited carried items, equipment slots, dual strikes and three regions");
         }
 
         private IEnumerator PlayFieldReview(int seed, string output, Action<string> record)

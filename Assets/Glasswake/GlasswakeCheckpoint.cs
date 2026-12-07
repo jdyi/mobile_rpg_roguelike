@@ -141,8 +141,9 @@ namespace Glasswake
                 throw new InvalidDataException("The saved screen is invalid.");
             var restoredRun = Expedition.Restore(catalog, saved.expedition, unlocked);
             var wave = restoredRun.CurrentWave;
-            var loadedRegion = new RegionMap(wave);
             var savedLayouts = (saved.layouts ?? Array.Empty<FieldLayoutData>()).ToDictionary(entry => entry.wave);
+            var loadedRegion = new RegionMap(wave, legacyLayout: !savedLayouts.TryGetValue(restoredRun.Wave, out var currentLayout) ||
+                currentLayout.version == 0);
             var restoredLayouts = new Dictionary<int, FieldLayout>();
             for (int i = 0; i <= restoredRun.Wave; i++)
             {

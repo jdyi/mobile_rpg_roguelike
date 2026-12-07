@@ -6,7 +6,6 @@ import argparse
 import json
 import math
 import random
-from shutil import copyfile
 import struct
 import zlib
 
@@ -298,7 +297,7 @@ REGIONS = [
     ("overworld", ("284e48","377759","589370","79b17d","adca88"),("273b54","3c657a","598995","84b0aa"),"a47957",BOARD_TAN,"e5be91"),
     ("copperwood", ("533d45","745142","9b6b4f","b77d58","dda470"),("423b54","5f536c","867087","ad90a0"),"906a50","c4976d","e2b68b"),
     ("frostmere", ("3f6177","658791","8eaeb0","b5c9c5","d8ddd3"),("34465f","4a6983","6e94af","a8c6cd"),"748497","a3aab1","ccc9bc"),
-    ("sunfall", ("56384c","774a57","a45d64","bb746a","dd9579"),("3c314d","553f64","805e7a","b8859b"),"7e5754","bd8c72","dbab8d"),
+    ("sunfall", ("352c3d","493449","554052","735160","aa6a63"),("522e3c","933d45","d16548","f9b061"),"513b43","966857","d5a17a"),
 ]
 
 def masonry(p, x, y, w, h, colors):
@@ -477,11 +476,20 @@ def make_map(index, region, wave=None, review_art=None):
     name,grass,water,dirt,path,light=region
     rng=random.Random(8431+index)
     terrain=[list("g"*W) for _ in range(H)]
-    # The two road loops cross the river on walkable bridges.
+    # Castle Green has a single river. Copperwood has wet pockets under the canopy.
+    # Sunfall's broken caldera is crossed by stone causeways.
     for y in range(H):
         river=86+round(6*math.sin(y/10+index)+3*math.sin(y/5))
         for x in range(W):
-            if min(x,y,W-1-x,H-1-y)<3 or x>123-round(7*math.sin(y/12)**2) or abs(x-river)<3:
+            waterway=abs(x-river)<3
+            if index==1:
+                waterway=any(((x-a)/rx)**2+((y-b)/ry)**2<1 and abs(y-b+4*math.sin(x/6))>3
+                    for a,b,rx,ry in ((23,54,18,25),(100,57,18,30),(45,77,13,11)))
+            elif index==3:
+                radius=((x-75)/33)**2+((y-60)/25)**2
+                waterway=.59+math.sin(x*.28)*.11<radius<1.23+math.cos(y*.31)*.13
+                waterway|=x>95 and abs(y-77-(x-100)*.2-4*math.sin(x/6))<3
+            if min(x,y,W-1-x,H-1-y)<3 or x>123-round(7*math.sin(y/12)**2) or waterway:
                 terrain[y][x]="w"
     lake_x,lake_y,lake_w,lake_h=[(46,47,9,6),(15,49,6,12),(52,62,12,10),(108,46,9,6)][index]
     for y in range(lake_y-lake_h,lake_y+lake_h+1):
@@ -496,6 +504,22 @@ def make_map(index, region, wave=None, review_art=None):
         [(west-3,12),(west,25),(west+3,43),(west-5,low-2),(29,87)],
         [(111,12),(east,22),(east+3,38),(east+2,51),(115,68),(105,87)],
     ]
+    if index==1:
+        roads=[
+            [(64,19),(64,26),(57,36),(45,45),(44,60),(50,74),(63,86),(88,85),(110,65)],
+            [(12,25),(32,25),(50,30),(64,26),(81,25),(103,25),(116,36),(110,65)],
+            [(12,25),(13,42),(26,51),(44,60),(65,66),(84,64),(100,69),(110,65)],
+            [(26,51),(22,68),(23,82),(44,86),(63,86)],
+            [(81,25),(77,44),(84,64),(88,85)],
+            [(37,48),(37,56)],
+        ]
+    elif index==3:
+        roads=[
+            [(64,19),(64,24),(61,31),(52,40),(46,55),(43,70),(52,85),(74,89),(103,84),(110,65)],
+            [(13,31),(32,32),(52,40),(69,48),(81,60),(99,61),(110,65),(118,51),(118,27)],
+            [(27,86),(38,75),(43,70),(65,71),(81,60),(90,41),(105,30),(118,27)],
+            [(14,67),(27,60),(46,55),(58,54),(69,48),(78,30),(95,24),(118,27)],
+        ]
     road_points=set()
     for road in roads:
         for a,b in zip(road,road[1:]):
@@ -506,7 +530,7 @@ def make_map(index, region, wave=None, review_art=None):
             terrain[yy][xx]="b" if terrain[yy][xx] in "wb" else "p"
 
     # Give river crossings a continuous three-tile deck even beside a curved bank.
-    for crossing in (27,low-3):
+    for crossing in ((27,low-3) if index in (0,2) else ()):
         water_columns=[x for y in range(crossing-1,crossing+2) for x in range(75,100)
                        if terrain[y][x] in "wb"]
         if water_columns:
@@ -516,12 +540,18 @@ def make_map(index, region, wave=None, review_art=None):
                     terrain[y][x]="b"
 
     groves=[(15,14,9),(43,11,8),(22,43,11),(48,78,9),(72,43,8),(101,47,8),(116,16,6),(104,80,10),(22,81,8),(72,11,6)]
+    if index==1:
+        groves=[(16,15,12),(40,17,13),(51,40,12),(76,48,16),(57,73,15),
+                (17,79,13),(97,82,12),(114,13,13)]
+    elif index==3:
+        groves=[(18,19,8),(31,49,9),(18,78,12),(69,36,5),(72,62,9),(111,18,7),(114,78,8)]
     for y in range(4,H-4):
         for x in range(4,W-4):
             if terrain[y][x]!="g" or (50<x<77 and 7<y<24):
                 continue
             thicket=any((x-a)**2+(y-b)**2 < r*r for a,b,r in groves)
-            if rng.random() < (.51 if thicket else .037):
+            density={1:.56,3:.36}.get(index,.51)
+            if rng.random() < (density if thicket else (.024 if index==3 else .037)):
                 terrain[y][x]="t"
             elif rng.random() < .025:
                 terrain[y][x]="r"
@@ -535,8 +565,10 @@ def make_map(index, region, wave=None, review_art=None):
             if terrain[yy][x]!="w":
                 terrain[yy][x]="p"
     for x,y in specials:
-        if terrain[y][x] in "tr":
+        if terrain[y][x] in "trw":
             terrain[y][x]="g"
+    for site in wave.get("supplies", []) if wave and index in (1,3) else ():
+        terrain[site["y"]][site["x"]]="g"
     for y in range(9,19):
         for x in range(57,72):
             terrain[y][x]="c"
@@ -552,7 +584,7 @@ def make_map(index, region, wave=None, review_art=None):
             if 0<=ax<W and 0<=ay<H and terrain[ay][ax] in "gpbr" and (ax,ay) not in reachable:
                 reachable.add((ax,ay))
                 queue.append((ax,ay))
-    assert len(reachable)>7000 and (110,65) in reachable, f"{name} roads are disconnected"
+    assert len(reachable)>(5300 if index==1 else 7000) and (110,65) in reachable, f"{name} roads are disconnected"
     assert all((x,y+2) in reachable for x,y in houses), f"{name} has an unreachable house"
     assert all(location in reachable for location in specials), f"{name} has an unreachable field encounter"
     assert not wave or all((site["x"],site["y"]) in reachable for site in wave.get("supplies", [])), f"{name} has an unreachable supply"
@@ -566,6 +598,14 @@ def make_map(index, region, wave=None, review_art=None):
         p.poly([(x,y+h//2),(x+w//5,y+2),(x+3*w//5,y),(x+w,y+h//3),
                 (x+4*w//5,y+h),(x+w//4,y+h)],tone)
     tree,flower,stone,cottage,fountain=field_props(region)
+    if index==3:
+        tree=Raster(25,29)
+        tree.shape([(2,26),(5,18),(5,11),(9,8),(13,2),(18,10),(21,13),(23,26),
+                    (18,28),(6,28)],"2e2636")
+        tree.poly([(5,25),(7,16),(9,14),(13,5),(16,12),(12,24)],"716070")
+        tree.poly([(12,24),(16,12),(19,15),(21,25),(17,27)],"4d4054")
+        tree.line(9,22,13,18,"c16d56")
+        tree.line(13,18,15,12,"dd9868")
     from ExpeditionSprites import dressed_keep
     castle=dressed_keep(index,region)
     if review_art:
@@ -594,6 +634,10 @@ def make_map(index, region, wave=None, review_art=None):
                     if not below_bridge:
                         p.box(px,py+TILE-2,TILE,2,dirt)
                         p.box(px+1,py+TILE-2,TILE-2,1,light)
+                    if index==3:
+                        p.box(px+1,py+2,TILE-2,TILE-4,"524352")
+                        p.box(px+1,py+2,TILE-2,1,"a38383")
+                        p.box(px+2+variant%6,py+5,1,5,"372e40")
                 elif 62<=x<=66 and 19<=y<=22:
                     p.box(px+1,py+1,TILE-2,TILE-2,STONE[1])
                     p.box(px+2,py+2,TILE-4,TILE-4,STONE[2])
@@ -1108,6 +1152,16 @@ def animated_foe(name, sprite, airborne=False):
     stamp_at_feet(art,sprite,frame_w//2,frame_h-2)
     art.save(name)
 
+def classic_boss_sprite(name):
+    # The four designs share the approved source sheet's bottom row.
+    bounds={"stag":(0,408,415,885), "knight":(418,410,825,887),
+            "phoenix":(1334,408,1774,887)}
+    sheet=Raster.load(SOURCE/"World"/"monsters.png")
+    return cutout(sheet,bounds[name],170,174)
+
+def classic_boss(name):
+    animated_foe(name,classic_boss_sprite(name),airborne=name=="phoenix")
+
 def sunthorn_slime(bramble):
     variant=Raster(bramble.w,bramble.h)
     variant.data[:]=bramble.data
@@ -1528,8 +1582,7 @@ def draw_party_and_enemies():
              for enemy in [*wave["encounters"],*(encounter["foe"] for encounter in wave["specials"]),wave["boss"]]}
     for name in sorted(foe_art-{"slime","sunthorn_slime"}):
         if name in {"stag","knight","phoenix"}:
-            for texture in (name,"foe_"+name):
-                copyfile(SOURCE/"ClassicBosses"/(texture+".png"),OUT/(texture+".png"))
+            classic_boss(name)
             continue
         animated_foe(name,approved.enemy(name),name in {"bat","ghost","phoenix","cinder_bat","crown_wisp","ragged_matron","cinder_drake"})
     items=atlas("items")

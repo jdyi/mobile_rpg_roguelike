@@ -16,7 +16,7 @@ The three approved foregrounds come directly from the [selection sheet](Source/A
 
 The Windows acceptance plan `expedition-formation` stages all four approved characters facing eight enemies. `visual-polish` records their grounded walk cycle and captures the rounded field menu, special encounter lighting, classic boss art and reward cards. `expedition-art` records a seeded expedition from the title screen through results using the normal encounter, reward, equipment, and boss handlers.
 
-The Hollowhart, Red Gatekeeper and Midnight Sun use the portraits and five-frame battle strips archived in [ClassicBosses](Source/ClassicBosses). These files come from the build immediately before the expedition art redesign. Run `python -B Art/DrawGlasswake.py --cast-only` to regenerate the walking and reward textures and restore the archived boss textures.
+The Hollowhart, Red Gatekeeper and Midnight Sun use the detailed designs from the bottom row of the [original monster sheet](Source/World/monsters.png). Run `python -B Art/DrawGlasswake.py --cast-only` to regenerate the walking and reward textures and the five-frame boss strips. The `field-loadout` acceptance plan checks the boss sprites, region maps, gate message and two-weapon loadout behavior.
 
 Watch the [seven-second party clip](ExpeditionReview/approved-party.mp4) to see the four travel together and take individual combat actions. The [eight-enemy formation](ExpeditionReview/eight-enemies.png) shows their silhouettes at the 768 × 432 gameplay resolution. The [boss impact frame](ExpeditionReview/boss-special.png) captures an enemy special as it lands.
 

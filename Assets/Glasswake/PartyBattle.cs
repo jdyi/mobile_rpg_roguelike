@@ -16,9 +16,10 @@ namespace Glasswake
         public readonly PartyMember Healed;
         public readonly int Recovery;
         public readonly int CounterDamage;
+        public readonly int Hits;
 
         public BattleImpact(MotionPose pose, string effect, int damage = 0, PartyMember healed = null, int recovery = 0,
-            int counterDamage = 0)
+            int counterDamage = 0, int hits = 1)
         {
             Pose = pose;
             Effect = effect;
@@ -26,6 +27,7 @@ namespace Glasswake
             Healed = healed;
             Recovery = recovery;
             CounterDamage = counterDamage;
+            Hits = hits;
         }
     }
 
@@ -499,7 +501,8 @@ namespace Glasswake
             int power = Math.Max(1, (skill?.Resource == CombatResource.HP ? member.MaxHealth()
                 : type == DamageType.Magic ? stats.magic : stats.melee) - state.Strength(CombatStatus.Weaken));
             int hits = skill?.hits ?? 0;
-            int bonus = 0;
+            var weaponHits = new List<(DamageType Type, int Bonus)>(2);
+            int weakened = state.Strength(CombatStatus.Weaken);
             PartyMember healed = null;
             int recovered = 0;
             if (skill != null)
@@ -510,12 +513,12 @@ namespace Glasswake
             else
             {
                 int accuracy = stats.accuracy;
-                for (int hit = 0; hit < Mathf.Clamp(1 + accuracy / 45, 1, 2); hit++)
+                foreach (var weaponType in member.Weapons.Select(weapon => weapon.WeaponType).DefaultIfEmpty(DamageType.Melee))
                 {
                     if (random.Next(100) >= Mathf.Clamp(80 + accuracy - foe.evasion, 55, 98)) continue;
-                    hits++;
-                    bonus += random.Next(-1, 3) - hit * 2;
+                    weaponHits.Add((weaponType, random.Next(-1, 3)));
                 }
+                hits = weaponHits.Count;
             }
             if (hits == 0)
             {
@@ -542,10 +545,25 @@ namespace Glasswake
                 gear.Power += 8;
                 gear.Notes.Add("The final strike gains 8 power.");
             }
-            int rawDamage = DamageRules.Scale(power, (skill?.scaling ?? 60) * hits,
-                bonus + (skill?.power ?? 0) + gear.Power, stats.damagePercent);
-            if (replaying) rawDamage = Math.Max(1, rawDamage * 70 / 100);
-            int damage = MitigateStrike(enemy, rawDamage, type, skill?.pierce == true, gear.ArmorPierce);
+            int rawDamage, damage;
+            if (skill != null)
+            {
+                rawDamage = DamageRules.Scale(power, skill.scaling * hits, skill.power + gear.Power, stats.damagePercent);
+                if (replaying) rawDamage = Math.Max(1, rawDamage * 70 / 100);
+                damage = MitigateStrike(enemy, rawDamage, type, skill.pierce, gear.ArmorPierce);
+            }
+            else
+            {
+                rawDamage = damage = 0;
+                for (int strike = 0; strike < weaponHits.Count; strike++)
+                {
+                    var hit = weaponHits[strike];
+                    int weaponPower = Math.Max(1, (hit.Type == DamageType.Magic ? stats.magic : stats.melee) - weakened);
+                    int rawStrike = DamageRules.Scale(weaponPower, 60, hit.Bonus + (strike == 0 ? gear.Power : 0), stats.damagePercent);
+                    rawDamage += rawStrike;
+                    damage += MitigateStrike(enemy, rawStrike, hit.Type, false, gear.ArmorPierce);
+                }
+            }
             bool critical = random.Next(100) < Mathf.Clamp(stats.crit, 0, 50);
             if (critical)
             {
@@ -594,9 +612,12 @@ namespace Glasswake
                 else gear.Notes.Add(member.Name + " restores " + gear.Recovery + " HP.");
             }
             string effect = skill?.effect ?? (type == DamageType.Magic ? "pierce" : "slash");
-            impact = new BattleImpact(skill != null ? MotionPose.Skill : MotionPose.Attack, effect, damage, healed, recovered);
-            string action = command != null ? " uses " + command.name + (replaying ? " (" + skill.name + ")" : "") + " for " : " hits for ";
-            string result = member.Name + action + damage + (critical ? " critical " : " ") + type.ToString().ToLowerInvariant() + " damage.";
+            impact = new BattleImpact(skill != null ? MotionPose.Skill : MotionPose.Attack, effect, damage, healed, recovered, hits: hits);
+            string action = command != null ? " uses " + command.name + (replaying ? " (" + skill.name + ")" : "") + " for "
+                : hits == 2 ? " strikes twice for " : " hits for ";
+            var damageTypes = weaponHits.Select(hit => hit.Type).Distinct().ToArray();
+            string damageKind = damageTypes.Length > 1 ? "mixed" : damageTypes.DefaultIfEmpty(type).First().ToString().ToLowerInvariant();
+            string result = member.Name + action + damage + (critical ? " critical " : " ") + damageKind + " damage.";
             if (recovered > 0) result += " " + healed.Name + " recovers " + recovered + " HP.";
             return result + Notes(gear);
         }

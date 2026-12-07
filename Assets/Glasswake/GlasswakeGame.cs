@@ -74,6 +74,8 @@ namespace Glasswake
         private Text battleAdvice;
         private Image omenVeil, omenKey, impactSprite;
         private Image gateLight, battleHaze;
+        private bool atLockedGate;
+        private RectTransform fieldNoticeLayer;
         private readonly List<Image> fieldOmens = new();
         private Text impactAmount, recoverAmount;
         private Button attackButton, skillButton, guardButton, backButton, battleHelpButton;
@@ -100,7 +102,10 @@ namespace Glasswake
         private MotionPose windupPose;
         private readonly Dictionary<object, int> healthBeforeImpact = new();
         private readonly List<Text> extraImpactAmounts = new();
-        private int packPage, formationSlot = 1;
+        private enum PackPane { Party, Member, Equipment, Items, Lessons }
+        private int packPage;
+        private PackPane packPane;
+        private bool browsingPack;
         private PartyMember gearRecipient;
         private BattleSounds sounds;
         private RunCatalog catalog;
@@ -324,7 +329,7 @@ namespace Glasswake
             }
             if (phase == Phase.Pack && CancelPressed())
             {
-                Open(Phase.Menu);
+                BackFromPack();
                 return true;
             }
             if (phase == Phase.Roster && CancelPressed())
@@ -405,6 +410,15 @@ namespace Glasswake
             }
             if (move.y < -.1f)
             {
+                bool testingGate = run.Wave == 0 && Mathf.Abs(position.x - region.Entry.x) <= 9 &&
+                    position.y < region.Entry.y - 6 &&
+                    Vector2.Distance(region.Move(position, Vector2.down * 2), position) < .01f;
+                if (testingGate && !atLockedGate)
+                {
+                    fieldNotice = "The castle is locked for now. Something stirs beyond the walls.";
+                    DrawNotice(364, 654, 552, fieldNoticeLayer);
+                }
+                atLockedGate = testingGate;
                 var doorway = Layout.Houses.FirstOrDefault(site =>
                     Mathf.Abs(position.x - site.Door.x) <= 9 &&
                     position.y <= site.Door.y && position.y >= site.Door.y - 4);
@@ -414,6 +428,7 @@ namespace Glasswake
                     return;
                 }
             }
+            else atLockedGate = false;
             RenderField(traveled > .01f, dt);
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
             DrawStepDust();
@@ -549,7 +564,7 @@ namespace Glasswake
             GoldAmount(run.Gold.ToString(), 139, 197 + run.Active.Count * 75, 100);
 
             ui.Action("Resume expedition", 685, 157, 486, 62, () => Open(Phase.Field), true);
-            ui.Action("Party and gear", 685, 239, 486, 56, () => { packPage = 0; Open(Phase.Pack); });
+            ui.Action("Party and gear", 685, 239, 486, 56, () => OpenPack(PackPane.Party));
             ui.Action("Region map", 685, 315, 486, 56, ShowFullMap);
             ui.Box(685, 400, 486, 2, Rule);
             ui.Action("Save and return to main menu", 685, 432, 486, 59, ReturnToMainMenu);
@@ -644,7 +659,9 @@ namespace Glasswake
             var status = ui.Box(MiniMapX, 270, MiniMapWidth, 35, new Color(Ink.r, Ink.g, Ink.b, .82f));
             fieldVitals = ui.Label(FieldVitals(run.Leader), 7, 0, MiniMapWidth - 14, 35, 16, Cream, TextAnchor.MiddleCenter, parent: status.transform);
             DrawDirectionPad();
-            DrawNotice(364, 654, 552);
+            fieldNoticeLayer = ui.RectAt("Field notices", 0, 0, FieldWidth, FieldHeight);
+            atLockedGate = false;
+            DrawNotice(364, 654, 552, fieldNoticeLayer);
             RenderField(false, 0);
             DrawStudyLabel();
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
@@ -817,10 +834,11 @@ namespace Glasswake
             }
         }
 
-        private void DrawNotice(float x, float y, float width)
+        private void DrawNotice(float x, float y, float width, Transform parent = null)
         {
             if (string.IsNullOrEmpty(fieldNotice)) return;
-            var background = ui.Box(x, y, width, 42, new Color(Ink.r, Ink.g, Ink.b, .92f));
+            if (noticeView != null) Destroy(noticeView);
+            var background = ui.RoundedBox(x, y, width, 42, new Color(Ink.r, Ink.g, Ink.b, .92f), parent);
             noticeView = background.gameObject;
             ui.Label(fieldNotice, 9, 0, width - 18, 42, 17, Cream, TextAnchor.MiddleCenter, parent: background.transform);
             noticeUntil = Time.unscaledTime + 3;
@@ -950,8 +968,11 @@ namespace Glasswake
             float imageHeight = Mathf.Min(size.y, size.x * sprite.rect.height / sprite.rect.width);
             // The atlases use one logical pixel below the sole. Ren's approved still has six native pixels.
             float bottomPad = id == "ren18" && sprite == ui.SpriteFor(id) ? 6f / 224 : 1f / 28;
-            float margin = (size.y - imageHeight) * .5f + imageHeight * bottomPad;
-            figure.Outfit.anchoredPosition = ui.SnapToScreenPixel(new Vector2(size.x / 2, -size.y / 2 - margin));
+            // Unity's Image aspect fit keeps the top-left pivot fixed. All vertical
+            // letterboxing is below the sprite, in addition to its transparent sole margin.
+            float margin = (size.y - imageHeight) * figure.Sprite.rectTransform.pivot.y + imageHeight * bottomPad;
+            float hover = id is "wispwing" or "sunbird" ? 14 + 3 * Mathf.Sin(Time.unscaledTime * 4) : 0;
+            figure.Outfit.anchoredPosition = ui.SnapToScreenPixel(new Vector2(size.x / 2, -size.y / 2 - margin + hover));
         }
 
         private Figure DrawFigure(PartyMember member, float x, float y, float w, float h, Transform parent = null,
@@ -959,7 +980,7 @@ namespace Glasswake
         {
             var frame = ui.RectAt(member.Name + " sprite", x, y, w, h, parent);
             if (grounded)
-                ui.Glow(w * .27f, h - 6, w * .46f, 12, new Color(.13f, .12f, .166f, .67f), frame);
+                ui.Glow(w * .22f, h - 11, w * .56f, 18, new Color(.09f, .085f, .13f, .89f), frame);
             else DrawShadow(w, h, frame);
             var outfit = ui.RectAt("Outfit", w / 2, h / 2, w, h, frame);
             outfit.pivot = Vector2.one * .5f;
@@ -976,9 +997,20 @@ namespace Glasswake
                 FixedPose = member.Character.fixedPose,
                 SourcePose = member.Character.sourcePose,
                 DirectionalSourcePose = member.Character.directionalSourcePose,
-                EquippedBlade = member.Gear.ContainsKey("Blade"),
-                Gear = member.Gear.Values.OrderBy(x => x.slot == "Ward" ? 0 : x.slot == "Blade" ? 1 : 2)
-                    .Select(x => (x, ui.Picture(x.art, 0, 0, w, h, outfit))).ToArray(),
+                EquippedBlade = member.Weapons.Any(),
+                Gear = member.Gear.Where(entry => !entry.Value.Item)
+                    .OrderBy(entry => entry.Value.Weapon ? 1 : 0)
+                    .Concat(member.Gear.Where(entry => entry.Value.Item).TakeLast(1))
+                    .Select(entry =>
+                    {
+                        var layer = ui.Picture(entry.Value.art, 0, 0, w, h, outfit);
+                        if (entry.Key == "Blade2")
+                        {
+                            layer.rectTransform.pivot = new Vector2(1, 1);
+                            layer.rectTransform.localScale = new Vector3(-1, 1, 1);
+                        }
+                        return (entry.Value, layer);
+                    }).ToArray(),
                 Home = frame.anchoredPosition
             };
             SetAnimationPose(figure, member.Character.art, MotionPose.BattleIdle, 0, false);
@@ -1400,6 +1432,8 @@ namespace Glasswake
             if (page > 0) ui.Action("Previous", 26, bottom, 134, 44, () => ShowSkillList(member, choose, page - 1), parent: panel);
             if ((page + 1) * perPage < skills.Length)
                 ui.Action("Next", 173, bottom, 134, 44, () => ShowSkillList(member, choose, page + 1), parent: panel);
+            if (!choose && phase == Phase.Pack && run.StoredLessons.Count > 0)
+                ui.Action("Stored lessons", 342, bottom, 205, 44, () => OpenPack(PackPane.Lessons), parent: panel);
             ui.Action("Close", 641, bottom, 147, 44, CloseBattleHelp, true, panel);
         }
 
@@ -1414,7 +1448,7 @@ namespace Glasswake
 
         private Text DrawFloatingNumber()
         {
-            var text = ui.Label("", 0, 0, 106, 36, 25, Cream, TextAnchor.MiddleCenter, true);
+            var text = ui.Label("", 0, 0, 160, 36, 25, Cream, TextAnchor.MiddleCenter, true);
             var outline = text.gameObject.AddComponent<Outline>();
             outline.effectColor = Ink;
             outline.effectDistance = new Vector2(2, -2);
@@ -1543,7 +1577,11 @@ namespace Glasswake
                 impactSprite.rectTransform.anchoredPosition = effectCenter + new Vector2(-75, 62);
             }
             if (impactAmount.enabled)
-                PositionNumber(impactAmount, center, rise, actionImpact.Damage > 0 ? actionImpact.Damage.ToString() : "MISS", Cream);
+            {
+                string amount = actionImpact.Damage > 0 ? actionImpact.Damage.ToString() : "MISS";
+                if (actionImpact.Hits > 1 && lastActor is PartyMember) amount += " · " + actionImpact.Hits + " hits";
+                PositionNumber(impactAmount, center, rise, amount, Cream);
+            }
             if (recoverAmount.enabled)
             {
                 var healed = figures[actionImpact.Healed];
@@ -1566,7 +1604,7 @@ namespace Glasswake
             color.a = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.7f, 1, progress));
             text.color = color;
             text.rectTransform.anchoredPosition = ui.SnapToScreenPixel(
-                center + new Vector2(-53, Mathf.Lerp(25, 53, 1 - (1 - progress) * (1 - progress))));
+                center + new Vector2(-80, Mathf.Lerp(25, 53, 1 - (1 - progress) * (1 - progress))));
         }
 
         private void RefreshBattle()
@@ -1866,7 +1904,7 @@ namespace Glasswake
                 if (reward.tier > 1) ui.Box(x + 12, y + 2, 266, 3, rarity);
                 var build = reward.Equipment ? run.Catalog.FindBuild(reward.build) : null;
                 string tag = TierName(reward.tier) + "  /  " + (reward.Recruit ? "Secondary character" :
-                    reward.Lesson ? "Skill" : build?.name ?? reward.slot);
+                    reward.Lesson ? "Skill" : build?.name ?? reward.SlotLabel);
                 ui.Label(tag, x + 14, y + 11, 262, 28, 16, reward.tier == 1 ? Muted : rarity, bold: true);
                 ui.Box(x + 14, y + 47, 262, 113, Ink);
                 ui.Picture(reward.art, x + 96, y + 48, 98, 110);
@@ -1880,7 +1918,7 @@ namespace Glasswake
                 ui.Label(reward.name, x + 14, y + 166, 262, 53, 22, Cream, bold: true);
                 var member = reward.Recruit ? run.Find(reward) : null;
                 string comparison = reward.Recruit ? $"Lv. {member?.Level ?? run.Leader.Level}   /   {reward.signature?.name ?? reward.skill}" : reward.Lesson ? reward.teaches.ScalingText
-                    : duplicate ? "Already in the pack" : string.IsNullOrEmpty(reward.ActivationText) ? reward.slot : reward.ActivationText;
+                    : duplicate ? "Already in the pack" : string.IsNullOrEmpty(reward.ActivationText) ? reward.SlotLabel : reward.ActivationText;
                 ui.Label(comparison, x + 14, y + 219, 262, 28, 14, Muted);
                 if (duplicate && !shop) GoldAmount("+" + Mathf.Max(1, reward.price / 2), x + 14, y + 245, 120);
                 string stats = member != null ? "Rank " + member.Rank + " → " + (member.Rank + 1) + "  /  Melee & Magic +1"
@@ -1898,7 +1936,7 @@ namespace Glasswake
                 description.resizeTextMaxSize = 18;
                 var button = ui.Action(shop ? (bought ? "Sold" : "")
                     : reward.Recruit ? (member != null ? "Raise rank" : run.Active.Count == Expedition.PartyLimit ? "Choose replacement" : "Recruit")
-                    : duplicate ? "Salvage" : reward.Lesson ? "Take lesson" : "Take equipment",
+                    : duplicate ? "Salvage" : reward.Lesson ? "Take lesson" : reward.Item ? "Take item" : "Take equipment",
                     x + 13, y + 349, 264, 43, () => ChooseReward(reward, shop), !shop);
                 button.interactable = canChoose;
                 if (shop && !bought)
@@ -1960,13 +1998,14 @@ namespace Glasswake
             ui.Frame(194, 121, 892, 480, TierColor(reward.tier), Panel, parent);
             ui.Picture(reward.art, 225, 149, 88, 88, parent);
             ui.Label(reward.name, 334, 147, 714, 45, 30, Cream, bold: true, parent: parent);
-            string question = reward.Lesson ? "Who should learn this skill?" : "Who should equip this item?";
+            string question = reward.Lesson ? "Who should learn this skill?" :
+                reward.Item ? "Who should carry this item?" : "Who should equip this gear?";
             ui.Label(question, 334, 192, 714, 43, 20, Muted, parent: parent);
 
             for (int i = 0; i < run.Active.Count; i++)
             {
                 var member = run.Active[i];
-                member.Gear.TryGetValue(reward.slot ?? "", out var equipped);
+                var equipped = reward.Lesson ? null : member.ReplacedBy(reward);
                 bool compatible = reward.Lesson ? member.Supports(reward.teaches.Resource, reward.teaches.cost) : member.CanEquip(reward);
                 bool available = compatible && (reward.Lesson ? member.CanLearn(reward) : equipped != reward);
                 float x = 225 + (i % 2) * 428, y = 257 + (i / 2) * 120;
@@ -1976,7 +2015,9 @@ namespace Glasswake
                 ui.Picture(member.Character.art, 8, 5, 77, 95, choice.transform);
                 ui.Label(member.Name, 92, 8, 298, 29, 21, Cream, bold: true, parent: choice.transform);
                 string detail = !compatible ? "Cannot use this resource" : reward.Lesson ? (available ? "Learn " + reward.teaches.name : "Already knows this skill")
-                    : !available ? "Already equipped" : equipped == null ? "Empty " + reward.slot + " slot" : "Replaces " + equipped.name;
+                    : !available ? "Already equipped" : reward.Item ? "Carry this item" :
+                    reward.Weapon && equipped != null ? "Choose a weapon to replace" :
+                    equipped == null ? reward.SlotLabel : "Replaces " + equipped.name;
                 ui.Label(detail, 92, 38, 298, 28, 16, Muted, parent: choice.transform);
                 if (available && reward.Equipment)
                 {
@@ -1999,10 +2040,15 @@ namespace Glasswake
             else ui.Action(phase == Phase.Camp ? "Keep in pack" : "Close", 851, 525, 204, 47, CloseBattleHelp, parent: parent);
         }
 
-        private void AssignReward(RewardDefinition reward, PartyMember member)
+        private void AssignReward(RewardDefinition reward, PartyMember member, RewardDefinition replaceWeapon = null)
         {
             if (!run.Active.Contains(member) || (reward.Lesson ? !member.CanLearn(reward) : !member.CanEquip(reward))) return;
             bool draft = phase == Phase.Draft;
+            if (reward.Weapon && replaceWeapon == null && member.Weapons.Count() == 2)
+            {
+                AskWeaponReplacement(reward, member);
+                return;
+            }
             if (draft && !run.Acquire(reward)) return;
             if (reward.Lesson)
             {
@@ -2012,12 +2058,31 @@ namespace Glasswake
             else
             {
                 if (!run.OwnedEquipment.Contains(reward)) return;
-                if (!run.Equip(reward, member)) return;
+                if (!run.Equip(reward, member, replaceWeapon)) return;
                 pendingEquip = (member, reward.slot);
-                fieldNotice = member.Name + " equipped " + reward.name + ".";
+                fieldNotice = member.Name + (reward.Item ? " is carrying " : " equipped ") + reward.name + ".";
             }
             if (draft) FinishDraft();
             else Open(phase);
+        }
+
+        private void AskWeaponReplacement(RewardDefinition reward, PartyMember member)
+        {
+            CloseBattleHelp();
+            var scrim = ui.Box(0, 0, FieldWidth, FieldHeight, new Color(Ink.r, Ink.g, Ink.b, .93f));
+            scrim.raycastTarget = true;
+            rulesOverlay = scrim.gameObject;
+            var panel = InsetPanel(230, 162, 820, 399, scrim.transform, Gold);
+            ui.Label("Replace a weapon", 28, 22, 740, 46, 29, Cream, bold: true, parent: panel);
+            ui.Label(member.Name + " can carry two weapons. Choose one to return to the pack.", 28, 71, 750, 34, 18, Muted, parent: panel);
+            int row = 0;
+            foreach (var weapon in member.Weapons)
+            {
+                ui.Action(weapon.name, 28, 132 + row * 79, 764, 60,
+                    () => AssignReward(reward, member, weapon), parent: panel);
+                row++;
+            }
+            ui.Action("Back", 625, 319, 166, 52, () => AskAssignment(reward), parent: panel);
         }
 
         private void AskReplacement(RewardDefinition reward)
@@ -2071,94 +2136,124 @@ namespace Glasswake
         }
 
 
+        private void OpenPack(PackPane pane, bool browse = false)
+        {
+            packPane = pane;
+            browsingPack = browse;
+            packPage = 0;
+            Open(Phase.Pack);
+        }
+
+        private void BackFromPack()
+        {
+            if (packPane == PackPane.Party) Open(Phase.Menu);
+            else if (packPane == PackPane.Member) OpenPack(PackPane.Party);
+            else if (browsingPack) OpenPack(packPane);
+            else OpenPack(PackPane.Member);
+        }
+
         private void DrawPack()
         {
-            Header("EXPEDITION", "Party and gear", "");
-            int maxSlot = Mathf.Min(Expedition.PartyLimit - 1, run.Active.Count - 1);
-            formationSlot = Mathf.Clamp(formationSlot, 1, Mathf.Max(1, maxSlot));
-            ui.Label("Active party Luck " + run.Luck, 34, 101, 384, 39, 19, Muted);
-            ui.Action("Skills", 459, 105, 135, 42, () => ShowSkillList(gearRecipient, false));
-            ui.Action("Stats", 607, 105, 135, 42, ShowStats);
-            var swap = ui.Action("Swap slot " + (formationSlot + 1), 758, 105, 164, 42, () =>
+            if (packPane == PackPane.Party)
             {
-                formationSlot = formationSlot >= maxSlot ? 1 : formationSlot + 1;
-                Open(Phase.Pack);
-            });
-            swap.interactable = maxSlot > 1;
-            ui.Action("View " + gearRecipient.Name, 932, 105, 289, 42, () =>
-            {
-                gearRecipient = run.Active[(run.Active.IndexOf(gearRecipient) + 1) % run.Active.Count];
-                Open(Phase.Pack);
-            });
-
-            var items = run.Members.Select(x => x.Character)
-                .Concat(run.StoredLessons.OrderBy(x => x.name))
-                .Concat(run.OwnedEquipment.OrderBy(x => x.slot).ThenBy(x => x.tier)).ToArray();
-            const int pageSize = 8;
-            int pages = Mathf.Max(1, Mathf.CeilToInt(items.Length / (float)pageSize));
-            packPage = Mathf.Clamp(packPage, 0, pages - 1);
-            int index = 0;
-            foreach (var reward in items.Skip(packPage * pageSize).Take(pageSize))
-            {
-                float x = index % 2 == 0 ? 32 : 651;
-                float y = 160 + index / 2 * 107;
-                ui.Frame(x, y, 590, 97, reward.tier == 1 ? Rule : TierColor(reward.tier), Panel);
-                ui.Label(reward.name, x + 82, y + 5, 349, 33, 19, Cream, bold: true);
-                string info;
-                string action;
-                bool available;
-                var member = run.Find(reward);
-                if (member != null)
+                Header("EXPEDITION", "Party", "");
+                for (int i = 0; i < run.Active.Count; i++)
                 {
-                    DrawFigure(member, x + 13, y + 5, 50, 62);
-                    int slot = run.Active.IndexOf(member);
-                    info = (slot == 0 ? "Main character" : "Secondary character " + slot) +
-                        $"  /  Lv. {member.Level}  /  {member.Experience}/{member.NextLevel} XP  /  Rank {member.Rank}";
-                    action = slot == 0 ? "Main" : slot == formationSlot ? "In slot" : "Swap";
-                    available = slot != 0 && slot != formationSlot;
+                    var member = run.Active[i];
+                    float x = 32 + (i % 2) * 620, y = 120 + (i / 2) * 207;
+                    var card = ui.Action("", x, y, 582, 177, () =>
+                    {
+                        gearRecipient = member;
+                        OpenPack(PackPane.Member);
+                    });
+                    card.name = "View " + member.Name;
+                    ui.Picture(member.Character.art, 21, 16, 133, 145, card.transform);
+                    ui.Label(member.Name, 169, 30, 355, 56, 32, Cream, bold: true, parent: card.transform);
+                    ui.Label($"Lv. {member.Level}   ·   {FieldVitals(member)}", 169, 91, 390, 43, 20, Muted, parent: card.transform);
                 }
-                else
-                {
-                    ui.Picture(reward.art, x + 12, y + 5, 61, 62);
-                    if (reward.Lesson)
-                    {
-                        info = "Skill lesson";
-                        action = "Teach";
-                        available = run.Active.Any(x => x.CanLearn(reward));
-                    }
-                    else
-                    {
-                        var wearer = run.Members.Find(x => x.Gear.TryGetValue(reward.slot, out var gear) && gear == reward);
-                        info = reward.slot + "  /  " + (wearer == null ? "In pack" : wearer.Name);
-                        action = wearer == null ? "Equip" : "Move";
-                        available = wearer == null || run.Active.Count > 1;
-                    }
-                    ui.Label(reward.detail,
-                        x + 82, y + 60, 485, 31, 14, Cream, TextAnchor.UpperLeft);
-                }
-                ui.Label(info, x + 82, y + 39, 350, 27, 15, Muted);
-                var button = ui.Action(action, x + 446, y + 15, 128, 44, () =>
-                {
-                    if (member != null)
-                    {
-                        if (run.SetFormation(formationSlot, member) && !run.Active.Contains(gearRecipient))
-                            gearRecipient = run.Leader;
-                        Open(Phase.Pack);
-                    }
-                    else AskAssignment(reward);
-                });
-                button.interactable = available;
-                index++;
             }
-            var previous = ui.Action("Previous", 32, 616, 140, 55, () => { packPage--; Open(Phase.Pack); });
-            previous.interactable = packPage > 0;
-            ui.Label((packPage + 1) + " / " + pages, 181, 616, 85, 55, 18, Muted, TextAnchor.MiddleCenter);
-            var next = ui.Action("Next", 276, 616, 140, 55, () => { packPage++; Open(Phase.Pack); });
-            next.interactable = packPage + 1 < pages;
-            DrawBuildButton(456, 623);
-            ui.Action("Back to menu", 1006, 616, 237, 55, () => Open(Phase.Menu), true);
-            DrawNotice(380, 676, 520);
-            ui.Action("Return to field", 944, 616, 290, 55, () => Open(Phase.Field), true);
+            else if (packPane == PackPane.Member)
+            {
+                Header("PARTY", gearRecipient.Name, FieldVitals(gearRecipient));
+                ui.Frame(32, 118, 416, 440, Rule, Panel);
+                ui.Picture(gearRecipient.Character.art, 66, 143, 346, 285);
+                ui.Label($"Level {gearRecipient.Level}   ·   Rank {gearRecipient.Rank}", 64, 440, 356, 55, 23, Cream,
+                    TextAnchor.MiddleCenter, true);
+                ui.Action("Skills", 488, 118, 755, 70, () => ShowSkillList(gearRecipient, false));
+                ui.Action("Equipment", 488, 203, 755, 70, () => OpenPack(PackPane.Equipment));
+                ui.Action("Items", 488, 288, 755, 70, () => OpenPack(PackPane.Items));
+                ui.Action("Stats", 488, 373, 755, 64, ShowStats);
+                int slot = run.Active.IndexOf(gearRecipient);
+                if (slot > 1)
+                    ui.Action("Move up in formation", 488, 465, 365, 60, () => MovePackMember(slot - 1));
+                if (slot > 0 && slot < run.Active.Count - 1)
+                    ui.Action("Move down in formation", 878, 465, 365, 60, () => MovePackMember(slot + 1));
+            }
+            else DrawLoadout();
+
+            string back = packPane switch
+            {
+                PackPane.Party => "Back to menu",
+                PackPane.Member => "Back to party",
+                _ => browsingPack ? "Back to loadout" : "Back to " + gearRecipient.Name
+            };
+            ui.Action(back, 1006, 633, 237, 54, BackFromPack, true);
+            DrawNotice(422, 664, 490);
+        }
+
+        private void MovePackMember(int destination)
+        {
+            if (run.SetFormation(destination, gearRecipient)) Open(Phase.Pack);
+        }
+
+        private void DrawLoadout()
+        {
+            bool lessons = packPane == PackPane.Lessons;
+            bool items = packPane == PackPane.Items;
+            string title = lessons ? "Stored lessons" : items ? "Items" : "Equipment";
+            Header(gearRecipient.Name, title, "");
+            var entries = (lessons ? run.StoredLessons : browsingPack ? run.OwnedEquipment
+                    : gearRecipient.Gear.Values.AsEnumerable())
+                .Where(reward => lessons || reward.Item == items &&
+                    (!browsingPack || !gearRecipient.Gear.ContainsValue(reward)))
+                .OrderBy(reward => reward.Item || reward.Lesson ? "" : reward.SlotLabel).ThenBy(reward => reward.name)
+                .ToArray();
+            if (entries.Length == 0)
+                ui.Label(lessons ? "No stored lessons." : browsingPack ? "Nothing available in the pack."
+                    : items ? "No items carried." : "No equipment worn.", 40, 120, 750, 80, 24, Muted);
+            const int pageSize = 8;
+            int pages = Mathf.Max(1, Mathf.CeilToInt(entries.Length / (float)pageSize));
+            packPage = Mathf.Clamp(packPage, 0, pages - 1);
+            for (int i = 0; i < pageSize && i + packPage * pageSize < entries.Length; i++)
+            {
+                var reward = entries[i + packPage * pageSize];
+                float x = 32 + 620 * (i % 2), y = 112 + 120 * (i / 2);
+                ui.Frame(x, y, 590, 109, TierColor(reward.tier), Panel);
+                ui.Picture(reward.art, x + 10, y + 15, 68, 74);
+                ui.Label(reward.name, x + 84, y + 6, 363, 30, 20, Cream, bold: true);
+                var wearer = run.Members.FirstOrDefault(member => member.Gear.ContainsValue(reward));
+                string source = lessons ? reward.teaches.ScalingText : reward.SlotLabel +
+                    (browsingPack && wearer != null ? "   ·   " + wearer.Name : "");
+                ui.Label(source, x + 84, y + 35, 357, 25, 16, Mint);
+                ui.Label(reward.detail, x + 84, y + 65, 480, 35, 15, Muted, TextAnchor.UpperLeft);
+                string action = lessons ? "Teach" : !browsingPack ? "Remove" : items ? "Carry" : "Equip";
+                var button = ui.Action(action, x + 448, y + 13, 126, 43, () =>
+                {
+                    if (lessons || browsingPack) AssignReward(reward, gearRecipient);
+                    else if (run.Unequip(reward, gearRecipient)) Open(Phase.Pack);
+                });
+                button.interactable = lessons ? gearRecipient.CanLearn(reward) : !browsingPack || gearRecipient.CanEquip(reward);
+            }
+            if (!lessons && !browsingPack)
+                ui.Action("Browse pack", 32, 633, 193, 54, () => OpenPack(packPane, true));
+            if (pages > 1)
+            {
+                var previous = ui.Action("Previous", 304, 633, 134, 54, () => { packPage--; Open(Phase.Pack); });
+                previous.interactable = packPage > 0;
+                ui.Label($"{packPage + 1} / {pages}", 448, 633, 76, 54, 18, Muted, TextAnchor.MiddleCenter);
+                var next = ui.Action("Next", 534, 633, 134, 54, () => { packPage++; Open(Phase.Pack); });
+                next.interactable = packPage + 1 < pages;
+            }
         }
 
         private void DrawBuildButton(float x, float y)

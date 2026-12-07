@@ -134,7 +134,6 @@ def weapon_tip(action,f,hand,kind):
 def figure(base,action,f,name,armed=True):
     p=Raster(PW,PH)
     dx,dy,step=offsets(action,f)
-    walking=action in ("down","up","side")
     mirror=action in ("side","attack","guard","skill","hit")
     if action=="fallen":
         for y in range(PH):
@@ -153,14 +152,33 @@ def figure(base,action,f,name,armed=True):
                     if 0<x<PW-1 and y>0 and all(base.sample(a,b)[3] for a,b in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
                         tone=("632e2c" if name=="ren18" else "a9563d") if y<13 else ("452624" if name=="ren18" else "7c4136")
                         px=bytes.fromhex(tone+"ff")
-            fx,fy=(0,0) if walking else (dx,dy)
+            fx,fy=dx,dy
+            if y>=24:
+                sign=1 if x<16 else -1
+                fx=(step*sign if action=="side" else 0)
+                fy=-max(0,step*sign) if step else 0
+            elif y>=21 and (x<11 or x>19):fy+=step//2 if x<11 else -step//2
             point=shifted(action,x,y,fx,fy,mirror)
             if point:p.pixel(*point,px)
     if armed and (name=="iona18" or action in ("attack","skill")):
         kind="lance" if name=="iona18" else "sword"
         hand=grip(action,f);blade(p,hand,weapon_tip(action,f,hand,kind),kind,"f3e9c8","9eafbc")
         p.box(hand[0],hand[1],2,2,"f6b880")
-    return walk_sprite(p,step,26) if walking else p
+    if action in ("down", "up", "side"):
+        # Seal the transparent boot seam using adjacent original colors.
+        # The original leg length, stride offsets and every opaque pixel stay intact.
+        for x in range(PW):
+            for y in range(21, 26):
+                if p.sample(x,y)[3] or not p.sample(x,y-1)[3]:
+                    continue
+                for gap in (1,2):
+                    if y+gap >= PH or not p.sample(x,y+gap)[3]:
+                        continue
+                    for yy in range(y,y+gap):
+                        if not p.sample(x,yy)[3]:
+                            p.pixel(x,yy,p.sample(x,y+gap))
+                    break
+    return p
 
 def gear(action,f,kind,tier):
     p=Raster(PW,PH)

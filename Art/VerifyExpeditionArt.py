@@ -1,7 +1,7 @@
 """Audit the live catalog's atlases at their displayed pixel scale."""
 import json
 import hashlib
-from DrawGlasswake import OUT, SOURCE, MOTIONS, Raster
+from DrawGlasswake import OUT, MOTIONS, Raster, classic_boss_sprite, stamp_at_feet
 from DrawRen18 import PW, PH
 
 def masks(name, columns, rows):
@@ -78,9 +78,10 @@ def main():
         masks(icon,1,1)
     for wave in data["waves"]:
         boss=wave["boss"]["art"]
-        for texture in (boss,"foe_"+boss):
-            filename=texture+".png"
-            assert (OUT/filename).read_bytes()==(SOURCE/"ClassicBosses"/filename).read_bytes(),filename
+        source=classic_boss_sprite(boss)
+        expected=Raster(source.w+8,source.h+9)
+        stamp_at_feet(expected,source,expected.w//2,expected.h-2)
+        assert Raster.load(OUT/(boss+".png")).data==expected.data,boss
     foes={e["art"] for wave in data["waves"] for e in [*wave["encounters"],wave["boss"],*[s["foe"] for s in wave["specials"]]]}
     for foe in foes:
         _,_,poses=masks("foe_"+foe,5,1)
