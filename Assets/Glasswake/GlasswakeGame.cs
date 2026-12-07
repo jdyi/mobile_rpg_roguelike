@@ -96,7 +96,7 @@ namespace Glasswake
         private float ActionDuration => StudyActor ? Beats[motionStudy-1].x : battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
         private BattleImpact actionImpact;
         private MotionPose windupPose;
-        private readonly Dictionary<EnemySlot, int> enemyHealthBeforeImpact = new();
+        private readonly Dictionary<object, int> healthBeforeImpact = new();
         private readonly List<Text> extraImpactAmounts = new();
         private int packPage, formationSlot = 1;
         private PartyMember gearRecipient;
@@ -264,8 +264,8 @@ namespace Glasswake
 
             switch (phase)
             {
-                case Phase.Field: Walk(Mathf.Min(dt, 1f / 30)); break;
-                case Phase.House: WalkHouse(Mathf.Min(dt, 1f / 30)); break;
+                case Phase.Field: Walk(dt); break;
+                case Phase.House: WalkHouse(dt); break;
                 case Phase.Battle: UpdateBattle(); break;
                 case Phase.Omen:
                     AnimateOmen();
@@ -371,7 +371,18 @@ namespace Glasswake
             return Vector2.ClampMagnitude(new Vector2(input.x, -input.y), 1);
         }
 
-        private void Walk(float dt) => MoveThroughField(dt, ReadMovement());
+        private void Walk(float dt)
+        {
+            const float maxStep = 1f / 30;
+            var move = ReadMovement();
+            // Check terrain and contacts at the same resolution during a slow frame.
+            while (dt > maxStep && phase == Phase.Field && rulesOverlay == null)
+            {
+                MoveThroughField(maxStep, move);
+                dt -= maxStep;
+            }
+            if (phase == Phase.Field && rulesOverlay == null) MoveThroughField(dt, move);
+        }
 
         private void MoveThroughField(float dt, Vector2 move)
         {
@@ -675,8 +686,13 @@ namespace Glasswake
         private void WalkHouse(float dt)
         {
             if (rulesOverlay != null) return;
-            MoveThroughHouse(dt, ReadMovement(), (Keyboard.current?.eKey.wasPressedThisFrame ?? false) ||
-                (Gamepad.current?.buttonSouth.wasPressedThisFrame ?? false));
+            const float maxStep = 1f / 30;
+            var move = ReadMovement();
+            bool interact = (Keyboard.current?.eKey.wasPressedThisFrame ?? false) ||
+                (Gamepad.current?.buttonSouth.wasPressedThisFrame ?? false);
+            MoveThroughHouse(Mathf.Min(maxStep, dt), move, interact);
+            for (dt -= maxStep; dt > 0 && phase == Phase.House && rulesOverlay == null; dt -= maxStep)
+                MoveThroughHouse(Mathf.Min(maxStep, dt), move);
         }
 
         private void MoveThroughHouse(float dt, Vector2 move, bool interact = false)
@@ -1158,7 +1174,7 @@ namespace Glasswake
             impactAmount = DrawFloatingNumber();
             recoverAmount = DrawFloatingNumber();
             extraImpactAmounts.Clear();
-            for (int i = 0; i < battle.Enemies.Length; i++) extraImpactAmounts.Add(DrawFloatingNumber());
+            for (int i = 0; i < figures.Count; i++) extraImpactAmounts.Add(DrawFloatingNumber());
             impactSprite.enabled = false;
 
             DrawBattleOverlays();
@@ -1362,8 +1378,9 @@ namespace Glasswake
             float progress = lastActor == null ? 1 : Mathf.Clamp01((Time.unscaledTime - actionStarted) / ActionDuration);
             if (!impactPresented && progress >= ContactBeat)
             {
-                enemyHealthBeforeImpact.Clear();
-                foreach (var enemy in battle.Enemies) enemyHealthBeforeImpact.Add(enemy, enemy.Health);
+                healthBeforeImpact.Clear();
+                foreach (var enemy in battle.Enemies) healthBeforeImpact.Add(enemy, enemy.Health);
+                foreach (var ally in run.Active) healthBeforeImpact.Add(ally, ally.Health);
                 battle.ResolveNext(out lastActor, out lastTarget, out report, out actionImpact);
                 // Start recovery from the frame on which contact was actually shown, even after a stall.
                 progress = ContactBeat;
@@ -1376,6 +1393,7 @@ namespace Glasswake
             int frame = progress < .12f ? 0 : !impactPresented ? 1 : progress < RecoveryBeat ? 2 : 3;
             bool impact = impactPresented && progress < 1 && lastTarget != null;
             bool contact = impact && frame == 2;
+            float rise = Mathf.InverseLerp(ContactBeat, 1, progress);
             var actionPose = impactPresented ? actionImpact.Pose : windupPose;
             int extraNumber = 0;
             foreach (var (unit, figure) in figures)
@@ -1390,14 +1408,16 @@ namespace Glasswake
                     MotionPose.Skill => frame switch { 1 => -4, 2 => 12, _ => 0 },
                     _ => 0
                 } : 0;
-                int splash = impact && unit != lastTarget && unit is EnemySlot other &&
-                    enemyHealthBeforeImpact.TryGetValue(other, out int previous) ? previous - other.Health : 0;
+                int health = member != null ? member.Health : ((EnemySlot)unit).Health;
+                int splash = impact && unit != lastTarget &&
+                    healthBeforeImpact.TryGetValue(unit, out int previous) ? previous - health : 0;
                 struck |= splash > 0;
                 int recoil = struck ? contact ? 14 : 4 : 0;
-                figure.Frame.anchoredPosition = figure.Home + new Vector2(forward * (advance - recoil), 0);
+                figure.Frame.anchoredPosition = ui.SnapToScreenPixel(
+                    figure.Home + new Vector2(forward * (advance - recoil), 0));
                 if (member != null)
                 {
-                    bool falling = unit == lastTarget && actionImpact.Damage > 0 && frame < 3;
+                    bool falling = struck && frame < 3;
                     var pose = member.Health <= 0 && !falling ? MotionPose.Fallen
                         : acting ? actionPose : struck ? MotionPose.Hit : MotionPose.BattleIdle;
                     int poseFrame = pose switch
@@ -1415,7 +1435,7 @@ namespace Glasswake
                 }
                 else if (unit is EnemySlot enemy)
                 {
-                    bool takingHit = struck && progress < RecoveryBeat;
+                    bool takingHit = struck && progress < .9f;
                     figure.Frame.gameObject.SetActive(enemy.Health > 0 || takingHit);
                     int idleFrame = Mathf.FloorToInt((Time.unscaledTime + figure.Tempo) * 4) % 4 == 1 ? 1 : 0;
                     int enemyFrame = struck || acting && actionPose == MotionPose.Hit ? 4
@@ -1433,14 +1453,14 @@ namespace Glasswake
                             ?? ui.SpriteFor(enemy.Definition.art);
                         figure.Sprite.color = struck && contact && progress < .47f ? Hex("FFA8B0") : Color.white;
                     }
-                    if (splash > 0)
-                    {
-                        var number = extraImpactAmounts[extraNumber++];
-                        number.enabled = true;
-                        var splashCenter = figure.Home + new Vector2(figure.Frame.sizeDelta.x * .5f, -figure.Frame.sizeDelta.y * .51f);
-                        PositionNumber(number, splashCenter, frame, splash.ToString(),
-                            unit == lastActor && actionImpact.CounterDamage > 0 ? Gold : Cream);
-                    }
+                }
+                if (splash > 0)
+                {
+                    var number = extraImpactAmounts[extraNumber++];
+                    number.enabled = true;
+                    var splashCenter = figure.Home + new Vector2(figure.Frame.sizeDelta.x * .5f, -figure.Frame.sizeDelta.y * .51f);
+                    PositionNumber(number, splashCenter, rise, splash.ToString(),
+                        unit == lastActor && actionImpact.CounterDamage > 0 ? Gold : Cream);
                 }
             }
             while (extraNumber < extraImpactAmounts.Count) extraImpactAmounts[extraNumber++].enabled = false;
@@ -1465,12 +1485,12 @@ namespace Glasswake
                 impactSprite.rectTransform.anchoredPosition = effectCenter + new Vector2(-75, 62);
             }
             if (impactAmount.enabled)
-                PositionNumber(impactAmount, center, frame, actionImpact.Damage > 0 ? actionImpact.Damage.ToString() : "MISS", Cream);
+                PositionNumber(impactAmount, center, rise, actionImpact.Damage > 0 ? actionImpact.Damage.ToString() : "MISS", Cream);
             if (recoverAmount.enabled)
             {
                 var healed = figures[actionImpact.Healed];
                 var healCenter = healed.Home + new Vector2(healed.Frame.sizeDelta.x * .5f, -healed.Frame.sizeDelta.y * .35f);
-                PositionNumber(recoverAmount, healCenter, frame, "+" + actionImpact.Recovery, Mint);
+                PositionNumber(recoverAmount, healCenter, rise, "+" + actionImpact.Recovery, Mint);
             }
         }
 
@@ -1482,11 +1502,13 @@ namespace Glasswake
             targetMarker.rectTransform.anchoredPosition = enemy.anchoredPosition + new Vector2(enemy.sizeDelta.x / 2 - 12, -enemy.sizeDelta.y * .07f);
         }
 
-        private static void PositionNumber(Text text, Vector2 center, int frame, string value, Color color)
+        private void PositionNumber(Text text, Vector2 center, float progress, string value, Color color)
         {
             text.text = value;
+            color.a = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.7f, 1, progress));
             text.color = color;
-            text.rectTransform.anchoredPosition = center + new Vector2(-53, frame == 2 ? 30 : 42);
+            text.rectTransform.anchoredPosition = ui.SnapToScreenPixel(
+                center + new Vector2(-53, Mathf.Lerp(25, 53, 1 - (1 - progress) * (1 - progress))));
         }
 
         private void RefreshBattle()
@@ -1810,7 +1832,10 @@ namespace Glasswake
                 if (reward.Equipment && !duplicate && !run.Active.Any(ally => ally.CanEquip(reward)))
                     ui.Label("Pack only with this party", x + 14, y + 269, 262, 21, 14, Gold);
                 string detail = reward.Recruit ? RecruitDetail(reward) : reward.detail;
-                ui.Label(detail, x + 14, y + 290, 262, 55, 15, Cream, TextAnchor.UpperLeft);
+                var description = ui.Label(detail, x + 14, y + 291, 262, 54, 18, Cream, TextAnchor.UpperLeft);
+                description.resizeTextForBestFit = true;
+                description.resizeTextMinSize = 15;
+                description.resizeTextMaxSize = 18;
                 var button = ui.Action(shop ? (bought ? "Sold" : "")
                     : reward.Recruit ? (member != null ? "Raise rank" : run.Active.Count == Expedition.PartyLimit ? "Choose replacement" : "Recruit")
                     : duplicate ? "Salvage" : reward.Lesson ? "Take lesson" : "Take equipment",

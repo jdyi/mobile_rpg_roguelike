@@ -92,6 +92,8 @@ namespace Glasswake
         public void Clear(RectTransform retained = null)
         {
             ClearMenuFocus();
+            transitionTime = 0;
+            transition.enabled = false;
             if (retained != null) retained.SetParent(surface, false);
             if (page != null)
             {
