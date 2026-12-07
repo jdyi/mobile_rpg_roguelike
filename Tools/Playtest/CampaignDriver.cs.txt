@@ -83,6 +83,11 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "gate-specials")
+            {
+                yield return ReviewGateSpecials(seed, output, record);
+                yield break;
+            }
             if (planId == "field-loadout")
             {
                 yield return ReviewFieldAndLoadout(seed, output, record);
@@ -344,6 +349,76 @@ namespace Glasswake
                 record("REPLAY LEADER | Iona | Ren recruitable");
             }
             record($"PASS | replay={tracked.name} | first region={run.CurrentWave.region}");
+        }
+
+        private IEnumerator ReviewGateSpecials(int seed, string output, Action<string> record)
+        {
+            unlocked.Add("mira");
+            unlocked.Add("lancer");
+            BeginRun();
+            foreach (string id in new[] { "lancer", "mira", "rumble" })
+                run.Apply(catalog.rewards.Single(reward => reward.id == id));
+            AcceptanceAssert(run.Active.Count == 4, "Gate rehearsal requires a four-person party.");
+            StartCoroutine(FilmExpedition(output));
+            for (int wave = 0; wave < catalog.waves.Length; wave++)
+            {
+                run.Wave = wave;
+                random = new System.Random(seed + wave);
+                run.Rest();
+                StartWave();
+                var gate = run.CurrentWave.boss;
+                var pattern = gate.specialPattern;
+                int count = pattern == "roots" ? 2 : pattern == "oath" ? 1 : 4;
+                int Simulate(bool guard)
+                {
+                    var copy = Expedition.Restore(catalog, run.Capture());
+                    if (pattern == "oath") copy.Active[2].Health -= 10;
+                    var rehearsal = new PartyBattle(copy, new System.Random(121), new[] { gate }, true, 0);
+                    var enemy = rehearsal.Enemies[0];
+                    while (!rehearsal.SpecialThisRound(enemy)) rehearsal.BeginRound();
+                    var marked = rehearsal.SpecialTargets(enemy).ToArray();
+                    AcceptanceAssert(marked.Length == count && (pattern != "oath" || marked[0] == copy.Active[2]),
+                        "Boss targets did not match the preview.");
+                    int health = marked.Sum(member => member.Health);
+                    foreach (var member in copy.Active)
+                        rehearsal.Submit(guard ? Order.Guard : Order.Attack, enemy);
+                    while (rehearsal.ResolveNext(out var caster, out _, out _, out var hit))
+                    {
+                        if (caster != enemy) continue;
+                        AcceptanceAssert(hit.Effect == pattern && hit.Affected.SequenceEqual(marked), "Special hit the wrong party members.");
+                        if (pattern == "oath")
+                            AcceptanceAssert(rehearsal.StateText(enemy).Contains("Ward") != guard, "Guard should deny Crimson Oath its Ward.");
+                        if (pattern == "eclipse")
+                            AcceptanceAssert(marked.Skip(1).All(member => rehearsal.StateText(member).Contains("Burn") != guard),
+                                "Guard should protect every eclipse target from Burn.");
+                        return health - marked.Sum(member => member.Health);
+                    }
+                    throw new InvalidOperationException("Boss move failed to resolve.");
+                }
+                int unguarded = Simulate(false);
+                int guarded = Simulate(true);
+                AcceptanceAssert(guarded < unguarded, gate.special + " did not pressure the party into Guard.");
+                StartBattle(new[] { gate }, true);
+                var foe = battle.Enemies[0];
+                while (!battle.SpecialThisRound(foe)) battle.BeginRound();
+                RefreshBattle();
+                yield return new WaitForSecondsRealtime(.6f);
+                yield return new WaitForEndOfFrame();
+                AcceptanceAssert(bossTellPlate.gameObject.activeSelf && bossEffects.Count(effect => effect.enabled) == count,
+                    "The special warning does not show every target.");
+                AcceptanceCapture(output, pattern + "-warning.png");
+                while (battle.Selecting != null) Submit(Order.Guard, null);
+                float deadline = Time.unscaledTime + 12;
+                while (actionImpact.Effect != pattern && Time.unscaledTime < deadline) yield return null;
+                AcceptanceAssert(actionImpact.Effect == pattern &&
+                    bossEffects.Count(effect => effect.enabled && effect.sprite != null) == count, "Special animation is missing.");
+                yield return new WaitForSecondsRealtime(.12f);
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, pattern + "-impact.png");
+                record($"BOSS | {gate.special} | targets={count} | open damage={unguarded} | guarded damage={guarded}");
+                yield return new WaitForSecondsRealtime(.7f);
+            }
+            record("PASS | all three gate specials telegraph and resolve visibly with guard counterplay");
         }
 
         private IEnumerator ReviewFieldAndLoadout(int seed, string output, Action<string> record)

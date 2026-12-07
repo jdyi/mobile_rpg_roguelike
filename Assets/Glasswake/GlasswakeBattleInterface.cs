@@ -50,6 +50,8 @@ namespace Glasswake
                 ? new Color(.52f, .36f, .91f, .61f) : new Color(.50f, .64f, 1, .18f));
             battleHaze = haunted
                 ? ui.Glow(32, 225, 700, 225, new Color(.52f, .34f, .71f, .42f)) : null;
+            encounterMist = haunted
+                ? ui.Glow(65, 316, 810, 121, new Color(.43f, .66f, .68f, .27f)) : null;
             ui.Picture("battle_veil", 0, BattlefieldHeight - 152, FieldWidth, 152, preserveAspect: false);
         }
 

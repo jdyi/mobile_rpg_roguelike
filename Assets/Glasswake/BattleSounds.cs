@@ -7,6 +7,7 @@ namespace Glasswake
         private const int SampleRate = 22050;
         private readonly AudioSource source;
         private readonly AudioClip strike, cast, guard, heal, miss, reward, unlock;
+        private readonly AudioClip roots, oath, eclipse, haunting;
 
         public BattleSounds(AudioSource source)
         {
@@ -27,6 +28,15 @@ namespace Glasswake
             unlock = Make("Character unlocked", .61f, (t, p, noise) =>
                 .42f * Note(t, 523, 0) + .37f * Note(t, 659, .09f) + .36f * Note(t, 784, .18f) +
                 .36f * Note(t, 1047, .27f) + .21f * Note(t, 784, .27f));
+            roots = Make("Rootbreaker", .44f, (t, p, noise) =>
+                .53f * Wave(94 * t - 32 * t * t) + .30f * noise * (1 - p));
+            oath = Make("Crimson Oath", .45f, (t, p, noise) =>
+                .5f * Note(t, 196, 0) + .36f * Note(t, 293, .035f) + .34f * Wave(795 * t - 204 * t * t));
+            eclipse = Make("Total Eclipse", .65f, (t, p, noise) =>
+                .49f * Wave(87 * t + 111 * t * t) + .33f * Wave(137 * t + 147 * t * t) + .18f * noise);
+            haunting = Make("Unquiet ground", 1.5f, (t, p, noise) =>
+                (.48f * Wave(110 * t) + .36f * Wave(117 * t) + .14f * Wave(224 * t - 9 * t * t)) *
+                Mathf.Clamp01(t * 6));
         }
 
         public void Impact(BattleImpact impact)
@@ -36,6 +46,9 @@ namespace Glasswake
                 "miss" => miss,
                 "heal" => heal,
                 "ward" => guard,
+                "roots" => roots,
+                "oath" => oath,
+                "eclipse" => eclipse,
                 _ => impact.Pose == MotionPose.Skill ? cast : strike
             };
             source.PlayOneShot(cue, .64f);
@@ -44,10 +57,11 @@ namespace Glasswake
         public void Reward() => source.PlayOneShot(reward, .52f);
         public void Unlock() => source.PlayOneShot(unlock, .60f);
         public void Recovery() => source.PlayOneShot(heal, .46f);
+        public void Haunting() => source.PlayOneShot(haunting, .55f);
 
         public void Release()
         {
-            foreach (var clip in new[] { strike, cast, guard, heal, miss, reward, unlock })
+            foreach (var clip in new[] { strike, cast, guard, heal, miss, reward, unlock, roots, oath, eclipse, haunting })
                 Object.Destroy(clip);
         }
 

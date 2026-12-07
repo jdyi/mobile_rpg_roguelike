@@ -18,6 +18,8 @@ The Windows acceptance plan `expedition-formation` stages all four approved char
 
 The Hollowhart, Red Gatekeeper and Midnight Sun use the detailed designs from the bottom row of the [original monster sheet](Source/World/monsters.png). Run `python -B Art/DrawGlasswake.py --cast-only` to regenerate the walking and reward textures and the five-frame boss strips. The `field-loadout` acceptance plan checks the boss sprites, region maps, gate message and two-weapon loadout behavior.
 
+The `gate-specials` plan captures warnings and contact frames for Rootbreaker, Crimson Oath and Total Eclipse. It checks the number of threatened allies, the effect of Guard on damage, and protection from Crimson Oath's Ward and Total Eclipse's Burn.
+
 Watch the [seven-second party clip](ExpeditionReview/approved-party.mp4) to see the four travel together and take individual combat actions. The [eight-enemy formation](ExpeditionReview/eight-enemies.png) shows their silhouettes at the 768 × 432 gameplay resolution. The [boss impact frame](ExpeditionReview/boss-special.png) captures an enemy special as it lands.
 
 The [full expedition recording](ExpeditionReview/expedition.mp4) runs 7 minutes 21 seconds from the title screen to the [victory screen](ExpeditionReview/results.png). The automated player won 25 encounters across three regions with 395 orders. The driver advances unused field time. The party clip above includes the subsequent walking-loop fix.

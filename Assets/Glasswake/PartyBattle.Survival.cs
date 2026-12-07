@@ -10,8 +10,13 @@ namespace Glasswake
         private readonly HashSet<PartyMember> interceptors = new();
         private readonly Dictionary<PartyMember, int> guardCounters = new();
 
-        private PartyMember OriginalSpecialTarget(EnemySlot enemy) => SpecialThisRound(enemy) &&
-            markedTargets.TryGetValue(enemy, out var member) && member.Health > 0 ? member : null;
+        private PartyMember OriginalSpecialTarget(EnemySlot enemy)
+        {
+            if (!SpecialThisRound(enemy)) return null;
+            if (markedTargets.TryGetValue(enemy, out var member) && member.Health > 0) return member;
+            return string.IsNullOrEmpty(enemy.Definition.specialPattern) ? null :
+                run.Active.FirstOrDefault(ally => ally.Health > 0);
+        }
 
         private PartyMember FindInterceptor(PartyMember target, HashSet<PartyMember> available) =>
             run.Active.FirstOrDefault(member => member != target && member.Health > 0 && available.Contains(member));

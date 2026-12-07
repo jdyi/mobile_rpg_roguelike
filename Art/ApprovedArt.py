@@ -162,7 +162,17 @@ def motion(name,pose,f,armed):
     result=a.Raster(64,56)
     step=(0,1,2,1,0,-1,-2,-1)[f]
     if walking:
-        return ren.walk_sprite(sprite(arr),step,53)
+        grounded = ren.walk_sprite(sprite(arr),step,53)
+        if name not in ("wispwing","sunbird"):
+            # Close narrow transparent seams between the lower garment and the boots.
+            for y in range(43,52):
+                for x in range(1,63):
+                    above=grounded.sample(x,y-1)
+                    below=grounded.sample(x,y+1)
+                    if (not grounded.sample(x,y)[3] and above[3] and below[3] and
+                            (grounded.sample(x-1,y)[3] or grounded.sample(x+1,y)[3])):
+                        grounded.pixel(x,y,below)
+        return grounded
     sx,sy,_=ren.offsets(pose,f)
     for y in range(56):
         for x in np.flatnonzero(arr[y,:,3]):

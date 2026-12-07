@@ -74,6 +74,10 @@ namespace Glasswake
         private Text battleAdvice;
         private Image omenVeil, omenKey, impactSprite;
         private Image gateLight, battleHaze;
+        private readonly List<Image> bossEffects = new();
+        private Text bossTell;
+        private Image bossTellPlate;
+        private Image encounterMist;
         private bool atLockedGate;
         private RectTransform fieldNoticeLayer;
         private readonly List<Image> fieldOmens = new();
@@ -97,7 +101,10 @@ namespace Glasswake
         private float ContactBeat => StudyActor ? Beats[motionStudy-1].y : SpearThrust ? .48f : .35f;
         private float RecoveryBeat => StudyActor ? ContactBeat + .16f : SpearThrust ? .68f : .59f;
         private float actionStarted;
-        private float ActionDuration => StudyActor ? Beats[motionStudy-1].x : battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
+        private bool BossWindup => windupPose == MotionPose.Skill && lastActor is EnemySlot caster &&
+            !string.IsNullOrEmpty(caster.Definition.specialPattern);
+        private float ActionDuration => StudyActor ? Beats[motionStudy-1].x : BossWindup ? 1.02f :
+            battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
         private BattleImpact actionImpact;
         private MotionPose windupPose;
         private readonly Dictionary<object, int> healthBeforeImpact = new();
@@ -234,6 +241,7 @@ namespace Glasswake
             var foes = wave.encounters.Concat(wave.specials.Select(encounter => encounter.foe)).Append(wave.boss);
             var artwork = foes.Select(foe => foe.art)
                 .Concat(foes.Where(foe => !foe.sourcePose).Select(foe => "foe_" + foe.art))
+                .Concat(foes.Where(foe => !string.IsNullOrEmpty(foe.specialPattern)).Select(foe => "boss_" + foe.specialPattern))
                 .Concat(wave.terrainArenas ?? Array.Empty<string>())
                 .Concat(new[] { wave.arenaArt, "burst_slash", "burst_claw", "burst_ward" })
                 .Concat(run.Catalog.rewards.Select(reward => reward.art));
@@ -458,6 +466,7 @@ namespace Glasswake
             approachingSpecial = special;
             transitionAt = Time.unscaledTime + OmenDuration;
             Open(Phase.Omen);
+            if (special != null) sounds.Haunting();
         }
 
         private void ResetEncounter(bool retreat = false)
@@ -877,7 +886,8 @@ namespace Glasswake
                 image.enabled = starts >= 0 && frame < 4;
                 if (!image.enabled) continue;
                 var feet = ui.SnapToScreenPixel((point - fieldOrigin) * FieldScale);
-                image.rectTransform.anchoredPosition = new Vector2(feet.x - 10, -feet.y + 10);
+                image.rectTransform.anchoredPosition = new Vector2(feet.x - 10, -feet.y + 6);
+                image.color = new Color(1, 1, 1, .64f);
                 image.sprite = ui.AtlasFrame("walk_dust", 4, 1, 0, frame);
             }
         }
@@ -980,7 +990,11 @@ namespace Glasswake
         {
             var frame = ui.RectAt(member.Name + " sprite", x, y, w, h, parent);
             if (grounded)
+            {
                 ui.Glow(w * .22f, h - 11, w * .56f, 18, new Color(.09f, .085f, .13f, .89f), frame);
+                if (member.Character.art is not ("wispwing" or "sunbird"))
+                    ui.Glow(w * .32f, h - 6, w * .36f, 8, new Color(.065f, .06f, .09f, .94f), frame);
+            }
             else DrawShadow(w, h, frame);
             var outfit = ui.RectAt("Outfit", w / 2, h / 2, w, h, frame);
             outfit.pivot = Vector2.one * .5f;
@@ -1252,6 +1266,15 @@ namespace Glasswake
             }
 
             impactSprite = ui.Picture("fx_slash", 0, 0, 150, 124);
+            bossEffects.Clear();
+            for (int i = 0; i < run.Active.Count; i++)
+            {
+                var effect = ui.Picture("", 0, 0, 156, 132);
+                bossEffects.Add(effect);
+            }
+            bossTellPlate = ui.RoundedBox(363, 82, 554, 35, new Color(Ink.r, Ink.g, Ink.b, .91f));
+            bossTell = ui.Label("", 10, 0, 534, 35, 17, Rose, TextAnchor.MiddleCenter, true, bossTellPlate.transform);
+            bossTellPlate.gameObject.SetActive(false);
             targetMarker = ui.Picture("target_arrow", 0, 0, 24, 18);
             impactAmount = DrawFloatingNumber();
             recoverAmount = DrawFloatingNumber();
@@ -1466,6 +1489,10 @@ namespace Glasswake
                 var tint = battleHaze.color;
                 tint.a = .38f + .12f * drift;
                 battleHaze.color = tint;
+                encounterMist.rectTransform.anchoredPosition = new Vector2(65 - 40 * drift, -316 - 6 * drift);
+                var mist = encounterMist.color;
+                mist.a = .25f + .09f * drift;
+                encounterMist.color = mist;
             }
             float progress = lastActor == null ? 1 : Mathf.Clamp01((Time.unscaledTime - actionStarted) / ActionDuration);
             if (!impactPresented && progress >= ContactBeat)
@@ -1557,7 +1584,8 @@ namespace Glasswake
             }
             while (extraNumber < extraImpactAmounts.Count) extraImpactAmounts[extraNumber++].enabled = false;
 
-            impactSprite.enabled = impact && progress < .83f && actionImpact.Effect != "miss";
+            DrawBossEffects(impact, rise, progress);
+            impactSprite.enabled = impact && progress < .83f && actionImpact.Effect != "miss" && actionImpact.Affected == null;
             impactAmount.enabled = impact && (actionImpact.Damage > 0 || actionImpact.Effect == "miss");
             recoverAmount.enabled = impact && actionImpact.Recovery > 0 && actionImpact.Healed != null;
             if (!impact) return;
@@ -1587,6 +1615,49 @@ namespace Glasswake
                 var healed = figures[actionImpact.Healed];
                 var healCenter = healed.Home + new Vector2(healed.Frame.sizeDelta.x * .5f, -healed.Frame.sizeDelta.y * .35f);
                 PositionNumber(recoverAmount, healCenter, rise, "+" + actionImpact.Recovery, Mint);
+            }
+        }
+
+        private void DrawBossEffects(bool impact, float rise, float progress)
+        {
+            string pattern = null;
+            IReadOnlyCollection<PartyMember> recipients = null;
+            string warning = null;
+            if (impact && actionImpact.Affected != null)
+            {
+                pattern = actionImpact.Effect;
+                recipients = actionImpact.Affected;
+            }
+            else if (!impact && (progress >= 1 || BossWindup))
+            {
+                var caster = battle.Enemies.FirstOrDefault(enemy => !string.IsNullOrEmpty(enemy.Definition.specialPattern) &&
+                    battle.SpecialThisRound(enemy) && enemy.Health > 0 && !battle.Broken(enemy));
+                if (caster != null)
+                {
+                    recipients = battle.SpecialTargets(caster).ToArray();
+                    pattern = caster.Definition.specialPattern;
+                    warning = caster.Definition.special + "   ·   " + (pattern switch
+                    {
+                        "roots" => "Marked ally and neighbor",
+                        "oath" => "Guard to deny the boss Ward",
+                        _ => "Party-wide fire. Guard to resist Burn"
+                    });
+                }
+            }
+            bossTellPlate.gameObject.SetActive(warning != null);
+            if (warning != null) bossTell.text = warning;
+            for (int i = 0; i < bossEffects.Count; i++)
+            {
+                var member = run.Active[i];
+                var effect = bossEffects[i];
+                effect.enabled = recipients?.Contains(member) == true;
+                if (!effect.enabled) continue;
+                int frame = impact ? Mathf.Min(7, Mathf.FloorToInt(rise * 8)) : BossWindup ? 1 : 0;
+                effect.sprite = ui.AtlasFrame("boss_" + pattern, 8, 1, 0, frame);
+                var figure = figures[member];
+                effect.rectTransform.anchoredPosition = figure.Home + new Vector2(-22, 9);
+                effect.color = new Color(1, 1, 1, impact ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.72f, 1, rise))
+                    : .47f + .18f * Mathf.Sin(Time.unscaledTime * (BossWindup ? 14 : 5)));
             }
         }
 
@@ -1667,6 +1738,8 @@ namespace Glasswake
                 var marked = battle.MarkedTarget(enemy);
                 string warning = special && !battle.Broken(enemy)
                     ? (grid ? "Special" : enemy.Definition.special) + (marked != null ? " → " + marked.Name : "") : "";
+                if (special && !battle.Broken(enemy) && enemy.Definition.specialPattern == "eclipse")
+                    warning = enemy.Definition.special + " → Party";
                 string state = battle.StateText(enemy, showBreak: warning.Length == 0);
                 targetStates[i].text = enemy.Health <= 0 ? "Defeated"
                     : warning.Length > 0 ? warning + (state.Length > 0 ? "  /  " + state : "")

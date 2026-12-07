@@ -17,9 +17,10 @@ namespace Glasswake
         public readonly int Recovery;
         public readonly int CounterDamage;
         public readonly int Hits;
+        public readonly PartyMember[] Affected;
 
         public BattleImpact(MotionPose pose, string effect, int damage = 0, PartyMember healed = null, int recovery = 0,
-            int counterDamage = 0, int hits = 1)
+            int counterDamage = 0, int hits = 1, PartyMember[] affected = null)
         {
             Pose = pose;
             Effect = effect;
@@ -28,6 +29,7 @@ namespace Glasswake
             Recovery = recovery;
             CounterDamage = counterDamage;
             Hits = hits;
+            Affected = affected;
         }
     }
 
@@ -165,7 +167,28 @@ namespace Glasswake
         public float StabilityFraction(EnemySlot enemy) => enemy.State.Stability / (float)enemy.State.MaxStability;
         public PartyMember MarkedTarget(EnemySlot enemy) => PreviewSpecialTarget(enemy);
         public bool Threatened(PartyMember member) => Enemies.Any(enemy =>
-            enemy.Health > 0 && !Broken(enemy) && MarkedTarget(enemy) == member);
+            SpecialTargets(enemy).Contains(member));
+
+        public IEnumerable<PartyMember> SpecialTargets(EnemySlot enemy)
+        {
+            if (enemy.Health <= 0 || Broken(enemy) || !SpecialThisRound(enemy)) yield break;
+            var primary = MarkedTarget(enemy);
+            if (primary == null) yield break;
+            yield return primary;
+            foreach (var ally in SecondarySpecialTargets(enemy, primary))
+                yield return ally;
+        }
+
+        private IEnumerable<PartyMember> SecondarySpecialTargets(EnemySlot enemy, PartyMember primary)
+        {
+            var others = run.Active.Where(member => member.Health > 0 && member != primary);
+            return enemy.Definition.specialPattern switch
+            {
+                "roots" => others.OrderBy(member => Math.Abs(run.Active.IndexOf(member) - run.Active.IndexOf(primary))).Take(1),
+                "eclipse" => others,
+                _ => Enumerable.Empty<PartyMember>()
+            };
+        }
         internal bool CanActBefore(PartyMember member, EnemySlot enemy) => Initiative(member) >= Initiative(enemy);
         public IEnumerable<object> UpcomingTurns()
         {
@@ -246,7 +269,9 @@ namespace Glasswake
             {
                 initiativeRolls.Add(enemy, random.Next(5));
                 if (living.Length > 0 && SpecialThisRound(enemy))
-                    markedTargets.Add(enemy, living[random.Next(living.Length)]);
+                    markedTargets.Add(enemy, enemy.Definition.specialPattern == "oath"
+                        ? living.OrderBy(member => member.Health / (float)member.MaxHealth()).First()
+                        : living[random.Next(living.Length)]);
             }
             selecting = 0;
             Resolving = false;
@@ -691,6 +716,7 @@ namespace Glasswake
             target = member;
             var state = states[member];
             bool special = SpecialThisRound(enemy);
+            string pattern = special ? definition.specialPattern : null;
             var stats = member.Stats();
             if (!special && stats.dodge > 0 && random.Next(100) < Mathf.Clamp(stats.dodge, 0, 40))
             {
@@ -703,7 +729,12 @@ namespace Glasswake
             }
             bool magic = special && definition.specialDamage != "Melee";
             bool fury = Enraged(enemy);
-            int specialPower = boss ? 10 + run.Wave : Math.Max(2, 5 - Enemies.Length / 2);
+            int specialPower = pattern switch
+            {
+                "oath" => 16 + run.Wave,
+                "eclipse" => 7 + run.Wave,
+                _ => boss ? 10 + run.Wave : Math.Max(2, 5 - Enemies.Length / 2)
+            };
             int raw = Math.Max(1, enemy.Power + (special ? specialPower : 0) + (fury ? 4 + run.Wave : 0) - enemy.State.Strength(CombatStatus.Weaken));
             int damage = DamageRules.Mitigate(raw, magic ? stats.armor / 2 : stats.armor) + state.Strength(CombatStatus.Exposed);
             bool blocked = guarded.Contains(member);
@@ -722,7 +753,10 @@ namespace Glasswake
             {
                 switch (definition.specialEffect)
                 {
-                    case "Ward": enemy.State.Barrier = Math.Max(enemy.State.Barrier, 7); break;
+                    case "Ward":
+                        enemy.State.Barrier = Math.Max(enemy.State.Barrier, pattern == "oath" ? 14 : 7);
+                        if (pattern == "oath") gear.Notes.Add("The Gatekeeper raises 14 Ward.");
+                        break;
                     case "Drain": focus[member] = Mathf.Max(0, focus[member] - 1); break;
                     case "Renew": enemy.Health = Mathf.Min(enemy.MaxHealth, enemy.Health + 12); break;
                 }
@@ -739,8 +773,28 @@ namespace Glasswake
                 retaliation = CounterStrike(enemy, counterPower);
                 if (retaliation > 0) gear.Notes.Add(member.Name + " counters for " + retaliation + ".");
             }
+            var affected = pattern == null ? null : new List<PartyMember> { member };
+            foreach (var ally in special ? SecondarySpecialTargets(enemy, member) : Enumerable.Empty<PartyMember>())
+            {
+                if (enemy.Health <= 0) break;
+                affected?.Add(ally);
+                var collateral = states[ally];
+                bool guards = guarded.Contains(ally);
+                int force = DamageRules.Mitigate(raw * (pattern == "eclipse" ? 3 : 2) / 5, ally.Defense() / 2);
+                int dealt = Math.Min(ally.Health, collateral.Absorb(guards ? Math.Max(1, force / 4) : force));
+                ally.Health -= dealt;
+                if (dealt > 0 && ally.Health > 0)
+                {
+                    var reaction = new GearResolution();
+                    ApplyGear(ally, GearTrigger.Damaged, reaction);
+                    gear.Notes.AddRange(reaction.Notes);
+                    if (!guards && pattern == "eclipse" && collateral.Apply(CombatStatus.Burn, 3, 2, Round))
+                        gear.Notes.Add(ally.Name + " burns.");
+                }
+            }
             impact = new BattleImpact(special ? MotionPose.Skill : MotionPose.Attack,
-                blocked || damage == 0 ? "ward" : special ? "omen" : "claw", damage, member, gear.Recovery, retaliation);
+                pattern ?? (blocked || damage == 0 ? "ward" : special ? "omen" : "claw"), damage, member, gear.Recovery,
+                retaliation, affected: affected?.ToArray());
             return trap + (special ? definition.special : definition.attack) + " hits " + member.Name + " for " + damage +
                 (magic ? " magic." : " melee.") + Notes(gear);
         }

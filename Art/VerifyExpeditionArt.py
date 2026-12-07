@@ -78,6 +78,8 @@ def main():
         masks(icon,1,1)
     for wave in data["waves"]:
         boss=wave["boss"]["art"]
+        _,_,effects=masks("boss_"+wave["boss"]["specialPattern"],8,1)
+        assert len({frozenset(frame) for frame in effects})>=6,boss
         source=classic_boss_sprite(boss)
         expected=Raster(source.w+8,source.h+9)
         stamp_at_feet(expected,source,expected.w//2,expected.h-2)

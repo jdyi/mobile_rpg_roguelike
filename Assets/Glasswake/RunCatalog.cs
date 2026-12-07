@@ -54,6 +54,7 @@ namespace Glasswake
     public sealed class FoeDefinition
     {
         public string name, art, arrival, attack, special, specialEffect, specialStatus, specialDamage;
+        public string specialPattern;
         public int health, power, armor, xp, gold, specialEvery, speed, evasion, stability, statusRounds;
         public bool sourcePose;
     }

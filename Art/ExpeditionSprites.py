@@ -118,3 +118,7 @@ def lesson_icon(texture):
         for start,end in zip(path,path[1:]):pic.line(*start,*end,light)
     pic.box(19,6,1,1,mid)
     return pic
+
+def reward_icon(pic):
+    """Unify the edge treatment of equipment, pickups and lesson illustrations."""
+    return a.outlined(pic)

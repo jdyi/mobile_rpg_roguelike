@@ -1430,8 +1430,9 @@ ICON_PALETTES = {
 
 def draw_trail_bottles():
     from ApprovedArt import cell as approved_cell,fit
+    from ExpeditionSprites import reward_icon
     for index,name in ((10,"supply_mana"),(16,"supply_health")):
-        fit(approved_cell("Items",index,6,5),18,20).save(name)
+        reward_icon(fit(approved_cell("Items",index,6,5),18,20)).save(name)
 
 def draw_battle_interface():
     lock = Raster(18, 19)
@@ -1589,12 +1590,14 @@ def draw_party_and_enemies():
     for index,item in enumerate(ITEM_ORDER):
         reduce_colors(cutout(items,cell(items,index%2,index//2,2,2),22,22)).save(item)
     for item in (entry for entry in catalog["rewards"] if entry["category"]=="Equipment"):
-        expedition.silhouette(item).save(item["art"])
+        expedition.reward_icon(expedition.silhouette(item)).save(item["art"])
         expedition.draw_worn(item)
     for texture in {entry["art"] for entry in catalog["rewards"] if entry["category"]=="Skill"}:
-        expedition.lesson_icon(texture).save(texture)
+        expedition.reward_icon(expedition.lesson_icon(texture)).save(texture)
     for effect in ("slash","cleave","claw","ward","pierce","volley","heal","omen"):
         effect_sheet(effect)
+    from DrawBossEffects import export as boss_effects
+    boss_effects()
     for name in ("sword","shield","circlet","wand"):
         for tier in range(1,len(GEAR_PALETTES)+1):
             draw_sheet(lambda action,frame: draw_actor(None,action,frame,gear=(name,tier))).save(f"gear_{name}_{tier}")
