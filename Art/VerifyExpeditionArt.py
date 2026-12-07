@@ -1,7 +1,7 @@
 """Audit the live catalog's atlases at their displayed pixel scale."""
 import json
 import hashlib
-from DrawGlasswake import OUT, MOTIONS, Raster
+from DrawGlasswake import OUT, SOURCE, MOTIONS, Raster
 from DrawRen18 import PW, PH
 
 def masks(name, columns, rows):
@@ -58,6 +58,10 @@ def main():
         if factor>1:
             frames=[{(v//w//factor)*PW+(v%w//factor) for v in frame} for frame in frames]
         assert all(len(set.union(*frames[i*8:i*8+8]))>=22 for i in range(len(MOTIONS))),person["id"]
+        for variant in ("","_unarmed"):
+            ww,hh,walk=masks("motion_"+person["art"]+variant,8,len(MOTIONS))
+            floor=hh-1-hh//PH
+            assert all(max(mask)//ww==floor for mask in walk[:24]),("walk sole height",person["id"],variant)
         bodies[person["id"]]=[adjacent(mask) for mask in frames]
     for item in items:
         masks(item["art"],1,1)
@@ -70,6 +74,13 @@ def main():
                 drop=person.get("headgearDrop",0) if on_head else 0
                 assert (occupied << (PW*drop)) & bodies[person["id"]][index], (
                     "Detached equipment",person["id"],item["id"],MOTIONS[index//8],index%8)
+    for icon in {reward["art"] for reward in data["rewards"] if reward["category"]=="Skill"}:
+        masks(icon,1,1)
+    for wave in data["waves"]:
+        boss=wave["boss"]["art"]
+        for texture in (boss,"foe_"+boss):
+            filename=texture+".png"
+            assert (OUT/filename).read_bytes()==(SOURCE/"ClassicBosses"/filename).read_bytes(),filename
     foes={e["art"] for wave in data["waves"] for e in [*wave["encounters"],wave["boss"],*[s["foe"] for s in wave["specials"]]]}
     for foe in foes:
         _,_,poses=masks("foe_"+foe,5,1)

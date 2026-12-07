@@ -83,7 +83,7 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
-            if (planId == "expedition-formation" || planId == "approved-party")
+            if (planId is "expedition-formation" or "approved-party" or "visual-polish")
             {
                 Screen.SetResolution(768,432,false);
                 saveExpedition=false;
@@ -97,7 +97,7 @@ namespace Glasswake
                 var crown=catalog.rewards.Single(item=>item.id=="brightstone");
                 run.Apply(crown,run.Active.Last());
                 AcceptanceAssert(run.Active.Last().Gear.Values.Contains(crown),"Rumble did not equip the crown.");
-                if (planId == "approved-party")
+                if (planId is "approved-party" or "visual-polish")
                 {
                     // Reopen the field with the full rehearsal party and move through the castle gate.
                     Open(Phase.Field);
@@ -113,6 +113,36 @@ namespace Glasswake
                         }
                     }
                     finally { InputSystem.RemoveDevice(controller); }
+                    if (planId == "visual-polish")
+                    {
+                        yield return new WaitForEndOfFrame();
+                        AcceptanceCapture(output,"grounded-party.png");
+                        AcceptanceClick("Menu");
+                        AcceptanceAssert(GetComponentsInChildren<Button>().Where(b => b.name == "Resume expedition")
+                            .All(b => b.image.type == Image.Type.Sliced), "Pause menu actions should use rounded artwork.");
+                        yield return new WaitForEndOfFrame();
+                        AcceptanceCapture(output,"rounded-field-menu.png");
+                        AcceptanceClick("Resume expedition");
+                        var special = Layout.Specials.First();
+                        BeginOmen(special.foe, special);
+                        yield return new WaitForSecondsRealtime(1.3f);
+                        yield return new WaitForEndOfFrame();
+                        AcceptanceCapture(output,"special-omen.png");
+                        while (phase == Phase.Omen) yield return null;
+                        AcceptanceAssert(phase == Phase.Battle && battleHaze != null, "A special did not receive battle lighting.");
+                        yield return new WaitForEndOfFrame();
+                        AcceptanceCapture(output,"special-battle.png");
+                        StartBattle(new[] { run.CurrentWave.boss },true);
+                        yield return new WaitForEndOfFrame();
+                        AcceptanceCapture(output,"restored-boss.png");
+                        offers = new[] { "low_cut", "spark", "padded_vest", "mark_mirror" }
+                            .Select(id => catalog.rewards.Single(item => item.id == id)).ToArray();
+                        Open(Phase.Draft);
+                        yield return new WaitForEndOfFrame();
+                        AcceptanceCapture(output,"reworked-item-art.png");
+                        record("PASS | grounded party, rounded menus, encounter lighting, classic boss and reward artwork");
+                        yield break;
+                    }
                     StartBattle(new[] { run.CurrentWave.boss },true);
                     var seen=new HashSet<string>();
                     float deadline=Time.unscaledTime+35;
@@ -142,8 +172,16 @@ namespace Glasswake
                     battle.Enemies.Any(e=>e.Definition==run.CurrentWave.boss && battle.SpecialThisRound(e)),
                     "The eight-enemy staging did not expose the boss's telegraph.");
                 foreach (var member in run.Active)
-                    AcceptanceAssert(figures[member].Sprite.sprite==ui.SpriteFor(member.Character.art),
-                        member.Name+" did not use their source portrait for the battle idle.");
+                {
+                    string id = member.Character.art;
+                    var expected = member.Gear.ContainsKey("Blade") ? ui.MotionFrame(id + "_unarmed", MotionPose.Side, 0) : null;
+                    expected ??= ui.MotionFrame(id, MotionPose.Side, 0);
+                    AcceptanceAssert(figures[member].Sprite.sprite == expected,
+                        member.Name+" did not use the enemy-facing battle stance.");
+                }
+                AcceptanceAssert(GetComponentsInChildren<Text>().Any(label => label.text == "ENEMIES") &&
+                    targets.All(target => target.image.type == Image.Type.Sliced),
+                    "Enemy list lost its heading or rounded selection artwork.");
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output,"formation.png");
                 record("PASS | four party members, eight enemies and pending Hollowhart special");

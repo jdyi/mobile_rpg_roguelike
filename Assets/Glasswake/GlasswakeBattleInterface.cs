@@ -22,13 +22,11 @@ namespace Glasswake
         {
             var root = ui.RectAt("Inset panel", x, y, width, height, parent);
             var edge = accent ?? BattleEdge;
-            ui.Box(5, 0, width - 10, height, edge, root);
-            ui.Box(0, 5, width, height - 10, edge, root);
-            ui.Box(5, 2, width - 10, height - 4, BattleFace, root);
-            ui.Box(2, 5, width - 4, height - 10, BattleFace, root);
+            ui.RoundedBox(0, 0, width, height, edge, root);
+            ui.RoundedBox(2, 2, width - 4, height - 4, BattleFace, root);
             ui.Box(5, 3, width - 10, 2, BattleRow, root);
-            ui.Box(9, 0, 34, 2, accent ?? Gold, root);
-            ui.Box(width - 43, height - 2, 34, 2, edge, root);
+            ui.Box(12, 0, 30, 2, accent ?? Gold, root);
+            ui.Box(width - 42, height - 2, 30, 2, edge, root);
             return root;
         }
 
@@ -44,6 +42,14 @@ namespace Glasswake
                 // Anchor the ground at the bottom and extend the top edge of the pixel sky.
                 scenery.uvRect = new Rect(0, 0, 1, BattlefieldHeight / nativeHeight);
             }
+            bool haunted = specialFight != null;
+            ui.Box(0, 0, FieldWidth, BattlefieldHeight, haunted
+                ? new Color(.16f, .10f, .29f, .38f) : new Color(.14f, .10f, .25f, .13f));
+            ui.Glow(703, 104, 540, 390, new Color(1, .70f, .38f, .30f));
+            ui.Glow(20, 65, 730, 430, haunted
+                ? new Color(.52f, .36f, .91f, .61f) : new Color(.50f, .64f, 1, .18f));
+            battleHaze = haunted
+                ? ui.Glow(32, 225, 700, 225, new Color(.52f, .34f, .71f, .42f)) : null;
             ui.Picture("battle_veil", 0, BattlefieldHeight - 152, FieldWidth, 152, preserveAspect: false);
         }
 
@@ -92,7 +98,7 @@ namespace Glasswake
             combatLog = ui.Label("", 112, 0, 1024, 39, 15, Cream, parent: chronicle);
 
             InsetPanel(22, 524, 354, 178, accent: Rose);
-            ui.Label("TARGETS", 35, 528, 295, 22, 14, Rose, bold: true);
+            ui.Label("ENEMIES", 35, 528, 295, 22, 14, Rose, bold: true);
             DrawBattleTargets(grid);
 
             InsetPanel(384, 524, 379, 178, accent: Mint);
@@ -125,7 +131,7 @@ namespace Glasswake
                 var enemy = battle.Enemies[i];
                 var button = ui.Action("", 33 + (grid ? i / 4 * 168 : 0), 552 + i % 4 * (height + 3), width, height, () => ChooseTarget(enemy));
                 button.name = "Target " + enemy.Definition.name;
-                targetAccents.Add(ui.Box(0, 0, 2, height, BattleEdge, button.transform));
+                targetAccents.Add(ui.Box(2, 7, 2, height - 14, BattleEdge, button.transform));
                 int lineHeight = compact ? 17 : 21;
                 const int healthWidth = 72, compactHealthWidth = 45;
                 ui.Label("", 8, 0, width - (grid ? 16 : 21 + healthWidth), lineHeight, grid ? 13 : 16,
@@ -148,9 +154,9 @@ namespace Glasswake
             battleParty.Clear();
             for (int i = 0; i < run.Active.Count; i++)
             {
-                var back = ui.Box(395, 552 + i * 35, 357, 32, BattleRow);
+                var back = ui.RoundedBox(395, 552 + i * 35, 357, 32, BattleRow);
                 var root = back.transform;
-                var accent = ui.Box(0, 0, 2, 32, BattleEdge, root);
+                var accent = ui.Box(2, 7, 2, 18, BattleEdge, root);
                 ui.Picture(run.Active[i].Character.art, 7, 1, 27, 29, root);
                 var name = ui.Label("", 39, 0, 116, 18, 16, Cream, bold: true, parent: root);
                 var vitals = ui.Label("", 152, 0, 195, 18, 13, Cream, TextAnchor.MiddleRight, parent: root);
@@ -187,7 +193,7 @@ namespace Glasswake
             var button = BattleUtility("", 787, y, 225, 40, () => QueueOrder(order));
             button.name = title;
             var root = button.transform;
-            ui.Box(0, 4, 2, 32, accent, root);
+            ui.Box(2, 8, 2, 24, accent, root);
             ui.Picture(icon, 11, 7, 26, 26, root);
             ui.Label(title, 46, 0, 131, 40, 19, Cream, bold: true, parent: root);
             ui.Label(shortcut, 185, 0, 25, 40, 13, accent, TextAnchor.MiddleCenter, parent: root);
@@ -199,7 +205,7 @@ namespace Glasswake
             var button = ui.Action(title, x, y, width, height, action, parent: parent);
             ((Image)button.targetGraphic).color = BattleRow;
             if (title.Length > 0) button.GetComponentInChildren<Text>().fontSize = 16;
-            ui.Box(0, height - 1, width, 1, BattleEdge, button.transform);
+            ui.Box(10, height - 2, width - 20, 1, BattleEdge, button.transform);
             return button;
         }
 

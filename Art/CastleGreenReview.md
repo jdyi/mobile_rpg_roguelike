@@ -14,7 +14,9 @@ View the [native-size comparison](Ren18Review/compare.png) and [playable sequenc
 
 The three approved foregrounds come directly from the [selection sheet](Source/ApprovedCast/Selection.png). Their portraits and starting idle poses preserve the original RGB values. Each character has a separate source sheet for walking, attack, skill, guard, hit and defeat. Iona and Mira have wider contact frames so their spear and staff can extend without shrinking the character. The remaining party, enemies, landmarks, interiors, battle scenes and items are built from the [production sheets](Source/ApprovedCast).
 
-The Windows acceptance plan `expedition-formation` stages all four approved characters against eight enemies. `expedition-art` records a seeded expedition from the title screen through results using the normal encounter, reward, equipment, and boss handlers.
+The Windows acceptance plan `expedition-formation` stages all four approved characters facing eight enemies. `visual-polish` records their grounded walk cycle and captures the rounded field menu, special encounter lighting, classic boss art and reward cards. `expedition-art` records a seeded expedition from the title screen through results using the normal encounter, reward, equipment, and boss handlers.
+
+The Hollowhart, Red Gatekeeper and Midnight Sun use the portraits and five-frame battle strips archived in [ClassicBosses](Source/ClassicBosses). These files come from the build immediately before the expedition art redesign. Run `python -B Art/DrawGlasswake.py --cast-only` to regenerate the walking and reward textures and restore the archived boss textures.
 
 Watch the [seven-second party clip](ExpeditionReview/approved-party.mp4) to see the four travel together and take individual combat actions. The [eight-enemy formation](ExpeditionReview/eight-enemies.png) shows their silhouettes at the 768 × 432 gameplay resolution. The [boss impact frame](ExpeditionReview/boss-special.png) captures an enemy special as it lands.
 

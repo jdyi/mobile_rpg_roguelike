@@ -29,6 +29,8 @@ namespace Glasswake
         private float transitionTime, transitionDuration, transitionOpacity;
         private RectTransform page;
         private Outline menuFocus;
+        private static Sprite roundedTile;
+        private static Sprite radialFalloff;
 
         public GlasswakeView(Transform owner)
         {
@@ -175,9 +177,50 @@ namespace Glasswake
 
         public void Frame(float x, float y, float w, float h, Color edge, Color fill, Transform parent = null)
         {
-            Box(x + 3, y, w - 6, h, edge, parent);
-            Box(x, y + 3, w, h - 6, edge, parent);
-            Box(x + 3, y + 3, w - 6, h - 6, fill, parent);
+            RoundedBox(x, y, w, h, edge, parent);
+            RoundedBox(x + 2, y + 2, w - 4, h - 4, fill, parent);
+        }
+
+        public Image RoundedBox(float x, float y, float w, float h, Color color, Transform parent = null)
+        {
+            var image = Box(x, y, w, h, color, parent);
+            if (roundedTile == null) roundedTile = MakeMask("Rounded selection", 24, 10,
+                (px, py) => Mathf.Clamp01(10.3f - new Vector2(Mathf.Max(0, Mathf.Abs(px) - 2),
+                    Mathf.Max(0, Mathf.Abs(py) - 2)).magnitude));
+            image.sprite = roundedTile;
+            image.type = Image.Type.Sliced;
+            return image;
+        }
+
+        public Image Glow(float x, float y, float w, float h, Color color, Transform parent = null)
+        {
+            var image = Box(x, y, w, h, color, parent);
+            if (radialFalloff == null) radialFalloff = MakeMask("Light falloff", 96, 0, (px, py) =>
+            {
+                float edge = 1 - Mathf.Clamp01(new Vector2(px, py).magnitude / 47);
+                return edge * edge;
+            });
+            image.sprite = radialFalloff;
+            return image;
+        }
+
+        private static Sprite MakeMask(string name, int size, int border, Func<float, float, float> alpha)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = name,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                pixels[y * size + x] = new Color32(255, 255, 255,
+                    (byte)Mathf.RoundToInt(255 * alpha(x + .5f - size * .5f, y + .5f - size * .5f)));
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * .5f,
+                100, 0, SpriteMeshType.FullRect, Vector4.one * border);
         }
 
         public Text Label(string content, float x, float y, float w, float h, int size, Color color,
@@ -255,7 +298,7 @@ namespace Glasswake
         public Button Action(string name, float x, float y, float w, float h, Action pressed,
             bool primary = false, Transform parent = null)
         {
-            var image = Box(x, y, w, h, primary ? Gold : Tile, parent);
+            var image = RoundedBox(x, y, w, h, primary ? Gold : Tile, parent);
             image.name = name;
             image.raycastTarget = true;
             var button = image.gameObject.AddComponent<Button>();

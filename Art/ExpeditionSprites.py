@@ -77,3 +77,44 @@ def silhouette(item):
     if form is None:return a.draw_item_icon(item)
     from ApprovedArt import icon
     return icon(form,item["iconStyle"],FORMS[form].split().index(item["id"]))
+
+# Lesson artwork uses the same outlined objects and surface shading as equipment.
+# The outer marks identify the kind of action represented by each lesson.
+LESSONS = {
+    "item_low_cut": ("knife","ironleaf","slash"),
+    "item_spark": ("rod","cinder","ember"),
+    "item_soothe": ("bottle","sunseed","cross"),
+    "item_grit": ("shield","oathwood","cross"),
+    "item_riptide": ("spear","rime","wave"),
+    "item_twin": ("twin","ironleaf","slash"),
+    "item_briarhand": ("cord","briar","thorn"),
+    "item_mirror_mark": ("lens","mirror","glint"),
+    "item_rout": ("flag","hourglass","slash"),
+    "item_sunfall_arc": ("axe","solstice","ember"),
+    "item_wardlight": ("shield","mirror","glint"),
+    "item_star_collapse": ("crystal","amethyst","glint"),
+    "item_bloodglass": ("pin","cinder","cross"),
+    "item_clearmind": ("ring","mirror","wave"),
+    "item_chronicle": ("clock","hourglass","glint"),
+}
+
+def lesson_icon(texture):
+    from ApprovedArt import icon
+    form,palette,sign=LESSONS[texture]
+    dark,mid,light=a.ICON_PALETTES[palette]
+    pic=a.Raster(24,24)
+    pic.stamp(a.scale_sprite(icon(form,palette,0),19,19),0,4)
+    pic.shape([(17,1),(21,1),(23,3),(23,8),(21,10),(17,10),(15,8),(15,3)],a.INK)
+    pic.poly([(17,2),(21,2),(22,4),(22,8),(20,9),(17,9),(16,7),(16,4)],dark)
+    paths={
+        "slash":(((17,8),(21,3)),((18,8),(21,4))),
+        "ember":(((17,7),(19,3),(21,7),(19,8),(17,7)),),
+        "cross":(((17,5),(21,5)),((19,3),(19,8))),
+        "wave":(((17,6),(18,4),(20,6),(21,4)),),
+        "thorn":(((17,8),(20,3)),((17,4),(19,5),(21,5))),
+        "glint":(((17,5),(21,5)),((19,3),(19,7))),
+    }
+    for path in paths[sign]:
+        for start,end in zip(path,path[1:]):pic.line(*start,*end,light)
+    pic.box(19,6,1,1,mid)
+    return pic

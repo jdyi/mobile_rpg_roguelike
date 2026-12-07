@@ -63,6 +63,33 @@ def shifted(pose,x,y,dx,dy,mirror):
     if mirror:x=PW-1-x
     if 0<=x+dx<PW and 0<=y+dy<PH:return x+dx,y+dy
 
+def walk_sprite(base, step, floor):
+    """Flex each leg from its hip, keeping a planted sole on the same ground line."""
+    if not step:
+        return base
+    w,h=base.w,base.h
+    out=Raster(w,h)
+    hip=round(h*.70)
+    lift=abs(step)*h/56
+    for x in range(w):
+        moving_leg=(x<w/2)==(step>0)
+        points=[]
+        for y in range(h):
+            if y<hip:
+                offset=-lift if y<h*.57 else -lift*(hip-y)/(hip-h*.57)
+            else:
+                offset=-2*lift*min(1,(y-hip)/(floor-hip)) if moving_leg else 0
+            points.append(round(y+offset))
+        for y,last in enumerate(points):
+            pixel=base.sample(x,y)
+            if pixel[3]:
+                for row in range(last,max(last+1,points[y+1] if y+1<h else last+1)):
+                    if 0<=row<h:out.pixel(x,row,pixel)
+    bottom=max(y for y in range(h) if any(out.sample(x,y)[3] for x in range(w)))
+    grounded=Raster(w,h)
+    grounded.stamp(out,0,floor-bottom)
+    return grounded
+
 def offsets(action,f):
     if action in ("down","up","side"):
         return 0,(0,-1,-2,-1,0,-1,-2,-1)[f],(0,1,2,1,0,-1,-2,-1)[f]
@@ -107,6 +134,7 @@ def weapon_tip(action,f,hand,kind):
 def figure(base,action,f,name,armed=True):
     p=Raster(PW,PH)
     dx,dy,step=offsets(action,f)
+    walking=action in ("down","up","side")
     mirror=action in ("side","attack","guard","skill","hit")
     if action=="fallen":
         for y in range(PH):
@@ -125,19 +153,14 @@ def figure(base,action,f,name,armed=True):
                     if 0<x<PW-1 and y>0 and all(base.sample(a,b)[3] for a,b in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
                         tone=("632e2c" if name=="ren18" else "a9563d") if y<13 else ("452624" if name=="ren18" else "7c4136")
                         px=bytes.fromhex(tone+"ff")
-            fx,fy=dx,dy
-            if y>=24:
-                sign=1 if x<16 else -1
-                fx=(step*sign if action=="side" else 0)
-                fy=-max(0,step*sign) if step else 0
-            elif y>=21 and (x<11 or x>19):fy+=step//2 if x<11 else -step//2
+            fx,fy=(0,0) if walking else (dx,dy)
             point=shifted(action,x,y,fx,fy,mirror)
             if point:p.pixel(*point,px)
     if armed and (name=="iona18" or action in ("attack","skill")):
         kind="lance" if name=="iona18" else "sword"
         hand=grip(action,f);blade(p,hand,weapon_tip(action,f,hand,kind),kind,"f3e9c8","9eafbc")
         p.box(hand[0],hand[1],2,2,"f6b880")
-    return p
+    return walk_sprite(p,step,26) if walking else p
 
 def gear(action,f,kind,tier):
     p=Raster(PW,PH)

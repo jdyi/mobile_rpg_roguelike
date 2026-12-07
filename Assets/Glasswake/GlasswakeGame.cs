@@ -73,6 +73,8 @@ namespace Glasswake
         private Text clock, forecast, combatLog, roundLabel;
         private Text battleAdvice;
         private Image omenVeil, omenKey, impactSprite;
+        private Image gateLight, battleHaze;
+        private readonly List<Image> fieldOmens = new();
         private Text impactAmount, recoverAmount;
         private Button attackButton, skillButton, guardButton, backButton, battleHelpButton;
         private Text autoLabel;
@@ -121,6 +123,7 @@ namespace Glasswake
             public int HeadgearDrop;
             public bool ExtendedStrike;
             public bool PortraitIdle;
+            public bool FacesEnemy;
             public bool FixedPose, EquippedBlade, SourcePose, DirectionalSourcePose, MirrorSource;
             public int Pose = -1;
         }
@@ -581,6 +584,14 @@ namespace Glasswake
             mapImage = ui.RectAt("Region map", 0, 0, FieldWidth, FieldHeight, viewport).gameObject.AddComponent<RawImage>();
             mapImage.texture = region.Texture;
             mapImage.raycastTarget = false;
+            var eveningShade = run.CurrentWave.mapArt switch
+            {
+                "copperwood" => new Color(.31f, .16f, .24f, .12f),
+                "sunfall" => new Color(.28f, .19f, .42f, .16f),
+                _ => new Color(.18f, .24f, .33f, .06f)
+            };
+            ui.Box(0, 0, FieldWidth, FieldHeight, eveningShade, viewport);
+            gateLight = ui.Glow(0, 0, 188, 112, new Color(1, .63f, .27f, .33f), viewport);
             atmosphere = new FieldAtmosphere(ui, viewport, region, run.CurrentWave.mapArt,
                 new Vector2(FieldWidth, FieldHeight), FieldScale);
             dustIndex = 0;
@@ -591,9 +602,11 @@ namespace Glasswake
                 stepDust[i] = (dust, Vector2.zero, -1);
             }
             fieldSpecials.Clear();
+            fieldOmens.Clear();
             foreach (var encounter in Layout.Specials.Where(encounter => !clearedSpecials.Contains(encounter)))
             {
                 var marker = ui.RectAt(encounter.foe.name, 0, 0, 103, 104, viewport);
+                fieldOmens.Add(ui.Glow(-55, 34, 213, 85, new Color(.44f, .22f, .64f, .64f), marker));
                 ui.Picture("elite_marker", 20, 67, 63, 32, marker);
                 ui.Picture(encounter.foe.art, 8, 12, 87, 82, marker);
                 ui.Label("!", 40, 0, 23, 22, 20, Gold, TextAnchor.MiddleCenter, true, marker);
@@ -603,12 +616,14 @@ namespace Glasswake
             fieldCottages.Clear();
             foreach (var house in Layout.Houses)
             {
-                var cottage = ui.Picture("field_cottage_" + run.CurrentWave.mapArt, 0, 0, 36 * FieldScale, 34 * FieldScale, viewport);
-                fieldCottages.Add((house, cottage.rectTransform));
+                var cottage = ui.RectAt("Cottage", 0, 0, 36 * FieldScale, 34 * FieldScale, viewport);
+                ui.Glow(-16, 42, 36 * FieldScale + 32, 82, new Color(1, .64f, .31f, .40f), cottage);
+                ui.Picture("field_cottage_" + run.CurrentWave.mapArt, 0, 0, 36 * FieldScale, 34 * FieldScale, cottage);
+                fieldCottages.Add((house, cottage));
             }
             fieldParty.Clear();
             foreach (var member in run.Active)
-                fieldParty.Add(DrawFigure(member, 0, 0, FieldFigureWidth, FieldFigureHeight, viewport));
+                fieldParty.Add(DrawFigure(member, 0, 0, FieldFigureWidth, FieldFigureHeight, viewport, grounded: true));
             PlayEquipGlint();
 
             var hud = ui.Box(22, 19, 114, 50, new Color(Ink.r, Ink.g, Ink.b, .79f)).transform;
@@ -666,6 +681,8 @@ namespace Glasswake
             Header("SHELTER", currentHouse.name, "");
             ui.Frame(276, 99, 728, 488, Rule, Ink);
             ui.Picture("house_interior", 280, 103, 720, 480);
+            ui.Glow(328, 111, 350, 272, new Color(1, .66f, .34f, .44f));
+            ui.Glow(692, 110, 282, 306, new Color(.78f, .69f, .87f, .24f));
             bool opened = openedHouses.Contains(currentHouse);
             var chest = ui.Action("", 603, 199, 74, 64, OpenChest);
             chest.name = "Chest";
@@ -673,7 +690,7 @@ namespace Glasswake
             ((Image)chest.targetGraphic).color = Color.clear;
             ui.Picture(opened ? "chest_open" : "chest_closed", 0, 0, 74, 64, chest.transform);
             DrawBed();
-            roomFigure = DrawFigure(run.Leader, 0, 0, FieldFigureWidth, FieldFigureHeight);
+            roomFigure = DrawFigure(run.Leader, 0, 0, FieldFigureWidth, FieldFigureHeight, grounded: true);
             RenderHouseLeader(Vector2.zero);
             DrawDirectionPad();
             ui.Action("Leave cottage", 995, 610, 250, 50, LeaveHouse);
@@ -725,6 +742,7 @@ namespace Glasswake
             int frame = move.sqrMagnitude > .01f ? Mathf.FloorToInt(Time.unscaledTime * 12) % PartyFrames : 0;
             SetAnimationPose(roomFigure, run.Leader.Character.art, roomFacing, frame, roomFigure.MirrorSource,
                 atRest: move.sqrMagnitude <= .01f);
+            SeatFieldFigure(roomFigure, run.Leader.Character.art);
             roomFigure.Frame.anchoredPosition = ui.SnapToScreenPixel(new Vector2(roomPosition.x - FieldFigureWidth / 2,
                 -roomPosition.y + FieldFigureHeight));
         }
@@ -859,12 +877,24 @@ namespace Glasswake
             fieldOrigin = ui.SnapToScreenPixel(cameraPosition * FieldScale) / FieldScale;
             mapImage.uvRect = new Rect(fieldOrigin.x / region.Width, 1 - (fieldOrigin.y + view.y) / region.Height,
                 view.x / region.Width, view.y / region.Height);
+            var gate = (region.Entry + new Vector2(0, -17) - fieldOrigin) * FieldScale;
+            gateLight.rectTransform.anchoredPosition = ui.SnapToScreenPixel(new Vector2(gate.x - 94, -gate.y + 56));
+            var gateTint = gateLight.color;
+            gateTint.a = .27f + .06f * Mathf.Sin(Time.unscaledTime * 2.1f);
+            gateLight.color = gateTint;
             mapMarker.anchoredPosition = new Vector2(position.x / region.Width * MiniMapWidth,
                 -position.y / region.Height * MiniMapHeight);
             foreach (var (encounter, marker) in fieldSpecials)
             {
                 var feet = ui.SnapToScreenPixel((encounter.Position - fieldOrigin) * FieldScale);
                 marker.anchoredPosition = new Vector2(feet.x - 51, -feet.y + 86);
+            }
+            for (int i = 0; i < fieldOmens.Count; i++)
+            {
+                var aura = fieldOmens[i];
+                var tint = aura.color;
+                tint.a = .54f + .14f * Mathf.Sin(Time.unscaledTime * 1.6f + i * 1.8f);
+                aura.color = tint;
             }
             foreach (var (site, marker) in fieldSupplies)
             {
@@ -901,8 +931,9 @@ namespace Glasswake
                 if (side) figure.MirrorSource = direction.x > 0;
                 SetAnimationPose(figure, run.Active[i].Character.art, figure.FieldFacing, frame,
                     figure.SourcePose ? figure.MirrorSource : side && direction.x > 0, atRest: !moving || step <= .01f);
+                SeatFieldFigure(figure, run.Active[i].Character.art);
                 var feet = ui.SnapToScreenPixel((point - fieldOrigin) * FieldScale);
-                figure.Frame.anchoredPosition = new Vector2(feet.x - FieldFigureWidth / 2, -feet.y + FieldFigureHeight - 4);
+                figure.Frame.anchoredPosition = new Vector2(feet.x - FieldFigureWidth / 2, -feet.y + FieldFigureHeight);
                 fieldDepth.Add((figure.Frame, point.y));
             }
             fieldDepth.Sort((a, b) => a.Y.CompareTo(b.Y));
@@ -911,10 +942,25 @@ namespace Glasswake
                     fieldDepth[i].Frame.SetSiblingIndex(firstSibling + i);
         }
 
-        private Figure DrawFigure(PartyMember member, float x, float y, float w, float h, Transform parent = null)
+        private void SeatFieldFigure(Figure figure, string id)
+        {
+            var sprite = figure.Sprite.sprite;
+            if (sprite == null) return;
+            var size = figure.Outfit.sizeDelta;
+            float imageHeight = Mathf.Min(size.y, size.x * sprite.rect.height / sprite.rect.width);
+            // The atlases use one logical pixel below the sole. Ren's approved still has six native pixels.
+            float bottomPad = id == "ren18" && sprite == ui.SpriteFor(id) ? 6f / 224 : 1f / 28;
+            float margin = (size.y - imageHeight) * .5f + imageHeight * bottomPad;
+            figure.Outfit.anchoredPosition = ui.SnapToScreenPixel(new Vector2(size.x / 2, -size.y / 2 - margin));
+        }
+
+        private Figure DrawFigure(PartyMember member, float x, float y, float w, float h, Transform parent = null,
+            bool grounded = false, bool facesEnemy = false)
         {
             var frame = ui.RectAt(member.Name + " sprite", x, y, w, h, parent);
-            DrawShadow(w, h, frame);
+            if (grounded)
+                ui.Glow(w * .27f, h - 6, w * .46f, 12, new Color(.13f, .12f, .166f, .67f), frame);
+            else DrawShadow(w, h, frame);
             var outfit = ui.RectAt("Outfit", w / 2, h / 2, w, h, frame);
             outfit.pivot = Vector2.one * .5f;
             var figure = new Figure
@@ -926,6 +972,7 @@ namespace Glasswake
                 HeadgearDrop = member.Character.headgearDrop,
                 ExtendedStrike = member.Character.extendedStrike,
                 PortraitIdle = member.Character.portraitIdle,
+                FacesEnemy = facesEnemy,
                 FixedPose = member.Character.fixedPose,
                 SourcePose = member.Character.sourcePose,
                 DirectionalSourcePose = member.Character.directionalSourcePose,
@@ -961,7 +1008,10 @@ namespace Glasswake
                 var motion = figure.EquippedBlade ? ui.MotionFrame(id + "_unarmed", pose, frameNumber) : null;
                 motion ??= ui.MotionFrame(id, pose, frameNumber);
                 bool stepping = frameNumber % 2 == 1;
-                if (figure.PortraitIdle && (!figure.EquippedBlade || id == "ren18") &&
+                if (figure.FacesEnemy && pose == MotionPose.BattleIdle)
+                    figure.Sprite.sprite = (figure.EquippedBlade ? ui.MotionFrame(id + "_unarmed", MotionPose.Side, 0) : null)
+                        ?? ui.MotionFrame(id, MotionPose.Side, 0) ?? ui.SpriteFor(id);
+                else if (figure.PortraitIdle && (!figure.EquippedBlade || id == "ren18") &&
                     (pose == MotionPose.BattleIdle || pose == MotionPose.Down && atRest))
                     figure.Sprite.sprite = ui.SpriteFor(id);
                 else if (motion != null)
@@ -1008,9 +1058,12 @@ namespace Glasswake
             }
             foreach (var (item, layer) in figure.Gear)
             {
-                var frame = figure.SourcePose ? SourceGearFrame(item, pose, frameNumber)
-                    : ui.GearFrame(item.art, item.tier, pose, frameNumber)
-                        ?? ui.GearFrame(figure.GearFamily + item.WornArt, item.tier, pose, frameNumber);
+                bool battleReady = figure.FacesEnemy && pose == MotionPose.BattleIdle;
+                var gearPose = battleReady ? MotionPose.Side : pose;
+                int gearFrame = battleReady ? 0 : frameNumber;
+                var frame = figure.SourcePose ? SourceGearFrame(item, gearPose, gearFrame)
+                    : ui.GearFrame(item.art, item.tier, gearPose, gearFrame)
+                        ?? ui.GearFrame(figure.GearFamily + item.WornArt, item.tier, gearPose, gearFrame);
                 layer.sprite = frame != null ? frame : ui.SpriteFor(item.art);
                 layer.enabled = layer.sprite != null;
                 if (frame != null)
@@ -1161,7 +1214,7 @@ namespace Glasswake
             for (int i = 0; i < run.Active.Count; i++)
             {
                 var member = run.Active[i];
-                var figure = DrawFigure(member, 803 + i * 77, 203 + i * 51, 111, 120);
+                var figure = DrawFigure(member, 803 + i * 77, 203 + i * 51, 111, 120, facesEnemy: true);
                 figure.Tempo = i * .31f;
                 figures.Add(member, figure);
             }
@@ -1372,6 +1425,14 @@ namespace Glasswake
         private void RenderBattleAnimation()
         {
             DrawTargetMarker();
+            if (battleHaze != null)
+            {
+                float drift = Mathf.Sin(Time.unscaledTime * .82f);
+                battleHaze.rectTransform.anchoredPosition = new Vector2(32 + 32 * drift, -225);
+                var tint = battleHaze.color;
+                tint.a = .38f + .12f * drift;
+                battleHaze.color = tint;
+            }
             float progress = lastActor == null ? 1 : Mathf.Clamp01((Time.unscaledTime - actionStarted) / ActionDuration);
             if (!impactPresented && progress >= ContactBeat)
             {
@@ -1657,6 +1718,8 @@ namespace Glasswake
             var terrain = approachingSpecial == null ? EncounterTerrain.Courtyard : region.TerrainAt(position);
             ui.Picture(run.CurrentWave.ArenaFor(terrain), 0, 0, 1280, 720, preserveAspect: false);
             ui.Box(0, 0, 1280, 720, new Color(0, 0, 0, .48f));
+            ui.Glow(210, 32, 860, 470, approachingSpecial == null
+                ? new Color(.96f, .47f, .21f, .55f) : new Color(.63f, .32f, .95f, .68f));
             omenPortrait = ui.Picture(approaching.art, 428, 42, 424, 440).rectTransform;
             omenPortrait.pivot = new Vector2(.5f, .5f);
             omenPortrait.anchoredPosition = new Vector2(640, -262);
@@ -1800,7 +1863,7 @@ namespace Glasswake
                 float x = 32 + 307 * i;
                 Color rarity = TierColor(reward.tier);
                 ui.Frame(x, y, 290, 405, reward.tier == 1 ? Rule : rarity, Panel);
-                if (reward.tier > 1) ui.Box(x + 3, y + 3, 284, 4, rarity);
+                if (reward.tier > 1) ui.Box(x + 12, y + 2, 266, 3, rarity);
                 var build = reward.Equipment ? run.Catalog.FindBuild(reward.build) : null;
                 string tag = TierName(reward.tier) + "  /  " + (reward.Recruit ? "Secondary character" :
                     reward.Lesson ? "Skill" : build?.name ?? reward.slot);

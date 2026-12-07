@@ -6,6 +6,7 @@ import argparse
 import json
 import math
 import random
+from shutil import copyfile
 import struct
 import zlib
 
@@ -1526,14 +1527,19 @@ def draw_party_and_enemies():
     foe_art={enemy["art"] for wave in catalog["waves"]
              for enemy in [*wave["encounters"],*(encounter["foe"] for encounter in wave["specials"]),wave["boss"]]}
     for name in sorted(foe_art-{"slime","sunthorn_slime"}):
+        if name in {"stag","knight","phoenix"}:
+            for texture in (name,"foe_"+name):
+                copyfile(SOURCE/"ClassicBosses"/(texture+".png"),OUT/(texture+".png"))
+            continue
         animated_foe(name,approved.enemy(name),name in {"bat","ghost","phoenix","cinder_bat","crown_wisp","ragged_matron","cinder_drake"})
     items=atlas("items")
     for index,item in enumerate(ITEM_ORDER):
         reduce_colors(cutout(items,cell(items,index%2,index//2,2,2),22,22)).save(item)
-    for item in (entry for entry in catalog["rewards"] if entry.get("iconStyle")):
-        icon=expedition.silhouette(item) if item["category"]=="Equipment" else draw_item_icon(item)
-        icon.save(item["art"])
-        if item["category"]=="Equipment":expedition.draw_worn(item)
+    for item in (entry for entry in catalog["rewards"] if entry["category"]=="Equipment"):
+        expedition.silhouette(item).save(item["art"])
+        expedition.draw_worn(item)
+    for texture in {entry["art"] for entry in catalog["rewards"] if entry["category"]=="Skill"}:
+        expedition.lesson_icon(texture).save(texture)
     for effect in ("slash","cleave","claw","ward","pierce","volley","heal","omen"):
         effect_sheet(effect)
     for name in ("sword","shield","circlet","wand"):

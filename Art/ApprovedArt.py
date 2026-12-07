@@ -156,25 +156,18 @@ def motion(name,pose,f,armed):
     if not chosen and pose=="fallen":
         return canvas(fit(sprite(np.rot90(arr)),56,25),64,56)
     if not armed and name in ("iona18","mira") and walking:
-        # The upright spear/staff occupies the outer edge. Exclude it when another blade is worn.
-        side=slice(0,12) if pose in ("side","up") else slice(51,64)
-        arr[:42,side,3]=0
+        # Keep the directional body and erase only the far edge above the grip.
+        side=slice(0,12) if pose in ("side","up") else slice(53,64)
+        arr[:37,side,3]=0
     result=a.Raster(64,56)
     step=(0,1,2,1,0,-1,-2,-1)[f]
+    if walking:
+        return ren.walk_sprite(sprite(arr),step,53)
     sx,sy,_=ren.offsets(pose,f)
     for y in range(56):
         for x in np.flatnonzero(arr[y,:,3]):
             dx,dy=0,0
-            if walking:
-                if y>=45:
-                    sign=1 if x<32 else -1
-                    dy=-max(0,sign*step)*2
-                    if pose=="side":dx=sign*step
-                else:
-                    dy=-abs(step)
-                    if 30<y<44 and (x<20 or x>44):
-                        dx=round(step*(y-30)/14)*(1 if x<32 else -1)
-            elif pose!="fallen":
+            if pose!="fallen":
                 weight=max(0,min(1,(53-y)/16))
                 dx=round(sx*weight*(.65 if chosen else 1.5))
                 dy=round(sy*weight)
