@@ -83,6 +83,87 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "grounded-motion")
+            {
+                Screen.SetResolution(768,432,false);
+                saveExpedition=false;
+                unlocked.Add("mira"); unlocked.Add("lancer");
+                BeginRun();
+                foreach (string id in new[] { "lancer","mira","rumble" })
+                    run.Apply(catalog.rewards.Single(item=>item.id==id));
+                Open(Phase.Field);
+                StartCoroutine(FilmExpedition(output));
+                encounterAt=1000;
+                // Start in an open meadow with enough space for every leg of the loop.
+                var startCell=region.ReachableGround().Where(c=>region.Ground(c)=='g')
+                    .OrderBy(c=>Vector2.Distance(RegionMap.CellCenter(c.x,c.y),region.Entry))
+                    .First(c=>Enumerable.Range(-4,9).All(x=>Enumerable.Range(-4,9)
+                        .All(y=>region.Ground(c+new Vector2Int(x,y)) is 'g' or 'p' or 'r')));
+                position=RegionMap.CellCenter(startCell.x,startCell.y);
+                trail.Stage(region,position,Vector2.down);
+                cameraReady=false;
+                RenderField(false,0);
+                var controller=InputSystem.AddDevice<Gamepad>();
+                try
+                {
+                    foreach (var dir in new[] { Vector2.up,Vector2.right,Vector2.down,Vector2.left,Vector2.zero })
+                    {
+                        Vector2 previous=position;
+                        InputSystem.QueueDeltaStateEvent(controller.leftStick,dir);
+                        yield return new WaitForSecondsRealtime(.65f);
+                        float moved=Vector2.Distance(position,previous);
+                        AcceptanceAssert(dir==Vector2.zero ? moved<3 : moved>12,"Field step failed "+dir+" distance "+moved);
+                        record($"WALK | {dir} | {moved:0.0} world pixels");
+                        yield return new WaitForEndOfFrame();
+                        AcceptanceCapture(output,"walk-"+dir.x+"-"+dir.y+".png");
+                    }
+                }
+                finally { InputSystem.RemoveDevice(controller); }
+                var enemies=Enumerable.Range(0,8).Select(i=>run.CurrentWave.encounters[i%run.CurrentWave.encounters.Length]).ToArray();
+                for (int loadout=0; loadout<2; loadout++)
+                {
+                    if (loadout==1)
+                        foreach(string id in new[]{"ash_sword","fire_rod"})
+                            run.Apply(catalog.rewards.Single(item=>item.id==id),run.Leader);
+                    AcceptanceAssert(run.Leader.Weapons.Count()==loadout*2,"Missing rehearsal weapon");
+                    StartBattle(enemies,false);
+                    yield return new WaitForSecondsRealtime(.5f);
+                    foreach (var member in run.Active)
+                    {
+                        var fighter=figures[member];
+                        var image=fighter.Sprite.rectTransform;
+                        var sprite=fighter.Sprite.sprite;
+                        float h=Mathf.Min(image.rect.height,image.rect.width*sprite.rect.height/sprite.rect.width);
+                        float sole=image.rect.yMax-h*(1-ui.SoleMargin(sprite));
+                        float delta=fighter.Frame.InverseTransformPoint(image.TransformPoint(new Vector3(image.rect.center.x,sole))).y-fighter.Frame.rect.yMin;
+                        AcceptanceAssert(Mathf.Abs(delta)<1.8f,member.Name+" floor gap "+delta);
+                    }
+                    var figure=figures[run.Leader];
+                    foreach (var pose in new[]{MotionPose.Attack,MotionPose.Skill,MotionPose.Hit,MotionPose.Fallen})
+                    for (int f=0;f<4;f++)
+                    {
+                        SetAnimationPose(figure,run.Leader.Character.art,pose,f,false);
+                        SeatFigure(figure,run.Leader.Character.art);
+                        yield return new WaitForEndOfFrame();
+                        AcceptanceCapture(output,$"pose-{loadout}-{pose}-{f}.png");
+                        yield return null;
+                    }
+                    while (battle.Selecting!=null) Submit(Order.Attack,battle.Enemies[0]);
+                    yield return new WaitForSecondsRealtime(1.6f);
+                }
+                foreach (float start in new[]{27f,3f})
+                {
+                    StartBattle(enemies,false);
+                    remaining=start;
+                    WinBattle(); WinBattle();
+                    AcceptanceAssert(remaining==Mathf.Max(0,start-5) && phase==Phase.Draft,"Wrong ordinary win cost");
+                    record($"TIMER | {start} to {remaining} including duplicate settlement");
+                    FinishDraft();
+                    if (start<5) AcceptanceAssert(!AdvanceFieldClock(0) && phase==Phase.Omen,"Zero did not open gate");
+                }
+                record("PASS | motion frames, two weapons, eight enemies, timer and zero transition");
+                yield break;
+            }
             if (planId == "gate-specials")
             {
                 yield return ReviewGateSpecials(seed, output, record);
@@ -457,7 +538,7 @@ namespace Glasswake
             var walker = fieldParty[0];
             var image = walker.Sprite.rectTransform;
             float imageHeight = image.rect.width * walker.Sprite.sprite.rect.height / walker.Sprite.sprite.rect.width;
-            var sole = image.TransformPoint(new Vector3(image.rect.center.x, image.rect.yMax - imageHeight * (27f / 28), 0));
+            var sole = image.TransformPoint(new Vector3(image.rect.center.x, image.rect.yMax - imageHeight * (1 - ui.SoleMargin(walker.Sprite.sprite)), 0));
             var ground = walker.Frame.TransformPoint(new Vector3(walker.Frame.rect.center.x, walker.Frame.rect.yMin, 0));
             AcceptanceAssert(Mathf.Abs(sole.y - ground.y) < 1.5f, "Ren is visibly above the ground line.");
             yield return new WaitForEndOfFrame();
@@ -760,7 +841,7 @@ namespace Glasswake
                 art.rectTransform.sizeDelta.x == FieldWidth && art.rectTransform.sizeDelta.y >= 478 &&
                 art.transform.GetSiblingIndex() < overlay.GetSiblingIndex() && labels.Contains("TURN ORDER") &&
                 labels.Contains("Battle help") && (autoLabel == null) == ManualEncounter &&
-                labels.Any(text => boss ? text == "GATE SEALED" : text.Contains(specialFight == null ? "WIN −10S" : "WIN +30S")),
+                labels.Any(text => boss ? text == "GATE SEALED" : text.Contains(specialFight == null ? "WIN −5s" : "WIN +30S")),
                 "The battle artwork or top overlay controls were missing.");
             AcceptanceAssert(!GetComponentsInChildren<Text>().Any(label =>
                 label.text.Contains("ENCOUNTER   /   LV") || label.text.Contains("GATE BOSS   /   LV") ||

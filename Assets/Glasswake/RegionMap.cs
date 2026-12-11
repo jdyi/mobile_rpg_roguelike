@@ -84,6 +84,21 @@ namespace Glasswake
         public bool IsMeadow(Vector2 point) => Tile(point.x, point.y) is 'g' or 'r';
         public bool IsWater(Vector2 point) => Tile(point.x, point.y) == 'w';
 
+        public float CanopyShade(Vector2 point)
+        {
+            var cell = Vector2Int.FloorToInt(point / TileSize);
+            float shade = 0;
+            for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++)
+            {
+                var neighbor = cell + new Vector2Int(x,y);
+                if (Ground(neighbor) != 't') continue;
+                var shadow = CellCenter(neighbor.x, neighbor.y) + new Vector2(4, 5);
+                shade = Mathf.Max(shade, 1 - Vector2.Distance(point, shadow) / 18);
+            }
+            return shade;
+        }
+
         public EncounterTerrain TerrainAt(Vector2 point)
         {
             char ground = Tile(point.x, point.y);

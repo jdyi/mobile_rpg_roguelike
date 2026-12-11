@@ -10,11 +10,12 @@ def draw_worn(item):
     token=a.scale_sprite(icon,9,9)
     gem=a.scale_sprite(icon,6,6)
     def layer(pose,f):
-        p=a.Raster(32,28)
+        pad=8 if kind in ('sword','wand') else 0
+        p=a.Raster(32+2*pad,28+2*pad)
         dx,dy,_=ren.offsets(pose,f)
-        hand=ren.grip(pose,f)
+        hand=tuple(v+pad for v in ren.grip(pose,f))
         if kind in ("sword","wand"):
-            tip=ren.weapon_tip(pose,f,hand,kind)
+            tip=ren.weapon_tip(pose,f,hand,kind,padded=True)
             if form in ("spear","axe"):
                 a.weapon(p,"lance" if form=="spear" else "axe",hand,tip,light)
             else:

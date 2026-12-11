@@ -1602,6 +1602,8 @@ def draw_party_and_enemies():
         for tier in range(1,len(GEAR_PALETTES)+1):
             draw_sheet(lambda action,frame: draw_actor(None,action,frame,gear=(name,tier))).save(f"gear_{name}_{tier}")
     source_gear_sheets()
+    from DrawSoleTable import bake
+    bake()
     gold_coin()
     house_key().save("house_key")
     draw_dust()

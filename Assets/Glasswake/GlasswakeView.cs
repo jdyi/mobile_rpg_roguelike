@@ -257,6 +257,21 @@ namespace Glasswake
             return texture;
         }
 
+        private readonly Dictionary<Sprite, float> soleMargins = new();
+        private Dictionary<string, int[]> soleRows;
+
+        private void RegisterSole(Sprite sprite, string texture, int cell)
+        {
+            if (soleRows == null)
+                soleRows = Resources.Load<TextAsset>("Glasswake/Pixel/sole_offsets").text
+                    .Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(line => line.Split(',')).ToDictionary(row => row[0], row => row.Skip(2).Select(int.Parse).ToArray());
+            if (soleRows.TryGetValue(texture, out var offsets) && cell < offsets.Length)
+                soleMargins[sprite] = offsets[cell] / sprite.rect.height;
+        }
+
+        public float SoleMargin(Sprite sprite) => soleMargins.TryGetValue(sprite, out float margin) ? margin : 1f / 28;
+
         public Sprite SpriteFor(string id)
         {
             if (!art.TryGetValue(id, out Sprite sprite))
@@ -265,6 +280,7 @@ namespace Glasswake
                 if (texture != null)
                     sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * .5f,
                         100, 0, SpriteMeshType.FullRect);
+                if (sprite != null) RegisterSole(sprite, id, 0);
                 art.Add(id, sprite);
             }
             return sprite;
@@ -291,6 +307,7 @@ namespace Glasswake
                 sprite = Sprite.Create(texture, new Rect(frame * width, (rows - 1 - row) * height, width, height),
                     Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
             }
+            if (sprite != null) RegisterSole(sprite, id, row * columns + frame);
             art.Add(key, sprite);
             return sprite;
         }

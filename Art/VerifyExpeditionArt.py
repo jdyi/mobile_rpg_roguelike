@@ -22,6 +22,10 @@ def masks(name, columns, rows):
             frames.append(mask)
     return width,height,frames
 
+def core(mask):
+    assert all(0 < v%48 < 47 and 0 < v//48 < 43 for v in mask)
+    return {(v//48-8)*PW+v%48-8 for v in mask if 8<=v%48<40 and 8<=v//48<36}
+
 def bits(mask):
     return sum(1 << pixel for pixel in mask)
 
@@ -53,6 +57,10 @@ def main():
     bodies={}
     for person in party:
         w,h,frames=masks("motion_"+person["art"],8,len(MOTIONS))
+        padded=(w,h)==(48,44)
+        if padded:
+            frames=[core(mask) for mask in frames]
+            w,h=PW,PH
         assert w%PW==0 and h%PH==0 and w//PW==h//PH,person["id"]
         factor=w//PW
         if factor>1:
@@ -60,12 +68,15 @@ def main():
         assert all(len(set.union(*frames[i*8:i*8+8]))>=22 for i in range(len(MOTIONS))),person["id"]
         for variant in ("","_unarmed"):
             ww,hh,walk=masks("motion_"+person["art"]+variant,8,len(MOTIONS))
-            floor=hh-1-hh//PH
+            floor=34 if padded else hh-1-hh//PH
             assert all(max(mask)//ww==floor for mask in walk[:24]),("walk sole height",person["id"],variant)
         bodies[person["id"]]=[adjacent(mask) for mask in frames]
     for item in items:
         masks(item["art"],1,1)
         w,h,frames=masks("gear_"+item["art"]+"_"+str(item["tier"]),8,len(MOTIONS))
+        if (w,h)==(48,44):
+            frames=[core(mask) for mask in frames]
+            w,h=PW,PH
         assert (w,h)==(PW,PH),item["id"]
         for index,mask in enumerate(frames):
             on_head=item["wornArt"]=="circlet" and MOTIONS[index//8]!="fallen"

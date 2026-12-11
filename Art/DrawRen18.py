@@ -59,10 +59,6 @@ def iona():
             if k!=" ":p.box(x,y,1,1,pal[k])
     return p
 
-def shifted(pose,x,y,dx,dy,mirror):
-    if mirror:x=PW-1-x
-    if 0<=x+dx<PW and 0<=y+dy<PH:return x+dx,y+dy
-
 def walk_sprite(base, step, floor):
     """Flex each leg from its hip, keeping a planted sole on the same ground line."""
     if not step:
@@ -123,23 +119,25 @@ def blade(p,hand,tip,kind,bright,body):
         p.line(*pt(3,-1),*pt(length-1,0),bright)
         p.line(*pt(1,-2),*pt(1,2),"f3c079")
 
-def weapon_tip(action,f,hand,kind):
+def weapon_tip(action,f,hand,kind,padded=False):
     x,y=hand
     delta={"attack":((-4,-9),(7,-11),(-12,0),(-7,4)),
            "skill":((-3,-9),(0,-10),(-4,-10),(-4,-7))}.get(action)
     a,b=delta[f%4] if delta else ((-8,0) if action=="fallen" else (-4,-11) if action in ("side","up","guard") else (4,-11))
     if kind=="lance":a,b=(round(a*1.45),round(b*1.45))
+    if padded:return x+a,y+b
     return max(0,min(PW-1,x+a)),max(0,min(PH-1,y+b))
 
 def figure(base,action,f,name,armed=True):
-    p=Raster(PW,PH)
+    pad=8 if name=='ren18' else 0
+    p=Raster(PW+2*pad,PH+2*pad)
     dx,dy,step=offsets(action,f)
     mirror=action in ("side","attack","guard","skill","hit")
     if action=="fallen":
         for y in range(PH):
             for x in range(PW):
                 px=base.sample(x,y)
-                if px[3]:p.pixel(2+y,26-x//2,px)
+                if px[3]:p.pixel(pad+2+y,pad+32-x,px)
         return p
     for y in range(PH):
         for x in range(PW):
@@ -158,21 +156,34 @@ def figure(base,action,f,name,armed=True):
                 fx=(step*sign if action=="side" else 0)
                 fy=-max(0,step*sign) if step else 0
             elif y>=21 and (x<11 or x>19):fy+=step//2 if x<11 else -step//2
-            point=shifted(action,x,y,fx,fy,mirror)
-            if point:p.pixel(*point,px)
+            # Blend the torso offset into the planted leg across the hip.
+            if not step and 21 <= y < 24:
+                fx=round(dx*(24-y)/4);fy=round(dy*(24-y)/4)
+            xx=(PW-1-x if mirror else x)+fx+pad; yy=y+fy+pad
+            if 0<=xx<p.w and 0<=yy<p.h:p.pixel(xx,yy,px)
+    if name=="ren18" and action in ("attack","skill"):
+        # Bend both sleeves to the animated grips, including the mirrored off hand.
+        hx,hy=grip(action,f)
+        for shoulder,hand in ((12+dx,hx),(20+dx,PW-1-hx)):
+            sx,sy=pad+shoulder,pad+18+dy
+            tx,ty=pad+hand,pad+hy
+            p.line(sx,sy,tx,ty,"372a29")
+            p.line(sx,sy+1,tx,ty+1,"513a31")
+            p.line(sx,sy,round((sx+tx)/2),round((sy+ty)/2),"916744")
+            p.box(tx,ty,2,2,"edb37c")
     if armed and (name=="iona18" or action in ("attack","skill")):
         kind="lance" if name=="iona18" else "sword"
-        hand=grip(action,f);blade(p,hand,weapon_tip(action,f,hand,kind),kind,"f3e9c8","9eafbc")
+        hand=tuple(v+pad for v in grip(action,f));blade(p,hand,weapon_tip(action,f,hand,kind,padded=bool(pad)),kind,"f3e9c8","9eafbc")
         p.box(hand[0],hand[1],2,2,"f6b880")
-    if action in ("down", "up", "side"):
+    if name=="ren18" or action in ("down", "up", "side"):
         # Seal the transparent boot seam using adjacent original colors.
         # The original leg length, stride offsets and every opaque pixel stay intact.
-        for x in range(PW):
-            for y in range(21, 26):
+        for x in range(p.w):
+            for y in range(pad+19, pad+26):
                 if p.sample(x,y)[3] or not p.sample(x,y-1)[3]:
                     continue
                 for gap in (1,2):
-                    if y+gap >= PH or not p.sample(x,y+gap)[3]:
+                    if y+gap >= p.h or not p.sample(x,y+gap)[3]:
                         continue
                     for yy in range(y,y+gap):
                         if not p.sample(x,yy)[3]:
@@ -197,9 +208,11 @@ def gear(action,f,kind,tier):
     return p
 
 def sheet(draw):
-    atlas=Raster(PW*8,PH*9)
+    first=draw(art.MOTIONS[0],0)
+    w,h=first.w,first.h
+    atlas=Raster(w*8,h*9)
     for row,pose in enumerate(art.MOTIONS):
-        for f in range(8):atlas.stamp(draw(pose,f),f*PW,row*PH)
+        for f in range(8):atlas.stamp(draw(pose,f),f*w,row*h)
     return atlas
 
 def export():
