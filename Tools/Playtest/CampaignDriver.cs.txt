@@ -7,6 +7,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using static Glasswake.GlasswakeView;
 
 namespace Glasswake
 {
@@ -56,6 +57,8 @@ namespace Glasswake
                 Debug.Log(entry);
             }
 
+            if(planId=="release-victory" || planId=="release-defeat" || planId=="grounded-motion" || planId=="gate-specials")
+                StartCoroutine(ReviewContactUI(Record));
             var routine = new Stack<IEnumerator>();
             routine.Push(PlayAcceptanceCampaign(seed, output, Record, planId));
             while (routine.Count > 0)
@@ -81,8 +84,132 @@ namespace Glasswake
             Application.Quit(0);
         }
 
+        private IEnumerator ReviewContactUI(Action<string> record)
+        {
+            float observed=-1;
+            int checkedActions=0;
+            while(true)
+            {
+                yield return new WaitForEndOfFrame();
+                if(phase!=Phase.Battle || !impactPresented || lastActor==null || lastTarget==null ||
+                    responseAt<=Time.unscaledTime || observed==actionStarted) continue;
+                observed=actionStarted;
+                var name=lastActor is PartyMember ally?ally.Name:((EnemySlot)lastActor).Definition.name;
+                bool valid=turnOrder[0].Marker.name==name && combatLog.text==report &&
+                    string.IsNullOrEmpty(report)==false;
+                for(int i=0;i<run.Active.Count;i++)
+                    valid &= battleParty[i].Vitals.text.StartsWith(run.Active[i].Health+"/"+run.Active[i].MaxHealth()+" HP");
+                for(int i=0;i<battle.Enemies.Length;i++)
+                    valid &= targetHealth[i].text.StartsWith(battle.Enemies[i].Health+" HP");
+                if(actionImpact.Damage>0)
+                    valid &= impactAmount.enabled && impactAmount.text.Split(' ')[0]==actionImpact.Damage.ToString();
+                if(actionImpact.Recovery>0 && actionImpact.Healed!=null)
+                    valid &= recoverAmount.enabled && recoverAmount.text=="+"+actionImpact.Recovery;
+                if(!valid)
+                {
+                    record("FAIL | contact display | "+name+" | "+report);
+                    Application.Quit(2);
+                    yield break;
+                }
+                if(++checkedActions%20==1)record("CONTACT UI | "+checkedActions+" | "+report);
+            }
+        }
+
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if(planId=="touch-review")
+            {
+                saveExpedition=false;
+                BeginRun();
+                var touch=InputSystem.AddDevice<Touchscreen>();
+                IEnumerator Tap(Button button)
+                {
+                    var rect=(RectTransform)button.transform;
+                    Vector2 point=RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center));
+                    int count=0;
+                    button.onClick.AddListener(()=>count++);
+                    foreach(var phase in new[]{UnityEngine.InputSystem.TouchPhase.Began,UnityEngine.InputSystem.TouchPhase.Ended})
+                    {
+                        InputSystem.QueueStateEvent(touch,new UnityEngine.InputSystem.LowLevel.TouchState{
+                            touchId=1,position=point,phase=phase,pressure=phase==UnityEngine.InputSystem.TouchPhase.Began?1:0
+                        });
+                        yield return null;
+                        yield return new WaitForEndOfFrame();
+                    }
+                    AcceptanceAssert(count==1,"Touch fired "+count+" times at "+point);
+                }
+                try
+                {
+                    var foes=Enumerable.Range(0,8).Select(i=>run.CurrentWave.encounters[i%run.CurrentWave.encounters.Length]).ToArray();
+                    StartBattle(foes,false);
+                    yield return new WaitForSecondsRealtime(.4f);
+                    yield return Tap(targets[7]);
+                    AcceptanceAssert(selectedTarget==battle.Enemies[7],"Touch selected wrong enemy");
+                    yield return Tap(battleHelpButton);
+                    AcceptanceAssert(rulesOverlay!=null,"Touch missed battle help");
+                    CloseBattleHelp();
+                    remaining=3;
+                    WinBattle();
+                    yield return new WaitForSecondsRealtime(.4f);
+                    yield return Tap(GetComponentsInChildren<Button>().Single(b=>b.name=="Skip reward"));
+                    AcceptanceAssert(phase==Phase.Omen,"Skip reward tap did not lead to the gate");
+                }
+                finally{InputSystem.RemoveDevice(touch);}
+                record("PASS | Unity touch input selected enemy eight, opened help and skipped a zero-timer reward exactly once");
+                yield break;
+            }
+            if (planId == "cast-facing")
+            {
+                saveExpedition=false;
+                BeginRun();
+                Open(Phase.Menu);
+                var cast = new[]{catalog.starter}.Concat(catalog.rewards.Where(r=>r.Recruit)).ToArray();
+                var poses = new[]{MotionPose.BattleIdle,MotionPose.Attack,MotionPose.Skill,MotionPose.Hit,MotionPose.Attack};
+                for (int batch=0;batch<cast.Length;batch+=5)
+                {
+                    ui.Clear();
+                    ui.Box(0,0,1280,720,Panel);
+                    for(int row=0;row<5 && batch+row<cast.Length;row++)
+                    {
+                        var definition=cast[batch+row];
+                        var member=new PartyMember(definition,1,run);
+                        ui.Label(member.Name,4,42+row*126,142,50,18,Cream);
+                        for(int col=0;col<10;col++)
+                        {
+                            var pose=poses[col/2];
+                            int f=col/2==4?3:pose==MotionPose.Hit?1:2;
+                            bool right=col%2!=0;
+                            var fig=DrawFigure(member,145+col*110,28+row*126,100,105,facesEnemy:true);
+                            SetAnimationPose(fig,definition.art,pose,f,right);
+                            SeatFigure(fig,definition.art);
+                            AcceptanceAssert((fig.Outfit.localScale.x<0)==right && fig.Sprite.sprite!=null,"Facing pose missing");
+                            if(row==0)ui.Label((col/2==4?"Recover":pose.ToString())+(right?" >":" <"),145+col*110,0,109,30,15,Cream);
+                        }
+                    }
+                    yield return new WaitForEndOfFrame();
+                    AcceptanceCapture(output,"cast-"+batch+".png");
+                }
+                record("PASS | left and right idle, attack, skill, hit and recovery for "+cast.Length+" actors");
+                yield break;
+            }
+            if(planId=="release-defeat")
+            {
+                saveExpedition=false;
+                random=new System.Random(seed);
+                BeginRun();
+                StartBattle(new[]{run.CurrentWave.boss},true);
+                float until=Time.unscaledTime+90;
+                while(phase==Phase.Battle && Time.unscaledTime<until)
+                {
+                    if(battle.Selecting!=null) Submit(Order.Guard,null);
+                    yield return null;
+                }
+                AcceptanceAssert(phase==Phase.Defeat,"Expected a defeated expedition");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output,"defeat.png");
+                record("PASS | a guard-only expedition reached defeat against the first gate boss");
+                yield break;
+            }
             if (planId == "grounded-motion")
             {
                 Screen.SetResolution(768,432,false);
@@ -103,22 +230,48 @@ namespace Glasswake
                 trail.Stage(region,position,Vector2.down);
                 cameraReady=false;
                 RenderField(false,0);
-                var controller=InputSystem.AddDevice<Gamepad>();
-                try
+                foreach(var dir in new[]{Vector2.up,Vector2.right,Vector2.down,Vector2.left,Vector2.right,Vector2.zero})
                 {
-                    foreach (var dir in new[] { Vector2.up,Vector2.right,Vector2.down,Vector2.left,Vector2.zero })
+                    Vector2 previous=position;
+                    for(int tick=0;tick<32;tick++)
                     {
-                        Vector2 previous=position;
-                        InputSystem.QueueDeltaStateEvent(controller.leftStick,dir);
-                        yield return new WaitForSecondsRealtime(.65f);
-                        float moved=Vector2.Distance(position,previous);
-                        AcceptanceAssert(dir==Vector2.zero ? moved<3 : moved>12,"Field step failed "+dir+" distance "+moved);
-                        record($"WALK | {dir} | {moved:0.0} world pixels");
-                        yield return new WaitForEndOfFrame();
-                        AcceptanceCapture(output,"walk-"+dir.x+"-"+dir.y+".png");
+                        MoveThroughField(.02f,dir);
+                        yield return null;
                     }
+                    float moved=Vector2.Distance(position,previous);
+                    AcceptanceAssert(dir==Vector2.zero ? moved<1 : moved>12,"Field step failed "+dir+" distance "+moved);
+                    record($"WALK | {dir} | {moved:0.0} world pixels");
+                    yield return new WaitForEndOfFrame();
+                    AcceptanceCapture(output,"walk-"+dir.x+"-"+dir.y+".png");
                 }
-                finally { InputSystem.RemoveDevice(controller); }
+                void CheckHeight(Figure[] party,string scene)
+                {
+                    var heights=new float[3];
+                    for(int i=0;i<3;i++)
+                    {
+                        var fig=party[i];
+                        SetAnimationPose(fig,run.Active[i].Character.art,MotionPose.Side,0,false);
+                        SeatFigure(fig,run.Active[i].Character.art);
+                        var rect=fig.Sprite.rectTransform;
+                        var sprite=fig.Sprite.sprite;
+                        float unit=Mathf.Min(rect.rect.width/sprite.rect.width,rect.rect.height/sprite.rect.height);
+                        // Side reference landmarks, measured in native atlas pixels. Mira's
+                        // skull crown is under the brim. Exclude the hat tip and Iona's spear.
+                        int bodyPixels=i==0?25:i==1?49:36;
+                        var sole=rect.TransformPoint(Vector3.zero);
+                        var crown=rect.TransformPoint(Vector3.up*(bodyPixels*unit));
+                        heights[i]=Mathf.Abs(RectTransformUtility.WorldToScreenPoint(null,crown).y-
+                            RectTransformUtility.WorldToScreenPoint(null,sole).y);
+                    }
+                    float reference=(heights[1]+heights[2])*.5f;
+                    AcceptanceAssert(Mathf.Abs(heights[0]/reference-1)<=.05f,"Ren height in "+scene);
+                    record($"HEIGHT | {scene} | Ren {heights[0]:F2}px, Iona {heights[1]:F2}px, Mira {heights[2]:F2}px");
+                }
+                for(int i=1;i<fieldParty.Count;i++)
+                    for(int j=0;j<i;j++)
+                        AcceptanceAssert(Vector2.Distance(fieldParty[i].DisplayPoint,fieldParty[j].DisplayPoint)>10,
+                            "Party members cover one another after the U-turn");
+                CheckHeight(fieldParty.ToArray(),"field");
                 var enemies=Enumerable.Range(0,8).Select(i=>run.CurrentWave.encounters[i%run.CurrentWave.encounters.Length]).ToArray();
                 for (int loadout=0; loadout<2; loadout++)
                 {
@@ -128,6 +281,7 @@ namespace Glasswake
                     AcceptanceAssert(run.Leader.Weapons.Count()==loadout*2,"Missing rehearsal weapon");
                     StartBattle(enemies,false);
                     yield return new WaitForSecondsRealtime(.5f);
+                    CheckHeight(run.Active.Select(member=>figures[member]).ToArray(),"battle");
                     foreach (var member in run.Active)
                     {
                         var fighter=figures[member];
@@ -151,6 +305,27 @@ namespace Glasswake
                     while (battle.Selecting!=null) Submit(Order.Attack,battle.Enemies[0]);
                     yield return new WaitForSecondsRealtime(1.6f);
                 }
+                run.Rest();
+                var mend=catalog.rewards.First(r=>r.id=="soothe");
+                run.Apply(mend,run.Leader);
+                var patient=run.Active.Last();
+                patient.Health=1;
+                StartBattle(new[]{run.CurrentWave.encounters[0]},false);
+                while(battle.Selecting!=null)
+                {
+                    if(battle.Selecting==run.Leader)Submit(Order.Skill,battle.Enemies[0],mend.teaches);
+                    else Submit(Order.Guard,null);
+                }
+                bool turned=false;
+                float deadline=Time.unscaledTime+12;
+                while(phase==Phase.Battle && !turned && Time.unscaledTime<deadline)
+                {
+                    yield return new WaitForEndOfFrame();
+                    turned=lastActor==run.Leader && actionImpact.Healed==patient && impactPresented &&
+                        figures[run.Leader].Outfit.localScale.x<0;
+                    if(turned)AcceptanceCapture(output,"heal-facing-right.png");
+                }
+                AcceptanceAssert(turned,"Ren did not turn toward the ally receiving Soothe");
                 foreach (float start in new[]{27f,3f})
                 {
                     StartBattle(enemies,false);
@@ -362,7 +537,7 @@ namespace Glasswake
                 yield return PlayFieldReview(seed, output, record);
                 yield break;
             }
-            bool review = planId == "review" || filming;
+            bool review = planId == "review" || filming || planId=="release-victory";
             var plan = review ? null : FindCampaignPlan(planId);
             run.TrackedBuild = run.Catalog.FindBuild(plan?.Opening ?? "fire");
             record($"START | {Application.platform} | seed={seed} | {Application.version} | {Screen.width}x{Screen.height}");
@@ -384,7 +559,7 @@ namespace Glasswake
             }
 
             yield return PlayAcceptanceExpedition(seed, output, record, plan, review);
-            if (filming)
+            if (filming || planId=="release-victory")
             {
                 yield return new WaitForSecondsRealtime(1);
                 yield break;
@@ -829,6 +1004,14 @@ namespace Glasswake
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-individual-xp.png");
             record("INDIVIDUAL XP | Ren Lv. 3 and 1 XP | three allies Lv. 2 and 15 XP each | new reward recruit Lv. 3");
+            var leaving=run.Active[1];
+            ChooseReward(entrant,false);
+            var replace=GetComponentsInChildren<Button>().Single(b=>b.name.StartsWith("Replace "+leaving.Name+" ("));
+            AcceptanceClick(replace.name);
+            AcceptanceAssert(phase==Phase.Field && run.Active.Count==4 && !run.Active.Contains(leaving) &&
+                run.Active[1].Character==entrant,"Replacement lost the roster slot or failed to return to the field");
+            yield return AcceptanceCheckPauseAndResume(output,seed,record);
+            record("PASS | recruited and replaced a secondary character and continued the expedition");
             record("PASS | field layout | timed bottles | walk-in cottage interactions | wild-only flee | +30s special win | compact orders and skills | individual XP");
         }
 

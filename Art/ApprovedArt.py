@@ -141,6 +141,11 @@ def motion(name,pose,f,armed):
         grip_edge={"lio":48,"healer":48,"archer":48,"warden":48,"duelist":48,
                    "seer":47,"hunt":51,"sentinel":46}[name]
         arr[:43,grip_edge:,3]=0
+    # The approved pose board mixes left- and right-facing drawings. Register
+    # horizontal actions facing left before any body or equipment motion.
+    if chosen and pose not in ("down","up","fallen"):
+        if (name=="mira" and index in (2,3,4,6,7,8,11)) or (name=="iona18" and index in (6,7)):
+            arr=arr[:,::-1].copy()
     if not chosen and pose=="up":
         # Preserve the contour of the hood, helm or fur. Lay its rear fabric over the face plane.
         for y in range(5,34):
@@ -159,7 +164,6 @@ def motion(name,pose,f,armed):
         # Keep the directional body and erase only the far edge above the grip.
         side=slice(0,12) if pose in ("side","up") else slice(53,64)
         arr[:37,side,3]=0
-    result=a.Raster(64,56)
     step=(0,1,2,1,0,-1,-2,-1)[f]
     if walking:
         grounded = ren.walk_sprite(sprite(arr),step,53)
@@ -174,23 +178,25 @@ def motion(name,pose,f,armed):
                         grounded.pixel(x,y,below)
         return grounded
     sx,sy,_=ren.offsets(pose,f)
-    for y in range(56):
-        for x in np.flatnonzero(arr[y,:,3]):
-            dx,dy=0,0
-            if pose!="fallen":
-                weight=max(0,min(1,(53-y)/16))
-                dx=round(sx*weight*(.65 if chosen else 1.5))
-                dy=round(sy*weight)
-                if not chosen:
-                    # The leading arm extends independently; the rear foot stays planted.
-                    if pose in ("attack","skill","guard") and x<29 and y<46:
-                        reach=max(0,(29-x)/20)
-                        dx+=round((0,3,-6,-1)[f%4]*reach)
-                        if pose!="attack":dy-=round((0,3,6,1)[f%4]*reach)
-                    if pose=="hit" and y<32:dx+=round((32-y)/10)
-            if 0<=x+dx<64 and 0<=y+dy<56:
-                result.pixel(int(x+dx),y+dy,arr[y,x])
-    return result
+    # Sample backwards: stretching a sleeve must fill each output pixel.
+    yy,xx=np.indices((56,64),dtype=float)
+    x,y=xx.copy(),yy.copy()
+    if pose!="fallen":
+        for _ in range(4):
+            weight=np.clip((53-y)/16,0,1)
+            dx=sx*weight*(.65 if chosen else 1.5)
+            dy=sy*weight
+            if not chosen and pose in ("attack","skill","guard"):
+                reach=np.clip((29-x)/20,0,1)*np.clip((46-y)/5,0,1)
+                dx+=(0,3,-6,-1)[f%4]*reach
+                if pose!="attack":dy-=(0,3,6,1)[f%4]*reach
+            if not chosen and pose=="hit":dx+=np.maximum(0,(32-y)/10)
+            x,y=xx-dx,yy-dy
+    ix,iy=np.rint(x).astype(int),np.rint(y).astype(int)
+    inside=(ix>=0)&(ix<64)&(iy>=0)&(iy<56)
+    output=np.zeros_like(arr)
+    output[inside]=arr[iy[inside],ix[inside]]
+    return sprite(output)
 
 def export_actor(name):
     portrait(name).save(name)

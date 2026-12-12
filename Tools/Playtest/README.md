@@ -94,3 +94,20 @@ The new keep uses a five-spire silhouette, dark teal roofs, lit lancet windows, 
 Each new wave places reachable cottages and special monsters near trails, with one starting bottle of each type. One extra HP bottle and one extra Mana bottle appear at separate randomized points as exploration time passes. Checkpoints save the layout, spawn progress, opened chests, used beds, and collected supplies. Older checkpoints keep their existing locations in previously visited regions. Run `python Art/DrawGlasswake.py --field-layout-only` to regenerate terrain and cottage sprites.
 
 Entering the chest's reach opens its draft. Entering the bed's reach asks for confirmation. Canceling preserves the party's resources and leaves the bed available. Attack, Skills, and Guard are stacked vertically. Skill rows are direct selections and show their effects and costs without repeating the party panel.
+
+
+## Party facing and scale review
+
+Run the following Unity player plans at 768 by 432 with seed 5201. The visual checks use a visible player window for frame capture.
+
+| Reproduction | Expected result | Plan |
+| --- | --- | --- |
+| Walk a square with four characters, retrace the last edge, then release movement. | Followers keep their last heading and take nearby walkable space at the crossing. All four remain visible at rest. | grounded-motion |
+| Stand Ren beside Iona and Mira, then enter battle. | Ren's side-stance crown-to-sole height matches their average within 5%. The helmet, hat tip, and weapons are excluded. | grounded-motion |
+| Draw both directions of each actor's ready, attack, skill, hit, and recovery poses. | Eyes, leading hand, and weapon point in the intended direction. The extended sleeve has continuous pixels. | cast-facing |
+| Equip Ren with two weapons, wound the rightmost ally, and cast Soothe. | Both weapons follow the body scale. Ren turns toward his ally, who receives the green healing number. The enemy receives the damage number. | grounded-motion |
+| Tap the eighth target, open help, and skip a reward with three seconds left. | Each Unity touchscreen tap activates one control. The reward closes and the gate opens. | touch-review |
+| Replace a secondary character, save, return to the main menu, then continue. | The new character occupies the chosen slot. Party resources and expedition progress survive the interruption. | field-ui |
+| Play through the final gate, then replay the first gate guarding every turn. | The first expedition reaches victory and the second reaches defeat. Contact checks compare the turn portrait, report, damage and healing numbers, and HP displays during resolution. | release-victory, release-defeat |
+
+[Unity movement capture](../../Art/ExpeditionReview/party-facing.mp4) and [cast pose review](../../Art/ExpeditionReview/party-facing-poses.png).

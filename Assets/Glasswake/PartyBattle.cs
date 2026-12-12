@@ -193,7 +193,7 @@ namespace Glasswake
         public IEnumerable<object> UpcomingTurns()
         {
             if (Resolving)
-                return pending.Where(turn => !turn.StatusTick && !turn.ChargeRelease && (turn.Member?.Health ?? turn.Enemy.Health) > 0)
+                return pending.Where(turn => (turn.Member?.Health ?? turn.Enemy.Health) > 0)
                     .Select(turn => (object)turn.Member ?? turn.Enemy);
             return run.Active.Where(x => x.Health > 0).Cast<object>().Concat(Enemies.Where(x => x.Health > 0))
                 .OrderByDescending(Initiative);
@@ -302,9 +302,10 @@ namespace Glasswake
                 pending.Enqueue(turn);
         }
 
-        public bool PreviewNext(out object actor, out MotionPose pose)
+        public bool PreviewNext(out object actor, out MotionPose pose, out object facingTarget)
         {
             actor = null;
+            facingTarget = null;
             pose = MotionPose.BattleIdle;
             if (Won || Lost) return false;
             foreach (var turn in pending)
@@ -327,6 +328,11 @@ namespace Glasswake
                     };
                 else pose = Broken(turn.Enemy) ? MotionPose.Hit
                     : SpecialThisRound(turn.Enemy) ? MotionPose.Skill : MotionPose.Attack;
+                if (turn.Member != null && !turn.StatusTick && !turn.ChargeRelease)
+                {
+                    var skill = pose == MotionPose.Skill ? EchoProfile(turn.Member, turn.Skill) : null;
+                    facingTarget = skill?.healing > 0 ? HealingRecipient() : (object)turn.Target;
+                }
                 return true;
             }
             return false;
@@ -492,6 +498,9 @@ namespace Glasswake
             }
         }
 
+        private PartyMember HealingRecipient() => run.Active.Where(x => x.Health > 0)
+            .OrderBy(x => x.Health / (float)x.MaxHealth()).First();
+
         private int Recover(PartyMember member, int amount)
         {
             if (member.Health <= 0) return 0;
@@ -555,7 +564,7 @@ namespace Glasswake
             ApplyGear(member, skill != null ? GearTrigger.Skill : GearTrigger.Attack, gear, enemy);
             if (skill?.healing > 0)
             {
-                healed = run.Active.Where(x => x.Health > 0).OrderBy(x => x.Health / (float)x.MaxHealth()).First();
+                healed = HealingRecipient();
                 int potentialHealing = skill.healing + power / 2;
                 recovered = Recover(healed, potentialHealing);
                 GrantWard(healed, Math.Min(gear.OverflowWard, potentialHealing - recovered), gear);
@@ -642,7 +651,7 @@ namespace Glasswake
                 : hits == 2 ? " strikes twice for " : " hits for ";
             var damageTypes = weaponHits.Select(hit => hit.Type).Distinct().ToArray();
             string damageKind = damageTypes.Length > 1 ? "mixed" : damageTypes.DefaultIfEmpty(type).First().ToString().ToLowerInvariant();
-            string result = member.Name + action + damage + (critical ? " critical " : " ") + damageKind + " damage.";
+            string result = member.Name + action + damage + (critical ? " critical " : " ") + damageKind + " damage to " + foe.name + ".";
             if (recovered > 0) result += " " + healed.Name + " recovers " + recovered + " HP.";
             return result + Notes(gear);
         }

@@ -95,7 +95,7 @@ namespace Glasswake
         private Image equipGlint;
         private float equipGlintAt;
         private EnemySlot selectedTarget;
-        private object lastActor, lastTarget;
+        private object lastActor, lastTarget, facingTarget;
         private const float ActionSeconds = .50f;
         private bool SpearThrust => lastActor is PartyMember member && member.Character.art == "iona18" && windupPose == MotionPose.Attack;
         private float ContactBeat => StudyActor ? Beats[motionStudy-1].y : SpearThrust ? .48f : .35f;
@@ -127,7 +127,7 @@ namespace Glasswake
             public Shadow Rim;
             public (RewardDefinition Item, Image Layer)[] Gear;
             public Vector2 Home;
-            public Vector2 LastFieldPoint;
+            public Vector2 LastFieldPoint, PassingOffset, DisplayPoint;
             public float Stride;
             public bool FieldPlaced;
             public MotionPose FieldFacing = MotionPose.Up;
@@ -896,6 +896,37 @@ namespace Glasswake
             }
         }
 
+        private Vector2 PassingOffset(int slot, Vector2 trailPoint)
+        {
+            const float clearance = 16;
+            float Clearance(Vector2 point)
+            {
+                float squared = clearance * clearance;
+                for (int i = 0; i < slot; i++)
+                    squared = Mathf.Min(squared,(point-fieldParty[i].DisplayPoint).sqrMagnitude);
+                return squared;
+            }
+            if (Clearance(trailPoint) >= clearance * clearance) return Vector2.zero;
+            Vector2 best = Vector2.zero;
+            float bestCost = float.MaxValue;
+            // Search nearby walkable ground only while two stretches of trail cross.
+            // Prefer the same side as the previous step to keep the detour continuous.
+            for (int ring = 1; ring <= 3; ring++)
+            for (int side = 0; side < 8; side++)
+            {
+                float angle = side * Mathf.PI / 4;
+                var offset = new Vector2(Mathf.Cos(angle),Mathf.Sin(angle)) * (ring * 8);
+                var candidate = region.Move(trailPoint,offset);
+                if ((candidate-trailPoint-offset).sqrMagnitude > .01f) continue;
+                float cost = clearance * clearance - Clearance(candidate);
+                cost = cost * 8 + offset.sqrMagnitude + .6f*(offset-fieldParty[slot].PassingOffset).sqrMagnitude;
+                if (cost >= bestCost) continue;
+                bestCost = cost;
+                best = offset;
+            }
+            return best;
+        }
+
         private void RenderField(bool moving, float dt)
         {
             var view = new Vector2(FieldWidth, FieldHeight) / FieldScale;
@@ -947,7 +978,10 @@ namespace Glasswake
                 Vector2 direction = facing;
                 Vector2 point = i == 0 ? position : trail.At(i, out direction);
                 var figure = fieldParty[i];
-                float step = figure.FieldPlaced ? Vector2.Distance(figure.LastFieldPoint, point) : 0;
+                var travel = point - figure.LastFieldPoint;
+                bool firstPlacement = !figure.FieldPlaced;
+                float step = firstPlacement ? 0 : travel.magnitude;
+                if (!firstPlacement) direction = travel;
                 figure.LastFieldPoint = point;
                 figure.FieldPlaced = true;
                 int contact = Mathf.FloorToInt(figure.Stride / (StudyStride * 4));
@@ -968,9 +1002,9 @@ namespace Glasswake
                 }
                 int frame = moving && step > .01f ? Mathf.FloorToInt(figure.Stride / StudyStride) % PartyFrames : 0;
                 bool side = figure.FieldFacing == MotionPose.Side;
-                if (side) figure.MirrorSource = direction.x > 0;
+                if (side && direction.x != 0) figure.MirrorSource = direction.x > 0;
                 SetAnimationPose(figure, run.Active[i].Character.art, figure.FieldFacing, frame,
-                    figure.SourcePose ? figure.MirrorSource : side && direction.x > 0, atRest: !moving || step <= .01f);
+                    side && figure.MirrorSource, atRest: !moving || step <= .01f);
                 SeatFigure(figure, run.Active[i].Character.art);
                 float shade = region.CanopyShade(point);
                 Color light = Color.Lerp(Color.white, new Color(.73f,.81f,.89f), shade);
@@ -982,9 +1016,12 @@ namespace Glasswake
                 figure.Rim.effectColor = new Color(1,.80f,.52f,(1-light.b)*.68f);
                 figure.Sprite.color = light;
                 foreach (var (_, layer) in figure.Gear) if (layer.sprite != null) layer.color = light;
-                var feet = ui.SnapToScreenPixel((point - fieldOrigin) * FieldScale);
+                Vector2 offset = i==0 ? Vector2.zero : PassingOffset(i,point);
+                figure.PassingOffset = firstPlacement ? offset : Vector2.MoveTowards(figure.PassingOffset,offset,dt*90);
+                figure.DisplayPoint = region.Move(point,figure.PassingOffset);
+                var feet = ui.SnapToScreenPixel((figure.DisplayPoint - fieldOrigin) * FieldScale);
                 figure.Frame.anchoredPosition = new Vector2(feet.x - FieldFigureWidth / 2, -feet.y + FieldFigureHeight);
-                fieldDepth.Add((figure.Frame, point.y));
+                fieldDepth.Add((figure.Frame, figure.DisplayPoint.y + (i==0 ? .01f : 0)));
             }
             fieldDepth.Sort((a, b) => a.Y.CompareTo(b.Y));
             for (int i = 0; i < fieldDepth.Count; i++)
@@ -1070,7 +1107,10 @@ namespace Glasswake
             if (figure.Pose == frameIndex) return;
             figure.Pose = frameIndex;
             var size = figure.Outfit.sizeDelta;
-            figure.Outfit.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
+            // Ren uses a denser 32-pixel source. Scale his whole rig around the sole,
+            // including both grips, to the crown height of the human cast.
+            float scale = id == "ren18" && (figure.FacesEnemy || figure.Rim != null) ? .85f : 1f;
+            figure.Outfit.localScale = new Vector3(mirror ? -scale : scale, scale, 1);
             if (motionStudy > 0 && (id == "review_wayfarer" || id == "review_lancer"))
             {
                 figure.Sprite.sprite = studyPoses[id == "review_lancer" ? 1 : 0,(int)pose,frameNumber];
@@ -1387,7 +1427,7 @@ namespace Glasswake
             if (rulesOverlay != null) return;
             if (battle.Resolving && impactPresented && Time.unscaledTime >= responseAt)
             {
-                if (battle.PreviewNext(out lastActor, out windupPose))
+                if (battle.PreviewNext(out lastActor, out windupPose, out facingTarget))
                 {
                     actionStarted = Time.unscaledTime;
                     responseAt = actionStarted + ActionDuration;
@@ -1563,8 +1603,13 @@ namespace Glasswake
             foreach (var (unit, figure) in figures)
             {
                 var member = unit as PartyMember;
-                int forward = member != null ? -1 : 1;
                 bool acting = progress < 1 && unit == lastActor;
+                object look = acting ? facingTarget : null;
+                if (acting && impactPresented)
+                    look = facingTarget is PartyMember && actionImpact.Healed != null ? actionImpact.Healed : lastTarget;
+                bool right = member != null && look != null && figures.TryGetValue(look,out var other) &&
+                    other.Home.x > figure.Home.x;
+                int forward = member == null || right ? 1 : -1;
                 bool struck = impact && actionImpact.Damage > 0 && unit == lastTarget;
                 float advance = acting ? actionPose switch
                 {
@@ -1595,7 +1640,7 @@ namespace Glasswake
                         poseFrame = StudyActionFrame(progress);
                         StageStudyStrike(figure, progress);
                     }
-                    SetAnimationPose(figure, member.Character.art, pose, poseFrame, false);
+                    SetAnimationPose(figure, member.Character.art, pose, poseFrame, right);
                     SeatFigure(figure, member.Character.art);
                 }
                 else if (unit is EnemySlot enemy)
@@ -1631,7 +1676,7 @@ namespace Glasswake
                 {
                     var number = extraImpactAmounts[extraNumber++];
                     number.enabled = true;
-                    var splashCenter = figure.Home + new Vector2(figure.Frame.sizeDelta.x * .5f, -figure.Frame.sizeDelta.y * .51f);
+                    var splashCenter = figure.Home + new Vector2(figure.Frame.sizeDelta.x * .5f, -12);
                     PositionNumber(number, splashCenter, rise, splash.ToString(),
                         unit == lastActor && actionImpact.CounterDamage > 0 ? Gold : Cream);
                 }
@@ -1645,7 +1690,7 @@ namespace Glasswake
             if (!impact) return;
 
             var target = figures[lastTarget];
-            var center = target.Home + new Vector2(target.Frame.sizeDelta.x * .5f, -target.Frame.sizeDelta.y * .51f);
+            var center = target.Home + new Vector2(target.Frame.sizeDelta.x * .5f, -12);
             if (impactSprite.enabled)
             {
                 var effectTarget = actionImpact.Effect == "heal" && actionImpact.Healed != null ? figures[actionImpact.Healed]
@@ -1848,9 +1893,9 @@ namespace Glasswake
         {
             var upcoming = battle.UpcomingTurns();
             var active = battle.Resolving ? lastActor : null;
-            if (active != null) upcoming = upcoming.Where(unit => unit != active).Prepend(active);
+            if (active != null && impactPresented) upcoming = upcoming.Prepend(active);
             int index = 0;
-            foreach (var unit in upcoming)
+            foreach (var unit in upcoming.Take(turnOrder.Count))
             {
                 var (marker, portrait, team) = turnOrder[index++];
                 marker.gameObject.SetActive(true);
