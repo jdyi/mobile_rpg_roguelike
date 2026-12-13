@@ -264,4 +264,72 @@ def stage(index,terrain=None):
         for x in range(0,320,19):
             y=108+(x//19)%3
             out.box(x,y,17,2,"a78970");out.box(x+1,y,10,1,"c5ad87")
+    # Cool occluded planes and a warm key light, quantized at native resolution.
+    pixels=np.frombuffer(out.data,np.uint8).reshape(-1,4)
+    rgb=pixels[:,:3].astype(float)
+    luminance=(rgb@np.array([.26,.56,.18]))/255
+    shadow=np.clip((.50-luminance)*2,0,1)[:,None]
+    sun=np.clip((luminance-.39)*2,0,1)[:,None]
+    rgb+=shadow*np.array([1,-7,11])+sun*np.array([8,3,-4])
+    pixels[:,:3]=np.clip(np.round(rgb/3)*3,0,255).astype(np.uint8)
+    # Low ruins at the field edges frame the action. The far face is in
+    # shadow, the mortar is recessed, and the cap catches the upper-left light.
+    palettes=(("41394c","6a5969","9b857a","d4b898"),
+              ("392d44","614558","927068","c59a7c"),
+              ("303c53","50647b","8197a8","c3d3d1"),
+              ("382c44","654556","96635e","d49c79"))
+    dark,shade,face,rim=palettes[index]
+    if terrain is None:
+        # Foreshorten the flags of a laid-stone courtyard towards the treeline.
+        # Individual chipped joints stop short of forming a uniform black grid.
+        base=tuple(bytes.fromhex(face))
+        def tile_color(shift):
+            return bytes(max(0,min(255,v+shift)) for v in base).hex()
+        depth=40
+        for band,height in enumerate((3,4,5,7,9,12,16,21,27)):
+            width=height*3+11
+            for col,left in enumerate(range(-width+(band%2)*width//2,320,width)):
+                k=(col*7+band*11)%17
+                out.box(left,depth,width,height,tile_color(-4+k//3))
+                out.box(left,depth+height-1,width,1,tile_color(-26))
+                if height>=7:
+                    out.box(left+2,depth+1,width-4,1,tile_color(9+k//4))
+                    out.box(left+width-2,depth+2,1,height-4,tile_color(-9))
+                    if k in (2,5,8):
+                        out.box(left+width//3,depth+height-3,5,1,tile_color(-9))
+                        out.box(left+width//3+1,depth+height-4,2,1,tile_color(6))
+                    if k%5==0:
+                        out.line(left+2,depth+height-1,left+5,depth+height-3,"656353")
+                        out.box(left+4,depth+height-4,1,2,"899071")
+                out.box(left,depth+1,1,height-1,tile_color(-15))
+                out.box(left+1,depth,min(width-2,5+k),1,tile_color(15))
+                if height>6 and k%3==0:
+                    out.line(left+width-7,depth+1,left+width-10,depth+4,tile_color(-17))
+                    out.box(left+width-11,depth+4,2,1,tile_color(7))
+            depth+=height
+    else:
+        # Sparse floor accents retain the large, quiet masses behind the figures.
+        import random
+        rng=random.Random(933+index)
+        for _ in range(83):
+            x=rng.randrange(3,317);y=rng.randrange(49,126)
+            if terrain=="riverside" and y>=111:continue
+            rgb=tuple(out.sample(x,y)[:3])
+            def tint(delta):
+                return bytes(max(0,min(255,v+d)) for v,d in zip(rgb,delta)).hex()
+            lo=tint((-17,-18,-7));hi=tint((18,14,2))
+            if terrain=="road" or rng.randrange(4)==0:
+                w=rng.randrange(3,9)
+                out.box(x,y,w,1,lo);out.box(x+1,y-1,w-2,1,hi)
+            else:
+                out.line(x,y,x-2,y-2,lo);out.line(x,y,x+1,y-3,lo)
+                out.box(x,y-2,1,1,hi)
+
+    for x,y,w,h in ((-5,115,17,5),(7,120,13,4),(301,111,24,7),(312,106,13,5)):
+        out.box(x+3,y+h,w,2,shade)
+        out.box(x,y,w,h,dark)
+        out.box(x+1,y+1,w-4,h-2,face)
+        out.box(x+1,y,w-2,1,rim)
+        out.box(x+w-4,y+1,3,h-2,shade)
+        out.box(x+5,y+2,2,1,shade)
     return out

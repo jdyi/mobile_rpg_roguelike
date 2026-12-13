@@ -648,6 +648,21 @@ def make_map(index, region, wave=None, review_art=None):
                 xx,yy=px+2+variant%6,py+2+variant%7
                 p.box(xx,yy,1,3,grass[0]); p.box(xx+1,yy+2,2,1,grass[1])
                 p.box(xx+2,yy+1,1,1,grass[3])
+    # Broken, beveled pavers lead away from the keep. Narrow grassy trails
+    # retain exposed soil between stones; water and bridge decks keep their art.
+    for y in range(19, min(H,33)):
+        for x in range(59,69):
+            if terrain[y][x]!="p":continue
+            for band in range(2):
+                bx=x*TILE+(y+band)%2
+                by=y*TILE+band*6
+                for offset in (0,6):
+                    k=(x*19+y*7+offset+band)%11
+                    if k<(y-19)//2:continue
+                    width=4+k%2
+                    p.box(bx+offset,by+1,width,4,STONE[1])
+                    p.box(bx+offset,by+1,width-1,3,STONE[2])
+                    p.box(bx+offset,by+1,width-2,1,STONE[3])
     scenery=[]
     for y,row in enumerate(terrain):
         for x,kind in enumerate(row):
@@ -662,6 +677,25 @@ def make_map(index, region, wave=None, review_art=None):
     scenery.append((19*TILE,64*TILE+6,castle,False))
     for x in (59,69):
         scenery.append((22*TILE,x*TILE+6,fountain,False))
+    # Project silhouettes onto the ground first, before depth-sorted scenery.
+    # Sample the destination once even where branches from the same tree overlap.
+    shade_cache={}
+    for ground_y,ground_x,asset,mirror in scenery:
+        key=(id(asset),mirror)
+        if key not in shade_cache:
+            footprint=set()
+            for sy in range(asset.h):
+                altitude=asset.h-1-sy
+                for sx in range(asset.w):
+                    if asset.sample(sx,sy)[3]<128:continue
+                    local_x=(asset.w-1-sx if mirror else sx)-asset.w//2
+                    footprint.add((local_x+round(.42*altitude),round(.19*altitude)))
+            shade_cache[key]=footprint
+        for dx,dy in shade_cache[key]:
+            xx,yy=ground_x+dx,ground_y+dy
+            if 0<=xx<p.w and 0<=yy<p.h:
+                r,g,b,alpha=p.sample(xx,yy)
+                p.pixel(xx,yy,(round(r*.75+8),round(g*.73+8),round(b*.82+12),alpha))
     for py,px,asset,mirror in sorted(scenery,key=lambda placement:placement[0]):
         stamp_at_feet(p,asset,px,py,mirror)
     if review_art:
@@ -1404,12 +1438,16 @@ def effect_sheet(kind):
     impact.save("fx_"+kind)
 
 def draw_dust():
-    trail=Raster(40,8)
-    for frame in range(4):
-        x=frame*10
-        trail.box(x+max(0,3-frame),5-frame,3 if frame==1 else 2,1,"dac6a0")
-        trail.box(x+6+min(frame,2),6-frame,2 if frame<2 else 1,1,"a8937b")
-        if frame<2: trail.box(x+4,6-frame,3,1,"eee0c3")
+    trail=Raster(16*4,12)
+    for f in range(4):
+        puff=Raster(16,12)
+        # Compressed at contact, then two small clumps rise and break apart.
+        for x,y,r in ((5-f,8-f,2 if f<3 else 1),(9+f,9-2*f,2 if f==1 else 1)):
+            puff.box(x-r,y,2*r+1,2,"9f827a")
+            puff.box(x-r+1,y-1,2*r,2,"d5b99a")
+            if f<3:puff.box(x,y-2,2,1,"f4dfb7")
+        if f<2:puff.box(6,10,5,1,"b89b83")
+        trail.stamp(puff,f*16,0)
     trail.save("walk_dust")
 
 def draw_target_arrow():
@@ -1606,6 +1644,8 @@ def draw_party_and_enemies():
     bake()
     gold_coin()
     house_key().save("house_key")
+    from DrawKilnMotion import export as kiln_motion
+    kiln_motion()
     draw_dust()
     draw_target_arrow()
 

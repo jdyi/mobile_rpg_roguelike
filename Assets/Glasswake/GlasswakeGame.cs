@@ -104,7 +104,7 @@ namespace Glasswake
         private bool BossWindup => windupPose == MotionPose.Skill && lastActor is EnemySlot caster &&
             !string.IsNullOrEmpty(caster.Definition.specialPattern);
         private float ActionDuration => StudyActor ? Beats[motionStudy-1].x : BossWindup ? 1.02f :
-            battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
+            travellingSpell ? .72f : battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
         private BattleImpact actionImpact;
         private MotionPose windupPose;
         private readonly Dictionary<object, int> healthBeforeImpact = new();
@@ -124,6 +124,7 @@ namespace Glasswake
             public RectTransform Frame;
             public RectTransform Outfit;
             public Image Sprite, FloorLight;
+            public GroundSilhouette CastShadow;
             public Shadow Rim;
             public (RewardDefinition Item, Image Layer)[] Gear;
             public Vector2 Home;
@@ -610,12 +611,13 @@ namespace Glasswake
             };
             ui.Box(0, 0, FieldWidth, FieldHeight, eveningShade, viewport);
             gateLight = ui.Glow(0, 0, 188, 112, new Color(1, .63f, .27f, .33f), viewport);
+            DrawFountains(viewport);
             atmosphere = new FieldAtmosphere(ui, viewport, region, run.CurrentWave.mapArt,
                 new Vector2(FieldWidth, FieldHeight), FieldScale);
             dustIndex = 0;
             for (int i = 0; i < stepDust.Length; i++)
             {
-                var dust = ui.Picture("walk_dust", 0, 0, 21, 17, viewport);
+                var dust = ui.Picture("walk_dust", 0, 0, 30, 23, viewport);
                 dust.enabled = false;
                 stepDust[i] = (dust, Vector2.zero, -1);
             }
@@ -890,7 +892,7 @@ namespace Glasswake
                 image.enabled = starts >= 0 && frame < 4;
                 if (!image.enabled) continue;
                 var feet = ui.SnapToScreenPixel((point - fieldOrigin) * FieldScale);
-                image.rectTransform.anchoredPosition = new Vector2(feet.x - 10, -feet.y + 6);
+                image.rectTransform.anchoredPosition = new Vector2(feet.x - 15, -feet.y + 15);
                 image.color = new Color(1, 1, 1, .64f);
                 image.sprite = ui.AtlasFrame("walk_dust", 4, 1, 0, frame);
             }
@@ -945,6 +947,7 @@ namespace Glasswake
             var gateTint = gateLight.color;
             gateTint.a = .27f + .06f * Mathf.Sin(Time.unscaledTime * 2.1f);
             gateLight.color = gateTint;
+            AnimateFountains();
             mapMarker.anchoredPosition = new Vector2(position.x / region.Width * MiniMapWidth,
                 -position.y / region.Height * MiniMapHeight);
             foreach (var (encounter, marker) in fieldSpecials)
@@ -1044,12 +1047,22 @@ namespace Glasswake
             var anchor = figure.Outfit.anchoredPosition;
             anchor.y += figure.Frame.rect.yMin + hover - sole.y;
             figure.Outfit.anchoredPosition = ui.SnapToScreenPixel(anchor);
+            if(figure.CastShadow)figure.CastShadow.Follow(figure.Sprite);
+        }
+
+        private GroundSilhouette DrawCastShadow(float width,float height,RectTransform frame)
+        {
+            var cast=ui.RectAt("Cast shadow",0,0,width,height,frame).gameObject.AddComponent<GroundSilhouette>();
+            cast.raycastTarget=false;
+            cast.color=new Color(.18f,.15f,.27f,.36f);
+            return cast;
         }
 
         private Figure DrawFigure(PartyMember member, float x, float y, float w, float h, Transform parent = null,
             bool grounded = false, bool facesEnemy = false)
         {
             var frame = ui.RectAt(member.Name + " sprite", x, y, w, h, parent);
+            var castShadow=grounded || facesEnemy ? DrawCastShadow(w,h,frame) : null;
             var floorLight = facesEnemy ? ui.Glow(-w*.35f,h*.65f,w*1.7f,h*.7f,Color.clear,frame) : null;
             if (grounded || facesEnemy)
             {
@@ -1062,7 +1075,7 @@ namespace Glasswake
             outfit.pivot = Vector2.one * .5f;
             var figure = new Figure
             {
-                Frame = frame, FloorLight = floorLight,
+                Frame = frame, FloorLight = floorLight, CastShadow = castShadow,
                 Outfit = outfit,
                 Sprite = ui.Picture(member.Character.art, 0, 0, w, h, outfit),
                 GearFamily = member.Character.gearFamily,
@@ -1110,7 +1123,10 @@ namespace Glasswake
             // Ren uses a denser 32-pixel source. Scale his whole rig around the sole,
             // including both grips, to the crown height of the human cast.
             float scale = id == "ren18" && (figure.FacesEnemy || figure.Rim != null) ? .85f : 1f;
-            figure.Outfit.localScale = new Vector3(mirror ? -scale : scale, scale, 1);
+            // One held compression frame reads as breathing at phone size.
+            // The sole is registered after this transform, keeping the planted boot still.
+            float posture = figure.FacesEnemy && pose == MotionPose.BattleIdle && frameNumber is 5 or 6 ? .965f : 1;
+            figure.Outfit.localScale = new Vector3(mirror ? -scale : scale, scale * posture, 1);
             if (motionStudy > 0 && (id == "review_wayfarer" || id == "review_lancer"))
             {
                 figure.Sprite.sprite = studyPoses[id == "review_lancer" ? 1 : 0,(int)pose,frameNumber];
@@ -1317,6 +1333,7 @@ namespace Glasswake
             figures.Clear();
 
             bool grid = battle.Enemies.Length > 4;
+            DrawKilnScenery(grid);
             for (int i = 0; i < battle.Enemies.Length; i++)
             {
                 var enemy = battle.Enemies[i];
@@ -1324,6 +1341,7 @@ namespace Glasswake
                 float x = ManualEncounter ? 228 : grid ? 85 + 145 * (i % 4) + 29 * (i / 4) : 135 + 142 * i;
                 float y = ManualEncounter ? 180 : grid ? 190 + 132 * (i / 4) : 233 + 39 * (i % 2);
                 var frame = ui.RectAt(enemy.Definition.name + " sprite", x, y, size, size);
+                var castShadow=DrawCastShadow(size,size,frame);
                 ui.Glow(size*.18f,size-7,size*.64f,14,new Color(.10f,.08f,.13f,.88f),frame);
                 var sprite = ui.Picture(enemy.Definition.art, 0, 0, size, size, frame);
                 sprite.name = enemy.Definition.name + " target";
@@ -1339,7 +1357,7 @@ namespace Glasswake
                     ui.Label((i + 1).ToString(), size / 2 - 10, size - 13, 20, 18, 12, Cream,
                         TextAnchor.MiddleCenter, true, frame);
                 }
-                figures.Add(enemy, new Figure { Frame = frame, Sprite = sprite, Home = frame.anchoredPosition, Tempo = i * .37f });
+                figures.Add(enemy, new Figure { Frame = frame, Sprite = sprite, CastShadow = castShadow, Home = frame.anchoredPosition, Tempo = i * .37f });
             }
 
             for (int i = 0; i < run.Active.Count; i++)
@@ -1350,6 +1368,11 @@ namespace Glasswake
                 figures.Add(member, figure);
             }
 
+            travellingSpell=false;
+            spellShadow=ui.Glow(0,0,31,9,new Color(.12f,.10f,.20f,.69f));
+            spellShadow.rectTransform.pivot=Vector2.one*.5f;
+            spellFlight=KilnImage("Aether in flight",60);
+            spellShadow.enabled=spellFlight.enabled=false;
             impactSprite = ui.Picture("fx_slash", 0, 0, 150, 124);
             bossEffects.Clear();
             for (int i = 0; i < run.Active.Count; i++)
@@ -1427,8 +1450,9 @@ namespace Glasswake
             if (rulesOverlay != null) return;
             if (battle.Resolving && impactPresented && Time.unscaledTime >= responseAt)
             {
-                if (battle.PreviewNext(out lastActor, out windupPose, out facingTarget))
+                if (battle.PreviewNext(out lastActor, out windupPose, out facingTarget, out var previewSkill))
                 {
+                    BeginSpellFlight(previewSkill);
                     actionStarted = Time.unscaledTime;
                     responseAt = actionStarted + ActionDuration;
                     lastTarget = null;
@@ -1591,6 +1615,7 @@ namespace Glasswake
                 actionStarted = Time.unscaledTime - ActionDuration * ContactBeat;
                 responseAt = actionStarted + ActionDuration;
                 impactPresented = true;
+                StrikeScenery();
                 sounds.Impact(actionImpact);
                 RefreshBattle();
             }
@@ -1670,6 +1695,7 @@ namespace Glasswake
                         bool flying = enemy.Definition.art is "bat" or "ghost" or "phoenix" or "cinder_bat" or "crown_wisp" or "ragged_matron" or "cinder_drake";
                         float hover = flying ? 12 + 3 * Mathf.Sin(Time.unscaledTime * 4 + figure.Tempo) : 0;
                         figure.Sprite.rectTransform.anchoredPosition = ui.SnapToScreenPixel(new Vector2(0, hover-gap));
+                        figure.CastShadow.Follow(figure.Sprite);
                     }
                 }
                 if (splash > 0)
@@ -1683,6 +1709,7 @@ namespace Glasswake
             }
             while (extraNumber < extraImpactAmounts.Count) extraImpactAmounts[extraNumber++].enabled = false;
 
+            AnimateKiln(progress);
             DrawBossEffects(impact, rise, progress);
             impactSprite.enabled = impact && progress < .83f && actionImpact.Effect != "miss" && actionImpact.Affected == null;
             impactAmount.enabled = impact && (actionImpact.Damage > 0 || actionImpact.Effect == "miss");
