@@ -117,6 +117,69 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "build-discovery")
+            {
+                saveExpedition = false;
+                BeginRun();
+                run.TrackedBuild = null;
+                var foe = new FoeDefinition { name = "Bramble Slime", art = "slime", attack = "Nudge",
+                    health = 8, speed = -12, stability = 2, gold = 5 };
+                StartBattle(new[] { foe }, false);
+                yield return new WaitForEndOfFrame();
+                AcceptanceAssert(battleAdvice.text.Contains("Cleave"), "Break advice must identify a usable move");
+                AcceptanceClick("Skills");
+                AcceptanceAssert(rulesOverlay.GetComponentsInChildren<Text>().Any(label => label.text == "Target: Bramble Slime"),
+                    "The chosen target is missing from the skill list");
+                AcceptanceClick("Cleave");
+                float deadline = Time.unscaledTime + 10;
+                while (phase == Phase.Battle && Time.unscaledTime < deadline) yield return null;
+                AcceptanceAssert(phase == Phase.Draft, "The named skill failed to finish the opening fight");
+                var starters = new HashSet<string>();
+                for (int roll = 0; roll < 64; roll++)
+                {
+                    var first = RewardDraft.Roll(run, new System.Random(roll), run.Leader.Level);
+                    AcceptanceAssert(first.Length == 4 && first.Distinct().Count() == 4, "Opening draft repeated a card");
+                    var entry = first.First(item => item.Lesson && item.tier == 1 &&
+                        catalog.builds.Any(guide => guide.lesson == item.id));
+                    starters.Add(entry.id);
+                }
+                AcceptanceAssert(starters.Count >= 3, "Opening rewards should support different paths across runs");
+                var lesson = offers.First(item => item.Lesson && item.tier == 1 && catalog.builds.Any(guide => guide.lesson == item.id));
+                ChooseReward(lesson, false);
+                AcceptanceClick("Teach Ren");
+                AcceptanceAssert(phase == Phase.Field && run.Leader.Lessons.Contains(lesson), "Opening pick did not teach Ren");
+                StartBattle(new[] { foe }, false);
+                Submit(Order.Skill, battle.Enemies[0], run.Leader.BaseSkill);
+                deadline = Time.unscaledTime + 10;
+                while (phase == Phase.Battle && Time.unscaledTime < deadline) yield return null;
+                var pair = offers.First(item => item.Equipment && RewardDraft.Pairing(run, item) == lesson.name);
+                AcceptanceAssert(phase == Phase.Draft && GetComponentsInChildren<Text>().Any(label => label.text == "Pairs with " + lesson.name),
+                    "Follow-up card did not identify the learned skill");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "paired-reward.png");
+                ChooseReward(pair, false);
+                AcceptanceClick("Equip on Ren");
+                AcceptanceAssert(run.Leader.Gear.Values.Contains(pair), "Paired equipment did not reach the wearer");
+                var duelist = new Expedition(catalog);
+                var seal = catalog.rewards.Single(item => item.id == "counter_seal");
+                var guardSkill = catalog.rewards.Single(item => item.id == "grit");
+                duelist.Acquire(seal);
+                AcceptanceAssert(RewardDraft.Pairing(duelist, guardSkill) == null, "Packed gear claimed an active pairing");
+                duelist.Equip(seal, duelist.Leader);
+                AcceptanceAssert(RewardDraft.Pairing(duelist, guardSkill) == seal.name, "Equipped gear did not identify its lesson");
+                duelist.Apply(guardSkill);
+                var threat = new FoeDefinition { name = "Sentry", attack = "Jab", health = 120, power = 6, speed = -20, stability = 60 };
+                var rehearsal = new PartyBattle(duelist, new System.Random(7), new[] { threat, threat }, false);
+                rehearsal.Submit(Order.Skill, rehearsal.Enemies[0], guardSkill.teaches);
+                rehearsal.ResolveNext(out _, out _, out string armed, out _);
+                rehearsal.ResolveNext(out _, out _, out _, out var firstBlock);
+                rehearsal.ResolveNext(out _, out _, out _, out var secondBlock);
+                AcceptanceAssert(armed.Contains("readies a counter") && firstBlock.CounterDamage == 7 &&
+                    secondBlock.CounterDamage == 0, "Hold Fast must arm exactly one Counter Seal retaliation");
+                record("COUNTER | Hold Fast armed Counter Seal; two incoming hits produced one 7-damage counter");
+                record($"PASS | {starters.Count} opening lessons in 64 drafts; Ren learned {lesson.name} and equipped {pair.name}");
+                yield break;
+            }
             if(planId=="cast-motion")
             {
                 saveExpedition=false;

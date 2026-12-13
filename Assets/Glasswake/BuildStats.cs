@@ -42,7 +42,7 @@ namespace Glasswake
             dodge = -b.dodge, regen = -b.regen, lifeSteal = -b.lifeSteal
         };
 
-        public string Changes()
+        public string Changes(string empty = "No stat change")
         {
             var text = new System.Collections.Generic.List<string>(6);
             void Append(string name, int value, bool percent = false)
@@ -52,7 +52,7 @@ namespace Glasswake
             Append("HP", health); Append("Melee", melee); Append("Magic", magic); Append("Damage", damagePercent, true);
             Append("Armor", armor); Append("Speed", speed); Append("Accuracy", accuracy); Append("Luck", luck);
             Append("Crit", crit, true); Append("Dodge", dodge, true); Append("Regen", regen); Append("Leech", lifeSteal, true);
-            return text.Count == 0 ? "No stat change" : string.Join("  ·  ", text);
+            return text.Count == 0 ? empty : string.Join("  ·  ", text);
         }
     }
 

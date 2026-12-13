@@ -1525,7 +1525,10 @@ namespace Glasswake
             int height = 140 + rows * 71;
             float top = (FieldHeight - height) / 2;
             var panel = InsetPanel(233, top, 814, height, parent, Gold);
-            ui.Label("Skills", 26, 12, 750, 46, 31, Cream, bold: true, parent: panel);
+            ui.Label(member.Name + " / Skills", 26, 12, 414, 46, 31, Cream, bold: true, parent: panel);
+            if (choose && selectedTarget != null)
+                ui.Label("Target: " + selectedTarget.Definition.name, 446, 12, 342, 46, 18, Gold,
+                    TextAnchor.MiddleRight, parent: panel);
             for (int row = 0; row < perPage && page * perPage + row < skills.Length; row++)
             {
                 var skill = skills[page * perPage + row];
@@ -1550,7 +1553,13 @@ namespace Glasswake
                 else card = ui.Box(26, y, 762, 64, BattleRow, panel).transform;
                 ui.Label(skill.name, 12, 4, 270, 27, 20, affordable ? Cream : Muted, bold: true, parent: card);
                 string essentials = skill.ScalingText + (skill.BreakDamage > 0 ? $"  ·  Break {skill.BreakDamage}" : "");
-                ui.Label(affordable ? essentials : essentials + "  ·  Unavailable", 283, 4, 467, 27, 15,
+                string costHint = skill.Resource switch
+                {
+                    CombatResource.HP => "Must keep 1 HP",
+                    CombatResource.Focus => "Guard for Focus",
+                    _ => "Low Mana"
+                };
+                ui.Label(affordable ? essentials : essentials + "  ·  " + costHint, 283, 4, 467, 27, 15,
                     affordable ? Mint : Rose, TextAnchor.MiddleRight, parent: card);
                 ui.Label(lesson?.detail ?? RecruitDetail(member.Character), 12, 31, 730, 27, 15, Muted, parent: card);
             }
@@ -1829,25 +1838,25 @@ namespace Glasswake
                 autoLabel.color = autoBattle ? Mint : Cream;
             }
             bool planning = member != null;
-            bool canBreakTarget = planning && selectedTarget != null && !battle.Broken(selectedTarget) &&
-                member.Skills.Any(skill => battle.CanUse(member, skill) && skill.BreakDamage >= battle.BreakLeft(selectedTarget));
+            var breaker = planning && selectedTarget != null && !battle.Broken(selectedTarget)
+                ? member.Skills.FirstOrDefault(skill => skill.Tactic != TurnTactic.ActLast &&
+                    battle.CanUse(member, skill) && skill.BreakDamage >= battle.BreakLeft(selectedTarget))
+                : null;
             battleAdvice.text = "";
             if (planning)
             {
                 bool threatened = battle.Threatened(member);
                 bool respondingToSpecial = selectedTarget != null && battle.MarkedTarget(selectedTarget) != null &&
                     !battle.Broken(selectedTarget) && battle.CanActBefore(member, selectedTarget);
-                bool canInterrupt = respondingToSpecial && member.Skills.Any(skill =>
-                    skill.Tactic == TurnTactic.InterruptSpecial && battle.CanUse(member, skill));
-                battleAdvice.text = canInterrupt ? "Interrupt the special."
-                    : respondingToSpecial && canBreakTarget && member.Skills.Any(skill => skill.Tactic != TurnTactic.ActLast &&
-                        battle.CanUse(member, skill) && skill.BreakDamage >= battle.BreakLeft(selectedTarget))
-                        ? "Break to cancel the special."
+                var interrupt = respondingToSpecial ? member.Skills.FirstOrDefault(skill =>
+                    skill.Tactic == TurnTactic.InterruptSpecial && battle.CanUse(member, skill)) : null;
+                battleAdvice.text = interrupt != null ? $"Use {interrupt.name} to interrupt."
+                    : respondingToSpecial && breaker != null ? $"{breaker.name} can Break the special."
                     : threatened ? "Special incoming. Guard to reduce damage."
                     : selectedTarget != null && battle.Broken(selectedTarget) ? "Broken foes take extra damage."
-                    : canBreakTarget ? "A skill can Break this foe."
+                    : breaker != null ? $"{breaker.name} can Break this foe."
                     : member.MaxFocus > 0 && battle.Focus(member) == 0 ? "Guard restores 1 Focus." : "";
-                battleAdvice.color = threatened ? Rose : canBreakTarget ? Mint : Muted;
+                battleAdvice.color = threatened ? Rose : breaker != null ? Mint : Muted;
             }
             battleHelpButton.interactable = !battle.Resolving;
             attackButton.interactable = guardButton.interactable = planning;
@@ -1883,7 +1892,7 @@ namespace Glasswake
                     : (battle.Enraged(enemy) ? "Enraged  /  " : "") + state;
                 targetStates[i].color = battle.Broken(enemy) ? Gold : special ? Rose : Muted;
                 var bar = targetBreakBars[i];
-                bar.color = enemy == selectedTarget && canBreakTarget ? Mint : Gold;
+                bar.color = enemy == selectedTarget && breaker != null ? Mint : Gold;
                 bar.enabled = enemy.Health > 0 && !battle.Broken(enemy);
                 if (bar.enabled)
                     bar.rectTransform.sizeDelta = new Vector2((((RectTransform)targets[i].transform).sizeDelta.x - 18) *
@@ -2120,11 +2129,14 @@ namespace Glasswake
                 ui.Box(x + 14, y + 47, 262, 113, Ink);
                 ui.Picture(reward.art, x + 96, y + 48, 98, 110);
                 var tracked = run.TrackedBuild;
-                if (tracked != null && (reward.Equipment && !duplicate && reward.build == tracked.id ||
-                    reward.Lesson && (reward.id == tracked.lesson || reward.id == tracked.followUpLesson)))
+                bool trackedMatch = tracked != null && (reward.Equipment && !duplicate && reward.build == tracked.id ||
+                    reward.Lesson && (reward.id == tracked.lesson || reward.id == tracked.followUpLesson));
+                string partner = RewardDraft.Pairing(run, reward);
+                string hint = partner != null ? "Pairs with " + partner : trackedMatch ? "Build match" : null;
+                if (hint != null)
                 {
-                    ui.Box(x + 20, y + 130, 94, 23, Panel);
-                    ui.Label("Build match", x + 25, y + 130, 89, 23, 13, Mint, bold: true);
+                    ui.Box(x + 18, y + 132, 254, 24, Panel);
+                    ui.Label(hint, x + 22, y + 132, 246, 24, 15, Mint, TextAnchor.MiddleCenter, true);
                 }
                 ui.Label(reward.name, x + 14, y + 166, 262, 53, 22, Cream, bold: true);
                 var member = reward.Recruit ? run.Find(reward) : null;
@@ -2134,7 +2146,7 @@ namespace Glasswake
                 if (duplicate && !shop) GoldAmount("+" + Mathf.Max(1, reward.price / 2), x + 14, y + 245, 120);
                 string stats = member != null ? "Rank " + member.Rank + " → " + (member.Rank + 1) + "  /  Melee & Magic +1"
                     : reward.Lesson ? "Break " + reward.teaches.BreakDamage : duplicate || reward.Recruit ? ""
-                    : reward.Relic ? "Team  " + reward.aura.Changes() : reward.Modifiers.Changes();
+                    : reward.Relic ? "Team  " + reward.aura.Changes() : reward.Modifiers.Changes("");
                 if (stats.Length > 0) ui.Label(stats, x + 14, y + 244, 262, 35, 14, Mint);
                 else if (reward.Recruit && reward.signature != null)
                     ui.Label(reward.signature.ScalingText, x + 14, y + 244, 262, 35, 14, Mint);

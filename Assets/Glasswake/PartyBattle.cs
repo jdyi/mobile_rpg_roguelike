@@ -543,7 +543,6 @@ namespace Glasswake
             if (skill != null)
             {
                 Pay(member, command.Resource, command.cost);
-                if (skill.guard) guarded.Add(member);
             }
             else
             {
@@ -563,6 +562,11 @@ namespace Glasswake
             var gear = new GearResolution { Hits = hits };
             ApplyGear(member, GearTrigger.Strike, gear, enemy);
             ApplyGear(member, skill != null ? GearTrigger.Skill : GearTrigger.Attack, gear, enemy);
+            if (skill?.guard == true)
+            {
+                guarded.Add(member);
+                ApplyGear(member, GearTrigger.Guard, gear);
+            }
             if (skill?.healing > 0)
             {
                 healed = HealingRecipient();

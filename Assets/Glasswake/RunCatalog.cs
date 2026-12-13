@@ -637,6 +637,44 @@ namespace Glasswake
             return offers.ToArray();
         }
 
+        public static string Pairing(Expedition run, RewardDefinition reward)
+        {
+            if (reward.Recruit || !run.CanAcquire(reward)) return null;
+            foreach (var guide in run.Catalog.builds)
+            {
+                bool lesson = reward.id == guide.lesson || reward.id == guide.followUpLesson;
+                if (!lesson && reward.build != guide.id) continue;
+                foreach (var member in run.Active)
+                {
+                    if (lesson && member.CanLearn(reward))
+                    {
+                        var gear = member.Gear.Values.FirstOrDefault(item => item.build == guide.id);
+                        if (gear != null) return gear.name;
+                    }
+                    if (reward.Equipment && member.CanEquip(reward))
+                    {
+                        var known = member.Lessons.Append(member.Character.OpeningLesson).FirstOrDefault(item =>
+                            item != null && (item.id == guide.lesson || item.id == guide.followUpLesson));
+                        if (known != null) return known.name;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static RewardDefinition BuildDiscovery(Expedition run, RewardDefinition[] available, System.Random random)
+        {
+            var options = available.Where(entry => Pairing(run, entry) != null).ToArray();
+            if (options.Length == 0 && run.BattlesWon == 1)
+            {
+                // A fresh solo run can try the offered tactic in the very next fight.
+                options = available.Where(entry => entry.Lesson && entry.tier == 1 &&
+                    run.Catalog.builds.Any(guide => guide.lesson == entry.id) &&
+                    entry.teaches.Team == TeamTactic.None && entry.teaches.Tactic != TurnTactic.AdvanceSecondary).ToArray();
+            }
+            return options.Length == 0 ? null : options[random.Next(options.Length)];
+        }
+
         public static RewardDefinition[] Roll(Expedition run, System.Random random, int stage,
             IReadOnlyCollection<RewardDefinition> previous = null, bool elevated = false)
         {
@@ -647,9 +685,15 @@ namespace Glasswake
                 (previous == null || !previous.Contains(entry))).ToArray();
             var trackedGear = TrackedGear(run, available, random);
             var trackedLesson = TrackedLesson(run, available);
+            var discovery = run.TrackedBuild == null ? BuildDiscovery(run, available, random) : null;
             int luck = run.Luck;
             for (int i = 0; i < 4; i++)
             {
+                if (i == 2 && discovery != null && !offers.Contains(discovery))
+                {
+                    offers.Add(discovery);
+                    continue;
+                }
                 if (i == 2 && trackedLesson != null && !offers.Contains(trackedLesson))
                 {
                     offers.Add(trackedLesson);
@@ -680,6 +724,7 @@ namespace Glasswake
                 bool lesson = !recruit && (i == 2 && stage <= 2 || random.NextDouble() < .27);
                 var candidates = remaining.Where(entry => recruit ? entry.Recruit : lesson ? entry.Lesson && entry.tier <= tier : entry.Equipment).ToList();
                 if (candidates.Count == 0) candidates = remaining.Where(entry => entry.Equipment).ToList();
+                if (candidates.Count == 0) candidates = remaining.ToList();
                 if (candidates.Count == 0) break;
                 var pool = candidates.Where(x => x.tier <= tier).ToList();
                 int availableTier = pool.Count > 0 ? pool.Max(x => x.tier) : candidates.Min(x => x.tier);
