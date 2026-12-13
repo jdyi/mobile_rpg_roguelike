@@ -117,6 +117,62 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "mana-auto")
+            {
+                var team = new Expedition(catalog, catalog.rewards.Single(entry => entry.id == "mira"), new[] { "mira" });
+                var mage = team.Leader;
+                mage.Health = mage.MaxHealth() / 4;
+                var foe = new FoeDefinition { name = "Sentry", health = 100, power = 3 };
+                var fight = new PartyBattle(team, new System.Random(seed), new[] { foe }, false);
+                var funded = fight.AutoOrder(mage).Order;
+                mage.Mana = 0;
+                var empty = fight.AutoOrder(mage).Order;
+                foe.specialEvery = 1;
+                fight = new PartyBattle(team, new System.Random(seed), new[] { foe }, false);
+                var threatened = fight.AutoOrder(mage).Order;
+                record($"AUTO | wounded Mira: funded={funded}, empty={empty}, threatened={threatened}");
+                AcceptanceAssert(funded == Order.Skill && empty == Order.Attack && threatened == Order.Guard,
+                    "A Mana-only actor should guard for a threat, never to refill nonexistent Focus");
+                record("PASS | Mana-only Auto Battle chooses usable actions");
+                yield break;
+            }
+            if (planId == "order-review")
+            {
+                saveExpedition = false;
+                BeginRun();
+                run.Apply(catalog.rewards.Single(entry => entry.id == "rumble"));
+                var foe = run.CurrentWave.encounters[0];
+                StartBattle(Enumerable.Repeat(foe, 8).ToArray(), false);
+                yield return new WaitForSecondsRealtime(.5f);
+                targets[7].onClick.Invoke();
+                AcceptanceClick("Skills");
+                var labels = rulesOverlay.GetComponentsInChildren<Text>();
+                string shown = labels.Single(label => label.text.StartsWith("Target:")).text;
+                bool identified = shown.Contains("#8") && shown.Contains(foe.name);
+                AcceptanceClick("Aether Dart");
+                string order = battleParty[0].State.text;
+                bool describesOrder = order.Contains("Aether Dart") && order.Contains("#8");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "queued-order.png");
+                targets[0].onClick.Invoke();
+                AcceptanceClick("Undo");
+                bool restored = battle.Selecting == run.Leader && selectedTarget == battle.Enemies[7];
+                record($"TARGET | {shown} | queued: {order} | after Undo: #{selectedTarget.FormationIndex + 1}");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "undo-target.png");
+                AcceptanceAssert(identified && describesOrder && restored,
+                    "Duplicate target identity, queued skill or original target was lost during party planning");
+                AcceptanceClick("Skills");
+                AcceptanceClick("Aether Dart");
+                yield return new WaitForSecondsRealtime(.2f);
+                AcceptanceClick("Guard");
+                float deadline = Time.unscaledTime + 8;
+                while (Time.unscaledTime < deadline && !(lastActor == run.Leader && impactPresented && lastTarget != null))
+                    yield return null;
+                AcceptanceAssert(lastTarget == battle.Enemies[7], "Corrected order hit the wrong formation slot");
+                record("PASS | queued, inspected, undid and recast Aether Dart on the eighth identical foe");
+                yield break;
+            }
             if (planId == "build-discovery")
             {
                 saveExpedition = false;

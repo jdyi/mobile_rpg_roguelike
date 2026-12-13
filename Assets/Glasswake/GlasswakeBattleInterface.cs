@@ -163,6 +163,9 @@ namespace Glasswake
                 var name = ui.Label("", 39, 0, 116, 18, 16, Cream, bold: true, parent: root);
                 var vitals = ui.Label("", 152, 0, 195, 18, 13, Cream, TextAnchor.MiddleRight, parent: root);
                 var state = ui.Label("", 39, 16, 189, 15, 12, Muted, parent: root);
+                state.resizeTextForBestFit = true;
+                state.resizeTextMinSize = 10;
+                state.resizeTextMaxSize = 12;
                 ui.Box(231, 23, 115, 4, Ink, root);
                 var health = ui.Box(231, 23, 115, 4, Mint, root);
                 battleParty.Add((back, accent, name, vitals, state, health));
@@ -180,11 +183,11 @@ namespace Glasswake
             row.Vitals.text = $"{ally.Health}/{maximum} HP" +
                 (ally.MaxMana > 0 ? $"   {ally.Mana} MP" : "") +
                 (ally.MaxFocus > 0 ? $"   {battle.Focus(ally)} Focus" : "");
-            string order = battle.Planned(ally)?.ToString();
+            string order = battle.Resolving ? null : battle.PlannedAction(ally);
             string state = threatened ? "Special incoming" : battle.StateText(ally);
             if (ally.Health <= 0) state = "Fallen";
-            else if (!string.IsNullOrEmpty(order)) state = order + (state.Length > 0 ? " · " + state : "");
-            row.State.text = $"Lv. {ally.Level}" + (state.Length > 0 ? " · " + state : "");
+            else if (order != null) state = threatened ? order + " / Special incoming" : order;
+            row.State.text = order != null ? state : $"Lv. {ally.Level}" + (state.Length > 0 ? " · " + state : "");
             row.State.color = threatened ? Rose : Muted;
             row.Health.rectTransform.sizeDelta = new Vector2(115 * Mathf.Clamp01(ally.Health / (float)maximum), 4);
             row.Health.color = ally.Health * 3 <= maximum ? Rose : Mint;

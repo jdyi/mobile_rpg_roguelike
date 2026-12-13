@@ -1428,7 +1428,9 @@ namespace Glasswake
 
         private void UndoOrder()
         {
-            battle.Undo();
+            if (!battle.Undo(out var target)) return;
+            if (target != null) selectedTarget = target;
+            nextManualOrder = 0;
             RefreshBattle();
         }
 
@@ -1527,8 +1529,11 @@ namespace Glasswake
             var panel = InsetPanel(233, top, 814, height, parent, Gold);
             ui.Label(member.Name + " / Skills", 26, 12, 414, 46, 31, Cream, bold: true, parent: panel);
             if (choose && selectedTarget != null)
-                ui.Label("Target: " + selectedTarget.Definition.name, 446, 12, 342, 46, 18, Gold,
+            {
+                string slot = battle.Enemies.Length > 1 ? $"#{selectedTarget.FormationIndex + 1} " : "";
+                ui.Label("Target: " + slot + selectedTarget.Definition.name, 446, 12, 342, 46, 18, Gold,
                     TextAnchor.MiddleRight, parent: panel);
+            }
             for (int row = 0; row < perPage && page * perPage + row < skills.Length; row++)
             {
                 var skill = skills[page * perPage + row];

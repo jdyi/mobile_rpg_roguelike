@@ -152,6 +152,14 @@ namespace Glasswake
         private void RestoreFocus(PartyMember member, int amount) =>
             focus[member] = Math.Min(member.MaxFocus, focus[member] + amount);
         public Order? Planned(PartyMember member) => orders.Find(x => x.Member == member)?.Order;
+        public string PlannedAction(PartyMember member)
+        {
+            var turn = orders.Find(entry => entry.Member == member);
+            if (turn == null) return null;
+            string action = turn.Skill?.name ?? turn.Order.ToString();
+            return turn.Target == null || Enemies.Length == 1 ? action : $"{action} #{turn.Target.FormationIndex + 1}";
+        }
+
         public bool Enraged(EnemySlot enemy) => enraged.Contains(enemy);
         public bool SpecialThisRound(EnemySlot enemy) => !interruptedSpecials.Contains(enemy) && !enemyActionsSpent.Contains(enemy) &&
             enemy.Definition.specialEvery > 0 &&
@@ -231,10 +239,14 @@ namespace Glasswake
             return true;
         }
 
-        public bool Undo()
+        public bool Undo() => Undo(out _);
+
+        public bool Undo(out EnemySlot target)
         {
+            target = null;
             if (Resolving || orders.Count == 0) return false;
             var previous = orders[^1];
+            target = previous.Target;
             selecting = run.Active.IndexOf(previous.Member);
             orders.RemoveAt(orders.Count - 1);
             return true;
@@ -694,7 +706,7 @@ namespace Glasswake
         {
             var target = Enemies.Where(enemy => enemy.Health > 0)
                 .OrderByDescending(enemy => enemy.State.Broken).ThenBy(enemy => enemy.Health).First();
-            if (Threatened(member) || Focus(member) == 0 && member.Health * 3 < member.MaxHealth())
+            if (Threatened(member) || member.MaxFocus > 0 && Focus(member) == 0 && member.Health * 3 < member.MaxHealth())
                 return (Order.Guard, null, null);
             bool needsHeal = run.Active.Any(ally => ally.Health > 0 && ally.Health * 5 < ally.MaxHealth() * 3);
             var stats = member.Stats();
