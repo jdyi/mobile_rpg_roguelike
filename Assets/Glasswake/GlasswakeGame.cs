@@ -104,7 +104,7 @@ namespace Glasswake
         private bool BossWindup => windupPose == MotionPose.Skill && lastActor is EnemySlot caster &&
             !string.IsNullOrEmpty(caster.Definition.specialPattern);
         private float ActionDuration => StudyActor ? Beats[motionStudy-1].x : BossWindup ? 1.02f :
-            travellingSpell ? .72f : battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
+            battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
         private BattleImpact actionImpact;
         private MotionPose windupPose;
         private readonly Dictionary<object, int> healthBeforeImpact = new();
@@ -1333,7 +1333,7 @@ namespace Glasswake
             figures.Clear();
 
             bool grid = battle.Enemies.Length > 4;
-            DrawKilnScenery(grid);
+            DrawStandards();
             for (int i = 0; i < battle.Enemies.Length; i++)
             {
                 var enemy = battle.Enemies[i];
@@ -1368,11 +1368,6 @@ namespace Glasswake
                 figures.Add(member, figure);
             }
 
-            travellingSpell=false;
-            spellShadow=ui.Glow(0,0,31,9,new Color(.12f,.10f,.20f,.69f));
-            spellShadow.rectTransform.pivot=Vector2.one*.5f;
-            spellFlight=KilnImage("Aether in flight",60);
-            spellShadow.enabled=spellFlight.enabled=false;
             impactSprite = ui.Picture("fx_slash", 0, 0, 150, 124);
             bossEffects.Clear();
             for (int i = 0; i < run.Active.Count; i++)
@@ -1450,9 +1445,8 @@ namespace Glasswake
             if (rulesOverlay != null) return;
             if (battle.Resolving && impactPresented && Time.unscaledTime >= responseAt)
             {
-                if (battle.PreviewNext(out lastActor, out windupPose, out facingTarget, out var previewSkill))
+                if (battle.PreviewNext(out lastActor, out windupPose, out facingTarget))
                 {
-                    BeginSpellFlight(previewSkill);
                     actionStarted = Time.unscaledTime;
                     responseAt = actionStarted + ActionDuration;
                     lastTarget = null;
@@ -1615,7 +1609,6 @@ namespace Glasswake
                 actionStarted = Time.unscaledTime - ActionDuration * ContactBeat;
                 responseAt = actionStarted + ActionDuration;
                 impactPresented = true;
-                StrikeScenery();
                 sounds.Impact(actionImpact);
                 RefreshBattle();
             }
@@ -1709,7 +1702,7 @@ namespace Glasswake
             }
             while (extraNumber < extraImpactAmounts.Count) extraImpactAmounts[extraNumber++].enabled = false;
 
-            AnimateKiln(progress);
+            AnimateStandards();
             DrawBossEffects(impact, rise, progress);
             impactSprite.enabled = impact && progress < .83f && actionImpact.Effect != "miss" && actionImpact.Affected == null;
             impactAmount.enabled = impact && (actionImpact.Damage > 0 || actionImpact.Effect == "miss");

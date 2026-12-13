@@ -1644,8 +1644,8 @@ def draw_party_and_enemies():
     bake()
     gold_coin()
     house_key().save("house_key")
-    from DrawKilnMotion import export as kiln_motion
-    kiln_motion()
+    from DrawSceneryMotion import export as scenery_motion
+    scenery_motion()
     draw_dust()
     draw_target_arrow()
 

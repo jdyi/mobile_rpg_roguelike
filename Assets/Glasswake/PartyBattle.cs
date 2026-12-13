@@ -302,11 +302,10 @@ namespace Glasswake
                 pending.Enqueue(turn);
         }
 
-        public bool PreviewNext(out object actor, out MotionPose pose, out object facingTarget, out SkillDefinition previewSkill)
+        public bool PreviewNext(out object actor, out MotionPose pose, out object facingTarget)
         {
             actor = null;
             facingTarget = null;
-            previewSkill = null;
             pose = MotionPose.BattleIdle;
             if (Won || Lost) return false;
             foreach (var turn in pending)
@@ -332,7 +331,6 @@ namespace Glasswake
                 if (turn.Member != null && !turn.StatusTick && !turn.ChargeRelease)
                 {
                     var skill = pose == MotionPose.Skill ? EchoProfile(turn.Member, turn.Skill) : null;
-                    previewSkill = skill;
                     facingTarget = skill?.healing > 0 ? HealingRecipient() :
                         turn.Target?.Health > 0 ? turn.Target : turn.Target == null ? null : Enemies.First(e => e.Health > 0);
                 }

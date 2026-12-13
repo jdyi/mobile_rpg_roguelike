@@ -117,7 +117,7 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
-            if(planId=="kiln-motion")
+            if(planId=="cast-motion")
             {
                 saveExpedition=false;
                 BeginRun();
@@ -132,31 +132,31 @@ namespace Glasswake
                 }
                 var foe=new FoeDefinition {name="Bramble Slime",art="slime",attack="Nudge",health=350,speed=-12};
                 StartBattle(new[]{foe},false);
-                var pot=arenaPots[0];
-                bool cracked=false, flight=false, flash=false, bounced=false;
-                float deadline=Time.unscaledTime+20;
-                while(Time.unscaledTime<deadline && !pot.Settled)
+                bool attacked = false, cast = false;
+                float deadline = Time.unscaledTime + 20;
+                while (!cast && Time.unscaledTime < deadline)
                 {
-                    if(battle.Selecting!=null)
+                    if (battle.Selecting != null)
                     {
-                        if(pot.Damage==0) Submit(Order.Attack,battle.Enemies[0]);
-                        else Submit(Order.Skill,battle.Enemies[0],run.Leader.Character.OpeningLesson.teaches);
+                        if (attacked) Submit(Order.Skill, battle.Enemies[0], run.Leader.Character.OpeningLesson.teaches);
+                        else Submit(Order.Attack, battle.Enemies[0]);
                     }
                     yield return new WaitForEndOfFrame();
-                    if(!cracked && pot.Damage==1){cracked=true;AcceptanceCapture(output,"cracked.png");}
-                    if(!flight && spellFlight.enabled && spellFlight.rectTransform.anchoredPosition.x<castOrigin.x-60)
-                    {flight=true;AcceptanceCapture(output,"flight.png");}
-                    if(!flash && pot.Damage==2 && pot.Flash.enabled)
-                    {flash=true;AcceptanceCapture(output,"shatter.png");}
-                    if(!bounced && flash && Time.unscaledTime-pot.BrokenAt>.34f)
-                    {bounced=true;AcceptanceCapture(output,"falling.png");}
+                    if (lastActor != run.Leader || !impactSprite.enabled || lastTarget != battle.Enemies[0]) continue;
+                    if (!attacked && actionImpact.Pose == MotionPose.Attack)
+                    {
+                        attacked = true;
+                        AcceptanceCapture(output, "ren-strike.png");
+                    }
+                    if (actionImpact.Pose == MotionPose.Skill && actionImpact.Damage > 0)
+                    {
+                        cast = true;
+                        AcceptanceCapture(output, "ren-cast.png");
+                    }
                 }
-                yield return new WaitForEndOfFrame();
-                AcceptanceCapture(output,"settled.png");
-                yield return new WaitForSecondsRealtime(.55f);
-                AcceptanceAssert(cracked && flight && flash && bounced && pot.Settled &&
-                    pot.Chips.All(chip=>chip.enabled),"Missing a kiln animation beat");
-                record("PASS | attack cracked pottery, spell crossed arena, shards flashed, bounced and settled");
+                AcceptanceAssert(attacked && cast, "Ren must land a weapon hit and a skill with visible target effects");
+                yield return new WaitForSecondsRealtime(.5f);
+                record("PASS | Ren's attack and spell both landed with visible target effects");
                 yield break;
             }
             if(planId=="touch-review")
