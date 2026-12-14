@@ -490,6 +490,9 @@ namespace Glasswake
                     case GearEffect.LastWard:
                         if (member.Health * 2 <= member.MaxHealth()) state.Barrier = Math.Min(24, state.Barrier + amount);
                         break;
+                    case GearEffect.BurningSkillPower:
+                        if (enemy.State.Strength(CombatStatus.Burn) > 0) result.Power += amount + member.Stats().magic / 2;
+                        break;
                     case GearEffect.BurnCascade: result.CascadePower += amount; break;
                     case GearEffect.StealTurn: result.CanSteal = result.StartedHasted; break;
                     case GearEffect.DelayBurning: result.DelayBurning = true; break;
@@ -612,7 +615,7 @@ namespace Glasswake
             int rawDamage, damage;
             if (skill != null)
             {
-                rawDamage = DamageRules.Scale(power, skill.scaling * hits, skill.power + gear.Power, stats.damagePercent);
+                rawDamage = DamageRules.Scale(power, member.Scaling(skill) * hits, skill.power + gear.Power, stats.damagePercent);
                 if (replaying) rawDamage = Math.Max(1, rawDamage * 70 / 100);
                 damage = MitigateStrike(enemy, rawDamage, type, skill.pierce, gear.ArmorPierce);
             }
@@ -729,7 +732,7 @@ namespace Glasswake
             var skill = member.Skills.Where(option => CanUse(member, option))
                 .OrderByDescending(option => DamageRules.Scale(option.Resource == CombatResource.HP ? member.MaxHealth()
                     : option.Type == DamageType.Magic ? stats.magic : stats.melee,
-                    option.scaling * option.hits, option.power, stats.damagePercent) + option.pressure * 2 +
+                    member.Scaling(option) * option.hits, option.power, stats.damagePercent) + option.pressure * 2 +
                     (needsHeal ? option.healing * 2 : 0) + (Enemies.Count(enemy => enemy.Health > 0) > 2 ? option.splash / 8 : 0) -
                     option.cost * 2).FirstOrDefault();
             return skill == null ? (Order.Attack, target, null) : (Order.Skill, target, skill);

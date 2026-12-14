@@ -1564,8 +1564,8 @@ namespace Glasswake
                     card = use.transform;
                 }
                 else card = ui.Box(26, y, 762, 64, BattleRow, panel).transform;
-                ui.Label(skill.name, 12, 4, 270, 27, 20, affordable ? Cream : Muted, bold: true, parent: card);
-                string essentials = skill.ScalingText + (skill.BreakDamage > 0 ? $"  ·  Break {skill.BreakDamage}" : "");
+                ui.Label(member.SkillRank(skill) > 1 ? skill.name + " R" + member.SkillRank(skill) : skill.name, 12, 4, 270, 27, 20, affordable ? Cream : Muted, bold: true, parent: card);
+                string essentials = skill.DescribeScaling(member.Scaling(skill)) + (skill.BreakDamage > 0 ? $"  ·  Break {skill.BreakDamage}" : "");
                 string costHint = skill.Resource switch
                 {
                     CombatResource.HP => "Must keep 1 HP",
@@ -2130,9 +2130,9 @@ namespace Glasswake
             if (currentHouse.lessons)
             {
                 var lessons = RewardDraft.RollLessons(run, random, run.Leader.Level, previous);
-                if (lessons.Length > 0) return lessons;
+                if (lessons.Length > 0) return RewardDraft.IncludeFusion(run, lessons);
             }
-            return RewardDraft.RollEquipment(run, random, run.Leader.Level, previous);
+            return RewardDraft.IncludeFusion(run, RewardDraft.RollEquipment(run, random, run.Leader.Level, previous));
         }
 
         private void DrawOffers(int y, bool shop)
@@ -2156,7 +2156,7 @@ namespace Glasswake
                 ui.Frame(x, y, 290, 405, reward.tier == 1 ? Rule : rarity, Panel);
                 if (reward.tier > 1) ui.Box(x + 12, y + 2, 266, 3, rarity);
                 var build = reward.Equipment ? run.Catalog.FindBuild(reward.build) : null;
-                string tag = TierName(reward.tier) + "  /  " + (reward.Recruit ? "Secondary character" :
+                string tag = TierName(reward.tier) + "  /  " + (reward.fusionOnly ? "Slime fusion" : reward.Recruit ? "Secondary character" :
                     reward.Lesson ? "Skill" : build?.name ?? reward.SlotLabel);
                 ui.Label(tag, x + 14, y + 11, 262, 28, 16, reward.tier == 1 ? Muted : rarity, bold: true);
                 ui.Box(x + 14, y + 47, 262, 113, Ink);
@@ -2172,12 +2172,12 @@ namespace Glasswake
                     ui.Label(hint, x + 22, y + 132, 246, 24, 15, Mint, TextAnchor.MiddleCenter, true);
                 }
                 ui.Label(reward.name, x + 14, y + 166, 262, 53, 22, Cream, bold: true);
-                var member = reward.Recruit ? run.Find(reward) : null;
-                string comparison = reward.Recruit ? $"Lv. {member?.Level ?? run.Leader.Level}   /   {reward.signature?.name ?? reward.skill}" : reward.Lesson ? reward.teaches.ScalingText
+                string comparison = reward.fusionOnly ? $"Lv. {run.FusionLevel}   /   {reward.signature.name}"
+                    : reward.Recruit ? $"Lv. {run.Leader.Level}   /   {reward.signature?.name ?? reward.skill}" : reward.Lesson ? reward.teaches.ScalingText
                     : duplicate ? "Already in the pack" : string.IsNullOrEmpty(reward.ActivationText) ? reward.SlotLabel : reward.ActivationText;
                 ui.Label(comparison, x + 14, y + 219, 262, 28, 14, Muted);
                 if (duplicate && !shop) GoldAmount("+" + Mathf.Max(1, reward.price / 2), x + 14, y + 245, 120);
-                string stats = member != null ? "Rank " + member.Rank + " → " + (member.Rank + 1) + "  /  Melee & Magic +1"
+                string stats = reward.fusionOnly ? "Moss + Cinder + Tide"
                     : reward.Lesson ? "Break " + reward.teaches.BreakDamage : duplicate || reward.Recruit ? ""
                     : reward.Relic ? "Team  " + reward.aura.Changes() : reward.Modifiers.Changes("");
                 if (stats.Length > 0) ui.Label(stats, x + 14, y + 244, 262, 35, 14, Mint);
@@ -2191,7 +2191,8 @@ namespace Glasswake
                 description.resizeTextMinSize = 15;
                 description.resizeTextMaxSize = 18;
                 var button = ui.Action(shop ? (bought ? "Sold" : "")
-                    : reward.Recruit ? (member != null ? "Raise rank" : run.Active.Count == Expedition.PartyLimit ? "Choose replacement" : "Recruit")
+                    : reward.fusionOnly ? "Merge slimes"
+                    : reward.Recruit ? (run.Active.Count == Expedition.PartyLimit ? "Choose replacement" : "Recruit")
                     : duplicate ? "Salvage" : reward.Lesson ? "Take lesson" : reward.Item ? "Take item" : "Take equipment",
                     x + 13, y + 349, 264, 43, () => ChooseReward(reward, shop), !shop);
                 button.interactable = canChoose;
@@ -2226,7 +2227,15 @@ namespace Glasswake
                 return;
             }
 
-            if (phase != Phase.Draft || reward.Recruit && !run.CanRecruit(reward)) return;
+            if (phase != Phase.Draft) return;
+            if (reward.fusionOnly)
+            {
+                if (!offers.Contains(reward) || run.FuseSlimes() == null) return;
+                fieldNotice = "Rainbow Slime joined. Spare equipment is in the pack.";
+                FinishDraft();
+                return;
+            }
+            if (reward.Recruit && !run.CanRecruit(reward)) return;
             if (run.CanAcquire(reward))
             {
                 AskAssignment(reward);
@@ -2254,7 +2263,7 @@ namespace Glasswake
             ui.Frame(194, 121, 892, 480, TierColor(reward.tier), Panel, parent);
             ui.Picture(reward.art, 225, 149, 88, 88, parent);
             ui.Label(reward.name, 334, 147, 714, 45, 30, Cream, bold: true, parent: parent);
-            string question = reward.Lesson ? "Who should learn this skill?" :
+            string question = reward.Lesson ? "Who should learn or improve this skill?" :
                 reward.Item ? "Who should carry this item?" : "Who should equip this gear?";
             ui.Label(question, 334, 192, 714, 43, 20, Muted, parent: parent);
 
@@ -2270,11 +2279,13 @@ namespace Glasswake
                 choice.interactable = available;
                 ui.Picture(member.Character.art, 8, 5, 77, 95, choice.transform);
                 ui.Label(member.Name, 92, 8, 298, 29, 21, Cream, bold: true, parent: choice.transform);
-                string detail = !compatible ? "Cannot use this resource" : reward.Lesson ? (available ? "Learn " + reward.teaches.name : "Already knows this skill")
+                string detail = !compatible ? "Cannot use this resource" : reward.Lesson ? (member.SkillRank(reward.teaches) == 0 ? "Learn " + reward.teaches.name : $"Rank {member.SkillRank(reward.teaches)} to {member.SkillRank(reward.teaches) + 1}")
                     : !available ? "Already equipped" : reward.Item ? "Carry this item" :
                     reward.Weapon && equipped != null ? "Choose a weapon to replace" :
                     equipped == null ? reward.SlotLabel : "Replaces " + equipped.name;
                 ui.Label(detail, 92, 38, 298, 28, 16, Muted, parent: choice.transform);
+                if (available && reward.Lesson && member.SkillRank(reward.teaches) > 0)
+                    ui.Label("+20% of base scaling", 92, 66, 298, 32, 15, Mint, parent: choice.transform);
                 if (available && reward.Equipment)
                 {
                     string changes = reward.Relic ? "Team  " + (reward.aura - (equipped?.aura ?? default)).Changes()
@@ -2309,7 +2320,7 @@ namespace Glasswake
             if (reward.Lesson)
             {
                 if (!run.Teach(reward, member)) return;
-                fieldNotice = member.Name + " learned " + reward.teaches.name + ".";
+                fieldNotice = member.Name + " gained " + reward.name + " rank " + member.SkillRank(reward.teaches) + ".";
             }
             else
             {
@@ -2492,7 +2503,7 @@ namespace Glasswake
                     (browsingPack && wearer != null ? "   ·   " + wearer.Name : "");
                 ui.Label(source, x + 84, y + 35, 357, 25, 16, Mint);
                 ui.Label(reward.detail, x + 84, y + 65, 480, 35, 15, Muted, TextAnchor.UpperLeft);
-                string action = lessons ? "Teach" : !browsingPack ? "Remove" : items ? "Carry" : "Equip";
+                string action = lessons ? (gearRecipient.SkillRank(reward.teaches) > 0 ? "Rank up" : "Teach") : !browsingPack ? "Remove" : items ? "Carry" : "Equip";
                 var button = ui.Action(action, x + 448, y + 13, 126, 43, () =>
                 {
                     if (lessons || browsingPack) AssignReward(reward, gearRecipient);
@@ -2514,7 +2525,7 @@ namespace Glasswake
 
         private void DrawBuildButton(float x, float y)
         {
-            string title = run.TrackedBuild == null ? "Build guide" : "Builds  /  " + run.TrackedBuild.name;
+            string title = run.TrackedBuild == null ? "Build guide" : run.TrackedBuild.Fusion ? "Slime fusion" : "Builds  /  " + run.TrackedBuild.name;
             ui.Action(title, x, y, 218, 40, () => ShowBuildGuide(0));
         }
 
@@ -2548,7 +2559,7 @@ namespace Glasswake
                 ui.Frame(108, y, 1064, 81, tracked ? Gold : Rule, Ink, parent);
                 ui.Label(build.name, 125, y + 4, 811, 27, 20, tracked ? Gold : Cream, bold: true, parent: parent);
                 ui.Label(build.plan, 125, y + 31, 810, 21, 15, Cream, parent: parent);
-                string gear = string.Join(" + ", run.Catalog.rewards.Where(x => x.Equipment && x.build == build.id).Select(x => x.name));
+                string gear = build.Fusion ? string.Join(" + ", build.ingredients.Select(id => run.Catalog.rewards.Single(entry => entry.id == id).name)) : string.Join(" + ", run.Catalog.rewards.Where(x => x.Equipment && x.build == build.id).Select(x => x.name));
                 ui.Label(gear + "   /   " + build.skills, 125, y + 53, 810, 24, 15, Mint, parent: parent);
                 ui.Action(tracked ? "Untrack" : "Track build", 962, y + 21, 186, 39, () =>
                 {

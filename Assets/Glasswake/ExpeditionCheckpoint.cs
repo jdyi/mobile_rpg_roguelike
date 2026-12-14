@@ -36,10 +36,20 @@ namespace Glasswake
     }
 
     [Serializable]
+    internal sealed class SavedSkillRank
+    {
+        public string skill;
+        public int bonus;
+    }
+
+    [Serializable]
     internal sealed class MemberData
     {
         public string character;
         public int health, rank, mana, level, experience;
         public string[] gear, lessons;
+        public BuildStats inherited;
+        public int extraMana, extraFocus;
+        public SavedSkillRank[] skillRanks;
     }
 }

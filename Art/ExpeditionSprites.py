@@ -71,6 +71,12 @@ FORMS = {
     "shield":"escort_shield guard_shield ward_shield cleanse_ward stout_buckler",
     "rod":"focus_rod fire_rod frost_rod poison_wand",
 }
+FORMS["rod"] += " reed_wand"
+FORMS["drop"] += " heart_seed"
+FORMS["brace"] += " iron_grip"
+FORMS["crystal"] += " spellglass pulse_stone"
+FORMS["vest"] += " marrow_vest"
+FORMS["badge"] += " flashover"
 FORM={item:key for key,ids in FORMS.items() for item in ids.split()}
 
 def silhouette(item):

@@ -2,12 +2,12 @@
 
 Open **Build guide** from the party pack, a reward screen, or camp. Track one build to get offers for its eligible gear and a recommended lesson. Higher-tier gear and lessons unlock later in the expedition.
 
-You can equip a blade, ward, sigil, and relic on each party member. Common equipment raises a single stat. Specialist pieces add combat effects or party-wide trade-offs. You can combine pieces from different builds.
+Each party member can equip two weapons, one piece of equipment per body part, and distinct carried items. See the [complete item and build list](ITEMS.md) for every reward and the slime fusion recipe. Specialist pieces add combat effects or party-wide trade-offs. You can combine pieces from different builds.
 
 | Build | Core equipment | Skills | Game plan |
 | --- | --- | --- | --- |
 | Blood Drinker | Marrowfang + Blood Vow | Cleave or Twin Thrust | Convert damage into recovery. Use a hard-hitting skill while wounded. |
-| Cinder Mage | Kiln Rod + Wickkeeper Seal | Hearth Spark or Cinder Fan | With Wickkeeper Seal, finish a burning foe beside a weak target. Each lethal jump gains 4 power and can reach the next foe. Kiln Rod strengthens the Burn that fuels the first jump. |
+| Cinder Mage | Kiln Rod + Wickkeeper Seal + Flashover Sigil | Hearth Spark or Cinder Fan | With Flashover Sigil, finish a burning foe beside a weak target. Each lethal jump gains 4 power and can reach the next foe. Kiln Rod strengthens the Burn that fuels the first jump. |
 | Spore Alchemist | Sporeglass Rod + Briar Vivarium | Spore or Briar Grasp | Make Poison your long-fight damage engine. Guard while it ticks. |
 | Winter Controller | Hoarfrost Rod + Whiteout Pin | Frostbite or Riptide | Chill the fastest enemy, then act first and hammer its Break bar. |
 | Mark and Shatter | Fracture Mirror + Fracture Ring | Mirror Mark | Expose targets with Magic before a second fighter unloads. |

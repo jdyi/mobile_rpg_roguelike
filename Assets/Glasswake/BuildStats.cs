@@ -64,14 +64,15 @@ namespace Glasswake
         public bool pierce, guard, spreadStatus;
         public DamageType Type => damage == "Magic" ? DamageType.Magic : DamageType.Melee;
         public CombatResource Resource => ResourceRules.Parse(resource);
-        public string ScalingStat => Resource == CombatResource.HP ? "Max HP" : Type == DamageType.Magic ? "Magic" : "Attack";
+        public string ScalingStat => Resource == CombatResource.HP ? "Max HP" : Type == DamageType.Magic ? "Magic" : "Melee";
         [NonSerialized] public TurnTactic Tactic;
         [NonSerialized] public ElementTactic Element;
         [NonSerialized] public BreakTactic Break;
         [NonSerialized] public TeamTactic Team;
         [NonSerialized] public DelayedTactic Delayed;
         public int BreakDamage => hits + 1 + pressure;
-        public string ScalingText => ScalingStat + " " + scaling + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " " + Resource +
+        public string ScalingText => DescribeScaling(scaling);
+        public string DescribeScaling(int coefficient) => ScalingStat + " " + coefficient + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " " + Resource +
             (extraTargets > 0 ? "  /  Splash +" + extraTargets : "");
 
         public void Validate(string id)

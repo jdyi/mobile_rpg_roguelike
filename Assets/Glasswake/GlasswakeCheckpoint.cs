@@ -163,8 +163,11 @@ namespace Glasswake
                 throw new InvalidDataException("The saved encounter or cottage is missing.");
 
             var entries = catalog.AllRewards.ToDictionary(entry => entry.id);
-            var restoredOffers = saved.offers?.Select(id => entries[id]).Where(entry => !entry.Recruit || restoredRun.CanRecruit(entry)).ToArray()
+            var restoredOffers = saved.offers?.Select(id => entries[id]).Where(entry => !entry.Recruit || restoredRun.CanRecruit(entry) || entry.fusionOnly && restoredRun.CanFuseSlimes).ToArray()
                 ?? Array.Empty<RewardDefinition>();
+            if (screen == Phase.Draft && !saved.chestDraft && restoredOffers.Length < (saved.offers?.Length ?? 0))
+                restoredOffers = restoredOffers.Concat(RewardDraft.Roll(restoredRun, new System.Random(), restoredRun.Leader.Level,
+                    restoredOffers, special != null)).Take(4).ToArray();
             var restoredLessons = saved.campLessons?.Select(id => entries[id]).ToArray();
             var restoredPurchases = saved.campPurchases?.Select(id => entries[id]).ToArray() ?? Array.Empty<RewardDefinition>();
             FoeDefinition[] foes = null;
@@ -222,7 +225,7 @@ namespace Glasswake
             battleGold = saved.battleGold;
             battleStartingLevels = saved.battleStartingLevels ?? Array.Empty<int>();
             paidRefreshes = saved.paidRefreshes;
-            offers = restoredOffers;
+            offers = screen == Phase.Draft ? RewardDraft.IncludeFusion(run, restoredOffers.Distinct().ToArray()) : restoredOffers;
             campLessonOffers = restoredLessons;
             campPurchases.Clear();
             campPurchases.UnionWith(restoredPurchases);

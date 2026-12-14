@@ -117,6 +117,82 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "reward-progression")
+            {
+                saveExpedition = false;
+                BeginRun();
+                RewardDefinition Item(string id) => catalog.rewards.Single(entry => entry.id == id);
+                var nail = Item("blood_nail");
+                var hero = run.Leader;
+                run.Apply(Item("ash_sword"));
+                run.Apply(Item("reed_wand"));
+                AcceptanceAssert(hero.Weapons.Select(item => item.WeaponType).Distinct().Count() == 2, "Hybrid weapon access");
+                run.Apply(nail);
+                run.TrackedBuild = catalog.FindBuild("slime_fusion");
+                offers = RewardDraft.Roll(run, random, 1);
+                AcceptanceAssert(offers.Contains(Item("pip")), "Tracked slime missing");
+                Open(Phase.Draft);
+                ChooseReward(nail, false);
+                AcceptanceAssert(rulesOverlay.GetComponentsInChildren<Text>().Any(label => label.text == "Rank 1 to 2"), "Rank preview");
+                AcceptanceClick("Teach Ren");
+                AcceptanceAssert(hero.SkillRank(nail.teaches) == 2 && hero.Scaling(nail.teaches) == 44 &&
+                    hero.Skills.Count(skill => skill.name == nail.name) == 1, "Repeat Blood Nail");
+                foreach (var id in new[] { "pip", "red_slime", "blue_slime" }) run.Apply(Item(id));
+                var donors = run.Active.Skip(1).ToArray();
+                foreach (var donor in donors)
+                {
+                    while (donor.Level < 10) donor.GainExperience(donor.NextLevel);
+                    AcceptanceAssert(!run.CanRecruit(donor.Character), "Owned recruit in pool");
+                }
+                AcceptanceAssert(!run.CanFuseSlimes && !run.CanRecruit(Item("rainbow_slime")), "Premature fusion");
+                AcceptanceAssert(!RewardDraft.Roll(run, random, 10).Any(card => card.fusionOnly), "Early fusion card");
+                foreach (var donor in donors) donor.GainExperience(donor.NextLevel);
+                run.Apply(nail, donors[0]);
+                run.Apply(Item("heart_seed"), donors[0]);
+                run.Apply(Item("marrow_vest"), donors[0]);
+                run.Apply(Item("padded_vest"), donors[1]);
+                run.Apply(Item("fire_rod"), donors[2]);
+                run.Equip(Item("reed_wand"), donors[0]);
+                var total = donors.Aggregate(default(BuildStats), (sum, donor) => sum + donor.BaseStats());
+                offers = RewardDraft.Roll(run, random, hero.Level);
+                Open(Phase.Draft);
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "slime-fusion.png");
+                AcceptanceAssert(offers.Length == 4 && offers.Count(card => card.fusionOnly) == 1 &&
+                    !RewardDraft.RollEquipment(run, random, 11).Any(card => card.fusionOnly), "Fusion card placement");
+                AcceptanceClick("Skip reward");
+                AcceptanceAssert(run.Active.Count == 4 && run.CanFuseSlimes, "Skip consumed slimes");
+                offers = RewardDraft.Roll(run, random, 11, offers);
+                Open(Phase.Draft);
+                AcceptanceClick("Merge slimes");
+                var rainbow = run.Active[1];
+                AcceptanceAssert(rainbow != null && run.Active.SequenceEqual(new[] {hero,rainbow}) &&
+                    rainbow.BaseStats().Equals(total) && rainbow.MaxMana == donors.Sum(donor => donor.MaxMana) &&
+                    rainbow.Weapons.Single() == Item("fire_rod") && rainbow.Gear.ContainsValue(Item("marrow_vest")) &&
+                    rainbow.Gear.ContainsValue(Item("heart_seed")) && run.OwnedEquipment.Contains(Item("reed_wand")) &&
+                    run.OwnedEquipment.Contains(Item("padded_vest")) && rainbow.SkillRank(nail.teaches) == 1, "Fusion inheritance");
+                var restored = Expedition.Restore(catalog, JsonUtility.FromJson<ExpeditionData>(JsonUtility.ToJson(run.Capture())));
+                AcceptanceAssert(restored.Active[1].Stats().Equals(rainbow.Stats()) &&
+                    restored.Leader.SkillRank(nail.teaches) == 2 && restored.Active[1].MaxMana == rainbow.MaxMana, "Save round trip");
+                int Hit(bool burning, bool seal, bool boosted)
+                {
+                    var team = new Expedition(catalog);
+                    if (seal) team.Apply(Item("fire_seal"));
+                    if (boosted) team.Apply(Item("spellglass"));
+                    var foe = new FoeDefinition { name="Test", health=500, speed=-20, stability=90 };
+                    var duel = new PartyBattle(team, new System.Random(7), new[] {foe}, false);
+                    if (burning) duel.Enemies[0].State.Apply(CombatStatus.Burn, 2, 2, duel.Round);
+                    duel.Submit(Order.Skill, duel.Enemies[0], team.Leader.BaseSkill);
+                    while (duel.ResolveNext(out var actor, out _, out _, out var hit))
+                        if (actor == team.Leader) return hit.Damage;
+                    throw new InvalidOperationException("Missing skill hit");
+                }
+                AcceptanceAssert(Hit(false,true,false) == Hit(false,false,false) &&
+                    Hit(true,true,false) - Hit(true,false,false) == 9 &&
+                    Hit(true,true,true) - Hit(true,false,true) == 11, "Wickkeeper magic scaling");
+                record("PASS | hybrid weapons, repeat lessons, recruit exclusion, fusion thresholds, inventory and save round trip");
+                yield break;
+            }
             if (planId == "combo-payoffs")
             {
                 saveExpedition = false;
@@ -127,7 +203,7 @@ namespace Glasswake
                 foreach (bool roadblock in new[] { false, true })
                 {
                     var team = new Expedition(catalog);
-                    if (hasSeal) team.Apply(Item("fire_seal"));
+                    if (hasSeal) team.Apply(Item("flashover"));
                     var trial = new PartyBattle(team, new System.Random(seed), Enumerable.Repeat(weak, 8).ToArray(), false);
                     foreach (var enemy in trial.Enemies) enemy.Health = 8;
                     if (roadblock) trial.Enemies[2].State.Barrier = 100;
@@ -186,9 +262,11 @@ namespace Glasswake
                 record("HYBRID | Hearth Spark set Burn and Haste; Aether Dart stole the burning foe's action through Cinder Clock");
 
                 run.Apply(Item("fire_rod"));
+                run.Apply(Item("flashover"));
                 run.Apply(Item("fire_seal"));
                 run.Apply(Item("spark"));
-                weak.health = 32;
+                // Leave enough HP for the first Burn tick so the finishing skill can trigger Flashover.
+                weak.health = 40;
                 PlayEncounter(Enumerable.Repeat(weak, 8).ToArray(), false, null, seed);
                 Submit(Order.Skill, battle.Enemies[0], Item("spark").teaches);
                 float deadline = Time.unscaledTime + 15;
@@ -198,7 +276,7 @@ namespace Glasswake
                 Submit(Order.Skill, battle.Enemies[0], run.Leader.Character.OpeningLesson.teaches);
                 while (Time.unscaledTime < deadline && (!battle.Won || !comboLabel.text.Contains("x8"))) yield return null;
                 yield return new WaitForEndOfFrame();
-                AcceptanceAssert(battle.Won && comboLabel.enabled && comboLabel.text.Contains("x8"), "Missing screen-wipe feedback");
+                AcceptanceAssert(battle.Won && comboLabel.enabled && comboLabel.text.Contains("x8"), "Missing screen-wipe feedback: " + comboLabel.text + " hp " + string.Join(",", battle.Enemies.Select(foe => foe.Health)));
                 AcceptanceCapture(output, "flashover.png");
                 record("PASS | eight-enemy Flashover captured in battle; turn replacements and boss recovery verified");
                 yield break;

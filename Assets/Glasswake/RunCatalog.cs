@@ -16,6 +16,7 @@ namespace Glasswake
         public SkillDefinition teaches, signature;
         [NonSerialized] public RewardDefinition OpeningLesson;
         public int tier, health, power, armor, price, speed, accuracy, mana, unlockCount, unlockWithCount, unlockRuns;
+        public bool fusionOnly;
         public bool extendedStrike, portraitIdle, fixedPose, sourcePose, directionalSourcePose, noFocus;
         public int headgearDrop;
         public bool Recruit => category == "Recruit";
@@ -26,13 +27,13 @@ namespace Glasswake
         public bool Weapon => Equipment && slot == "Blade";
         public string BodyPart => id switch
         {
-            "focus_brace" or "dodge_wrap" => "Arms",
+            "iron_grip" or "focus_brace" or "dodge_wrap" => "Arms",
             "rally_sash" or "reserve_buckle" => "Waist",
             "woven_slippers" => "Feet",
-            "padded_vest" or "bloodward" or "desperate_ward" => "Body",
+            "marrow_vest" or "padded_vest" or "bloodward" or "desperate_ward" => "Body",
             _ => "Off hand"
         };
-        public string SlotLabel => Weapon ? "Weapon" : Item ? "Item" : "Equipment · " + BodyPart;
+        public string SlotLabel => Weapon ? WeaponType + " weapon" : Item ? "Item" : "Equipment · " + BodyPart;
         public DamageType WeaponType => WornArt == "wand" ? DamageType.Magic : DamageType.Melee;
         public int ShopPrice => price > 0 || !Lesson ? price : tier switch { 1 => 10, 2 => 18, 3 => 27, 4 => 37, _ => 48 };
         public string WornArt => string.IsNullOrEmpty(wornArt) ? art : wornArt;
@@ -47,7 +48,9 @@ namespace Glasswake
     [Serializable]
     public sealed class BuildGuide
     {
-        public string id, name, family, plan, skills, lesson, starterGear, followUpLesson;
+        public string id, name, family, plan, skills, lesson, starterGear, followUpLesson, fusionResult;
+        public string[] ingredients;
+        public bool Fusion => !string.IsNullOrEmpty(fusionResult);
     }
 
     [Serializable]
@@ -140,8 +143,12 @@ namespace Glasswake
                 throw new InvalidOperationException("Provide at least four distinct entries per reward category and valid tiers and equipment slots.");
             if (builds == null || builds.Length < 24 || BuildFamilies.Any(family => !builds.Any(build => build?.family == family)) ||
                 builds.Any(x => x == null || string.IsNullOrWhiteSpace(x.id) || !BuildFamilies.Contains(x.family) ||
-                string.IsNullOrWhiteSpace(x.plan) || rewards.Count(item => item.Equipment && item.build == x.id) < 2 ||
-                rewards.Where(item => item.Equipment && item.build == x.id).Select(item => item.slot).Distinct().Count() < 2 ||
+                string.IsNullOrWhiteSpace(x.plan) ||
+                x.Fusion && (x.ingredients == null || x.ingredients.Length != 3 || x.ingredients.Distinct().Count() != 3 ||
+                    !x.ingredients.All(id => rewards.Any(item => item.Recruit && !item.fusionOnly && item.id == id)) ||
+                    !rewards.Any(item => item.fusionOnly && item.id == x.fusionResult)) ||
+                !x.Fusion && (rewards.Count(item => item.Equipment && item.build == x.id) < 2 ||
+                rewards.Where(item => item.Equipment && item.build == x.id).Select(item => item.slot).Distinct().Count() < 2) ||
                 !string.IsNullOrEmpty(x.lesson) && !rewards.Any(item => item.Lesson && item.id == x.lesson) ||
                 !string.IsNullOrEmpty(x.followUpLesson) && (x.followUpLesson == x.lesson ||
                     !rewards.Any(item => item.Lesson && item.id == x.followUpLesson)) ||
@@ -210,22 +217,31 @@ namespace Glasswake
         public int NextLevel => 12 + (Level - 1) * 7;
         public int Health { get; internal set; }
         public int Mana { get; internal set; }
-        public int MaxMana => Character.mana;
-        public int MaxFocus => Character.noFocus ? 0 : 3;
+        internal BuildStats inherited;
+        internal int extraMana, extraFocus;
+        internal readonly Dictionary<string, int> bonusRanks = new();
+        public int SkillRank(SkillDefinition skill) => Skills.Any(known => known.name == skill.name) ? 1 + bonusRanks.GetValueOrDefault(skill.name) : 0;
+        public int Scaling(SkillDefinition skill) => Mathf.RoundToInt(skill.scaling * (1 + .2f * bonusRanks.GetValueOrDefault(skill.name)));
+        public int MaxMana => Character.mana + extraMana;
+        public int MaxFocus => (Character.noFocus ? 0 : 3) + extraFocus;
         public bool Supports(CombatResource resource, int cost) => resource switch
         {
             CombatResource.Mana => MaxMana >= cost,
             CombatResource.Focus => MaxFocus >= cost,
             _ => true
         };
-        public BuildStats Stats()
+        internal BuildStats BaseStats()
         {
-            var stats = Character.Modifiers + new BuildStats
+            return inherited + Character.Modifiers + new BuildStats
             {
                 health = 36 + (Level - 1) * 5, melee = 8 + Level + Rank - 1, magic = 6 + Level + Rank - 1,
                 armor = (Level - 1) / 3, speed = (Character.speed > 0 ? Character.speed : 8) + (Level - 1) / 2,
                 accuracy = (Character.accuracy > 0 ? Character.accuracy : 14) + 2 * (Level - 1), crit = 5
             };
+        }
+        public BuildStats Stats()
+        {
+            var stats = BaseStats();
             foreach (var item in Gear.Values) stats += item.Modifiers;
             if (expedition == null) return stats;
             stats += expedition.RelicStats;
@@ -256,8 +272,7 @@ namespace Glasswake
                 foreach (var lesson in Lessons) yield return lesson.teaches;
             }
         }
-        public bool CanLearn(RewardDefinition lesson) => lesson.Lesson && Supports(lesson.teaches.Resource, lesson.teaches.cost) &&
-            !Skills.Any(skill => skill.name == lesson.teaches.name);
+        public bool CanLearn(RewardDefinition lesson) => lesson.Lesson && Supports(lesson.teaches.Resource, lesson.teaches.cost);
         public bool CanEquip(RewardDefinition reward) => reward.Equipment &&
             (reward.effects?.All(effect => Supports(effect.Resource, effect.cost)) ?? true);
         public IEnumerable<RewardDefinition> Weapons => Gear.Where(entry => entry.Value.Weapon)
@@ -375,7 +390,7 @@ namespace Glasswake
             Members.Add(Leader);
         }
 
-        public bool CanRecruit(RewardDefinition reward) => reward.Recruit && reward != Leader.Character &&
+        public bool CanRecruit(RewardDefinition reward) => reward.Recruit && !reward.fusionOnly && Find(reward) == null &&
             (reward == Catalog.starter || string.IsNullOrEmpty(reward.unlock) || unlocked.Contains(reward.id));
 
         internal ExpeditionData Capture() => new()
@@ -386,7 +401,9 @@ namespace Glasswake
             members = Members.Select(member => new MemberData
             {
                 character = member.Character.id, health = member.Health, rank = member.Rank, mana = member.Mana,
-                level = member.Level, experience = member.Experience,
+                level = member.Level, experience = member.Experience, inherited = member.inherited,
+                extraMana = member.extraMana, extraFocus = member.extraFocus,
+                skillRanks = member.bonusRanks.Select(pair => new SavedSkillRank { skill = pair.Key, bonus = pair.Value }).ToArray(),
                 gear = member.Gear.OrderBy(entry => entry.Key).Select(entry => entry.Value.id).ToArray(),
                 lessons = member.Lessons.Select(item => item.id).ToArray()
             }).ToArray(),
@@ -422,7 +439,7 @@ namespace Glasswake
             {
                 int level = data.hasMemberProgress ? saved.level : data.level;
                 if (level < 1) throw new InvalidDataException("A character in the checkpoint has an invalid level.");
-                var member = new PartyMember(rewards[saved.character], level, run) { Rank = saved.rank, Health = saved.health };
+                var member = new PartyMember(rewards[saved.character], level, run) { Rank = saved.rank, Health = saved.health, inherited = saved.inherited, extraMana = saved.extraMana, extraFocus = saved.extraFocus };
                 member.Experience = Math.Clamp(data.hasMemberProgress ? saved.experience : data.experience, 0, member.NextLevel - 1);
                 if (data.hasManaBalances) member.Mana = Math.Clamp(saved.mana, 0, member.MaxMana);
                 foreach (var item in saved.gear.Select(id => rewards[id]).Where(member.CanEquip))
@@ -432,6 +449,8 @@ namespace Glasswake
                     if (member.CanLearn(lesson)) member.Lessons.Add(lesson);
                     else if (!member.Skills.Contains(lesson.teaches)) run.StoredLessons.Add(lesson);
                 }
+                foreach (var rank in saved.skillRanks ?? Array.Empty<SavedSkillRank>())
+                    member.bonusRanks[rank.skill] = rank.bonus;
                 party.Add(saved.character, member);
                 run.Members.Add(member);
             }
@@ -440,6 +459,43 @@ namespace Glasswake
             run.Active.AddRange(data.formation.Select(id => party[id]));
             run.ClampHealth();
             return run;
+        }
+
+        private BuildGuide SlimeRecipe => Catalog.FindBuild("slime_fusion");
+        internal RewardDefinition FusionReward => Catalog.rewards.Single(entry => entry.id == SlimeRecipe.fusionResult);
+        internal int FusionLevel => Active.Where(member => SlimeRecipe.ingredients.Contains(member.Character.id)).Max(member => member.Level);
+        public bool CanFuseSlimes => !Active.Any(member => member.Character.fusionOnly) &&
+            SlimeRecipe.ingredients.All(id => Active.Any(member => member.Character.id == id && member.Level > 10));
+
+        public PartyMember FuseSlimes()
+        {
+            if (!CanFuseSlimes) return null;
+            var donors = Active.Where(member => SlimeRecipe.ingredients.Contains(member.Character.id)).ToArray();
+            int slot = Active.IndexOf(donors[0]);
+            var rainbow = new PartyMember(FusionReward, FusionLevel, this);
+            rainbow.inherited = donors.Aggregate(default(BuildStats), (sum, member) => sum + member.BaseStats()) - rainbow.BaseStats();
+            rainbow.extraMana = donors.Sum(member => member.MaxMana) - rainbow.MaxMana;
+            rainbow.extraFocus = donors.Sum(member => member.MaxFocus) - rainbow.MaxFocus;
+            rainbow.Experience = donors.Where(member => member.Level == rainbow.Level).Max(member => member.Experience);
+            foreach (var lesson in donors.SelectMany(member => member.Lessons).Distinct())
+            {
+                if (rainbow.SkillRank(lesson.teaches) == 0) rainbow.Lessons.Add(lesson);
+                rainbow.bonusRanks[lesson.teaches.name] = donors.Max(member => member.SkillRank(lesson.teaches)) - 1;
+            }
+            foreach (var group in donors.SelectMany(member => member.Gear.Values).GroupBy(item => item.Weapon ? "Blade" : rainbow.EquipKey(item)))
+            {
+                var best = group.OrderByDescending(item => item.tier).ThenByDescending(item => item.ShopPrice)
+                    .ThenByDescending(item => Math.Max(item.Modifiers.melee, item.Modifiers.magic)).ThenBy(item => item.id, StringComparer.Ordinal).First();
+                rainbow.Gear[group.Key] = best;
+            }
+            Active.RemoveAll(donors.Contains);
+            Members.RemoveAll(donors.Contains);
+            Active.Insert(slot, rainbow);
+            Members.Add(rainbow);
+            rainbow.Health = Math.Min(rainbow.MaxHealth(), donors.Sum(member => member.Health));
+            rainbow.Mana = donors.Sum(member => member.Mana);
+            ClampHealth();
+            return rainbow;
         }
 
         public PartyMember Find(RewardDefinition recruit) => Members.Find(member => member.Character == recruit);
@@ -456,7 +512,9 @@ namespace Glasswake
         public bool Teach(RewardDefinition reward, PartyMember member)
         {
             if (!Active.Contains(member) || !member.CanLearn(reward) || !StoredLessons.Remove(reward)) return false;
-            member.Lessons.Add(reward);
+            if (member.SkillRank(reward.teaches) > 0)
+                member.bonusRanks[reward.teaches.name] = member.bonusRanks.GetValueOrDefault(reward.teaches.name) + 1;
+            else member.Lessons.Add(reward);
             return true;
         }
 
@@ -465,22 +523,16 @@ namespace Glasswake
             var wearer = recipient != null && Members.Contains(recipient) ? recipient : Ren;
             if (reward.Lesson)
             {
-                if (!wearer.CanLearn(reward)) return wearer.Name + " already knows " + reward.name + ".";
+                if (!wearer.CanLearn(reward)) return wearer.Name + " cannot use " + reward.name + ".";
                 Acquire(reward);
                 if (!Teach(reward, wearer)) return reward.name + " could not be taught.";
-                return wearer.Name + " learned " + reward.teaches.name + ".";
+                return wearer.Name + " gained " + reward.name + " rank " + wearer.SkillRank(reward.teaches) + ".";
             }
             if (reward.Recruit)
             {
                 if (!CanRecruit(reward)) return reward.name + " is unavailable.";
-                var member = Find(reward);
-                if (member != null)
-                {
-                    member.Rank++;
-                    return member.Name + " reached rank " + member.Rank + ".";
-                }
                 if (Active.Count >= PartyLimit) return "Choose a secondary character to replace.";
-                member = new PartyMember(reward, Leader.Level, this);
+                var member = new PartyMember(reward, Leader.Level, this);
                 Members.Add(member);
                 Active.Add(member);
                 member.Health = member.MaxHealth();
@@ -685,10 +737,17 @@ namespace Glasswake
                 (previous == null || !previous.Contains(entry))).ToArray();
             var trackedGear = TrackedGear(run, available, random);
             var trackedLesson = TrackedLesson(run, available);
+            var ingredient = run.TrackedBuild?.Fusion == true && !run.Active.Any(member => member.Character.id == run.TrackedBuild.fusionResult)
+                ? available.FirstOrDefault(entry => run.TrackedBuild.ingredients.Contains(entry.id)) : null;
             var discovery = run.TrackedBuild == null ? BuildDiscovery(run, available, random) : null;
             int luck = run.Luck;
             for (int i = 0; i < 4; i++)
             {
+                if (i == 0 && ingredient != null)
+                {
+                    offers.Add(ingredient);
+                    continue;
+                }
                 if (i == 2 && discovery != null && !offers.Contains(discovery))
                 {
                     offers.Add(discovery);
@@ -737,9 +796,7 @@ namespace Glasswake
                 double familyRoll = random.NextDouble();
                 if (recruit && familyRoll < ClassCutoff(stage))
                 {
-                    var matching = pool.Where(x => familyRoll < .20
-                        ? run.Find(x) != null
-                        : run.Members.Any(y => y.Character.family == x.family)).ToList();
+                    var matching = pool.Where(x => run.Members.Any(y => y.Character.family == x.family)).ToList();
                     if (matching.Count > 0)
                         pool = matching;
                 }
@@ -750,7 +807,13 @@ namespace Glasswake
                 int other = random.Next(i + 1);
                 (offers[i], offers[other]) = (offers[other], offers[i]);
             }
-            return offers.ToArray();
+            return IncludeFusion(run, offers.ToArray());
+        }
+
+        internal static RewardDefinition[] IncludeFusion(Expedition run, RewardDefinition[] cards)
+        {
+            if (!run.CanFuseSlimes || cards.Contains(run.FusionReward)) return cards;
+            return cards.Take(3).Append(run.FusionReward).ToArray();
         }
 
         private static RewardDefinition TrackedGear(Expedition run, IEnumerable<RewardDefinition> candidates, System.Random random)

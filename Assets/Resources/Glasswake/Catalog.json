@@ -1438,7 +1438,7 @@
     },
     {
       "id": "pip",
-      "name": "Pip, the Bramble Slime",
+      "name": "Moss Slime",
       "category": "Recruit",
       "portraitIdle": true,
       "gearFamily": "approved18_",
@@ -1454,7 +1454,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Mend patches up the weakest ally and bumps the foe.",
+      "detail": "Mend heals the weakest ally. Fuse with Cinder and Tide Slimes once all three reach Lv. 11.",
       "stats": {
         "magic": 3
       },
@@ -2199,7 +2199,7 @@
       "iconStyle": "cinder",
       "tier": 2,
       "price": 18,
-      "detail": "Skills gain +5 power vs Burn. Kill a burning target to spark the nearest foe. Each kill jumps again, +4 power per jump.",
+      "detail": "Skills hit burning foes for +5 power plus half the wearer's Magic (rounded down).",
       "stats": {
         "magic": 2
       },
@@ -2207,15 +2207,8 @@
       "effects": [
         {
           "trigger": "Skill",
-          "kind": "Exploit",
-          "amount": 5,
-          "status": "Burn",
-          "rounds": 0
-        },
-        {
-          "trigger": "Skill",
-          "kind": "BurnCascade",
-          "amount": 4
+          "kind": "BurningSkillPower",
+          "amount": 5
         }
       ]
     },
@@ -3119,6 +3112,224 @@
           "amount": 4
         }
       ]
+    },
+    {
+      "id": "red_slime",
+      "name": "Cinder Slime",
+      "category": "Recruit",
+      "portraitIdle": true,
+      "gearFamily": "approved18_",
+      "family": "Bramble",
+      "art": "red_slime",
+      "tier": 1,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Ember Pop",
+      "health": 4,
+      "power": 0,
+      "armor": 0,
+      "speed": 7,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Ember Pop burns a foe. One of three slimes needed for fusion at Lv. 11.",
+      "stats": {
+        "magic": 3
+      },
+      "mana": 10,
+      "signature": {
+        "name": "Ember Pop",
+        "damage": "Magic",
+        "resource": "Mana",
+        "cost": 2,
+        "scaling": 110,
+        "hits": 1,
+        "effect": "omen",
+        "status": "Burn",
+        "strength": 3,
+        "rounds": 2
+      }
+    },
+    {
+      "id": "blue_slime",
+      "name": "Tide Slime",
+      "category": "Recruit",
+      "portraitIdle": true,
+      "gearFamily": "approved18_",
+      "family": "Bramble",
+      "art": "blue_slime",
+      "tier": 1,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Frostbite",
+      "health": 4,
+      "power": 0,
+      "armor": 0,
+      "speed": 7,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Frostbite chills a foe. One of three slimes needed for fusion at Lv. 11.",
+      "stats": {
+        "magic": 4
+      },
+      "mana": 10
+    },
+    {
+      "id": "rainbow_slime",
+      "name": "Rainbow Slime",
+      "category": "Recruit",
+      "portraitIdle": true,
+      "gearFamily": "approved18_",
+      "family": "Bramble",
+      "art": "rainbow_slime",
+      "tier": 4,
+      "fixedPose": true,
+      "slot": "",
+      "skill": "Prism Burst",
+      "health": 4,
+      "power": 0,
+      "armor": 0,
+      "speed": 7,
+      "accuracy": 15,
+      "price": 0,
+      "detail": "Merge all three. Keep combined stats, items and best gear. Free two slots.",
+      "stats": {},
+      "mana": 10,
+      "signature": {
+        "name": "Prism Burst",
+        "damage": "Magic",
+        "resource": "Mana",
+        "cost": 2,
+        "scaling": 110,
+        "hits": 1,
+        "effect": "omen",
+        "splash": 50,
+        "extraTargets": 2
+      },
+      "fusionOnly": true
+    },
+    {
+      "id": "flashover",
+      "name": "Flashover Sigil",
+      "category": "Equipment",
+      "family": "fire",
+      "slot": "Sigil",
+      "art": "item_flashover",
+      "wornArt": "circlet",
+      "iconStyle": "cinder",
+      "tier": 3,
+      "price": 27,
+      "stats": {
+        "magic": 2
+      },
+      "detail": "Kill a burning foe with a skill to spark the nearest foe. Each lethal jump gains 4 power.",
+      "build": "fire",
+      "effects": [
+        {
+          "trigger": "Skill",
+          "kind": "BurnCascade",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "reed_wand",
+      "name": "Reed Wand",
+      "category": "Equipment",
+      "family": "common",
+      "slot": "Blade",
+      "art": "item_reed_wand",
+      "wornArt": "wand",
+      "iconStyle": "oathwood",
+      "tier": 1,
+      "price": 10,
+      "stats": {
+        "magic": 3
+      },
+      "detail": "Basic hits with this wand and Magic skills scale with Magic."
+    },
+    {
+      "id": "heart_seed",
+      "name": "Heart Seed",
+      "category": "Equipment",
+      "family": "common",
+      "slot": "Sigil",
+      "art": "item_heart_seed",
+      "wornArt": "circlet",
+      "iconStyle": "sunseed",
+      "tier": 1,
+      "price": 10,
+      "stats": {
+        "health": 8
+      },
+      "detail": "Carry for +8 Max HP. Blood Nail draws power from the larger pool."
+    },
+    {
+      "id": "iron_grip",
+      "name": "Iron Grip",
+      "category": "Equipment",
+      "family": "common",
+      "slot": "Ward",
+      "art": "item_iron_grip",
+      "wornArt": "shield",
+      "iconStyle": "ironleaf",
+      "tier": 1,
+      "price": 10,
+      "stats": {
+        "melee": 3
+      },
+      "detail": "Wear for +3 Melee. Improves melee weapon hits and Melee skills."
+    },
+    {
+      "id": "spellglass",
+      "name": "Spellglass Bead",
+      "category": "Equipment",
+      "family": "common",
+      "slot": "Sigil",
+      "art": "item_spellglass",
+      "wornArt": "circlet",
+      "iconStyle": "mirror",
+      "tier": 1,
+      "price": 10,
+      "stats": {
+        "magic": 3
+      },
+      "detail": "Carry for +3 Magic. Improves wand hits and Magic skills."
+    },
+    {
+      "id": "marrow_vest",
+      "name": "Marrow Vest",
+      "category": "Equipment",
+      "family": "blood_nail_path",
+      "slot": "Ward",
+      "art": "item_marrow_vest",
+      "wornArt": "shield",
+      "iconStyle": "cinder",
+      "tier": 2,
+      "price": 18,
+      "stats": {
+        "health": 14,
+        "armor": 1
+      },
+      "detail": "Gain 14 Max HP and 1 Armor. Each Blood Nail scales from the larger pool.",
+      "build": "blood_nail_path"
+    },
+    {
+      "id": "pulse_stone",
+      "name": "Pulse Stone",
+      "category": "Equipment",
+      "family": "blood_nail_path",
+      "slot": "Sigil",
+      "art": "item_pulse_stone",
+      "wornArt": "circlet",
+      "iconStyle": "briar",
+      "tier": 3,
+      "price": 27,
+      "stats": {
+        "health": 10,
+        "regen": 2
+      },
+      "detail": "Gain 10 Max HP. Regenerate 2 HP each round to fund another Blood Nail.",
+      "build": "blood_nail_path"
     }
   ],
   "waves": [
@@ -3814,7 +4025,7 @@
       "id": "fire",
       "family": "Elements",
       "name": "Cinder Mage",
-      "plan": "Spread Burn with Wildfire. With Wickkeeper Seal, finish a burning foe beside weakened enemies to start a Flashover.",
+      "plan": "Spread Burn. Wickkeeper Seal adds skill damage against burning foes. Flashover Sigil chains kills through weakened enemies.",
       "skills": "Hearth Spark / Wildfire",
       "lesson": "spark",
       "starterGear": "fire_rod",
@@ -3986,6 +4197,28 @@
       "skills": "Reserve Force / Any hit",
       "lesson": "reserve_force",
       "starterGear": "reserve_buckle"
+    },
+    {
+      "id": "blood_nail_path",
+      "name": "Blood Nail Vitalist",
+      "family": "Survival",
+      "plan": "Grow Max HP to strengthen Blood Nail. Recover between casts and teach repeat lessons to its wielder.",
+      "skills": "Blood Nail / Guard",
+      "lesson": "blood_nail",
+      "starterGear": "marrow_vest"
+    },
+    {
+      "id": "slime_fusion",
+      "name": "Rainbow Slime Fusion",
+      "family": "Party coordination",
+      "plan": "Raise all three slimes to Lv. 11, then merge them for their combined stats and best gear.",
+      "skills": "Prism Burst",
+      "fusionResult": "rainbow_slime",
+      "ingredients": [
+        "pip",
+        "red_slime",
+        "blue_slime"
+      ]
     }
   ]
 }

@@ -199,6 +199,21 @@ def motion(name,pose,f,armed):
     return sprite(output)
 
 def export_actor(name):
+    if name in ("red_slime", "blue_slime", "rainbow_slime"):
+        from colorsys import rgb_to_hsv, hsv_to_rgb
+        for prefix,suffix in (("",""),("motion_",""),("motion_","_unarmed")):
+            pic=a.Raster.load(a.OUT/(prefix+"pip"+suffix+".png"))
+            width=pic.w//8 if prefix else pic.w
+            for y in range(pic.h):
+                for x in range(pic.w):
+                    pos=(y*pic.w+x)*4
+                    r,g,b,alpha=pic.data[pos:pos+4]
+                    if not alpha or g<28 or g<r*.86 or g<b*1.1: continue
+                    _,sat,value=rgb_to_hsv(r/255,g/255,b/255)
+                    hue={"red_slime":.018,"blue_slime":.56}.get(name,((x%width)/width*1.5)%1)
+                    pic.data[pos:pos+3]=bytes(round(v*255) for v in hsv_to_rgb(hue,sat,value))
+            pic.save(prefix+name+suffix)
+        return
     portrait(name).save(name)
     if name in ("iona18","mira"):
         strike=a.Raster(256,56)
