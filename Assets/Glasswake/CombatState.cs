@@ -12,7 +12,7 @@ namespace Glasswake
         Mastery, ArmorPierce, FlurryPower, FlurryPressure, Riposte, SecondaryFocus, LastStand, LastWard,
         DelayBurning, AfterFoes, CancelWard, AdvanceOnBreak,
         OverflowWard, LeechWard, GuardCounter, Intercept, CashWard, RecoveryPower,
-        FollowPower, RelayExtra, PairWard, RedirectWard, ChargePower, TrapPressure, EchoFocus, BankWard
+        FollowPower, RelayExtra, PairWard, RedirectWard, ChargePower, TrapPressure, EchoFocus, BankWard, BurnCascade, StealTurn
     }
 
     [Serializable]
@@ -39,6 +39,7 @@ namespace Glasswake
                     or GearEffect.Leech or GearEffect.Mastery or GearEffect.ArmorPierce or GearEffect.FlurryPower or GearEffect.FlurryPressure or GearEffect.LastStand
                     or GearEffect.DelayBurning or GearEffect.AfterFoes or GearEffect.CancelWard) &&
                  Trigger is not (GearTrigger.Attack or GearTrigger.Strike or GearTrigger.Skill)) ||
+                (Kind is GearEffect.BurnCascade or GearEffect.StealTurn) && Trigger != GearTrigger.Skill ||
                 Kind == GearEffect.DelayBurning && amount != 1 ||
                 Kind == GearEffect.AdvanceOnBreak && (Trigger != GearTrigger.Break || amount != 1) ||
                 (Kind is GearEffect.OverflowWard or GearEffect.LeechWard or GearEffect.CashWard or GearEffect.RecoveryPower

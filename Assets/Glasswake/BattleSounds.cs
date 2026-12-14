@@ -52,6 +52,8 @@ namespace Glasswake
                 _ => impact.Pose == MotionPose.Skill ? cast : strike
             };
             source.PlayOneShot(cue, .64f);
+            if (impact.ChainHits > 0 || impact.StoleTurn)
+                source.PlayOneShot(impact.ChainHits >= 3 ? unlock : reward, .45f);
         }
 
         public void Reward() => source.PlayOneShot(reward, .52f);

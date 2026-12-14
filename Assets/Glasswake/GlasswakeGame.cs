@@ -81,7 +81,8 @@ namespace Glasswake
         private bool atLockedGate;
         private RectTransform fieldNoticeLayer;
         private readonly List<Image> fieldOmens = new();
-        private Text impactAmount, recoverAmount;
+        private Text impactAmount, recoverAmount, comboLabel;
+        private float comboUntil;
         private Button attackButton, skillButton, guardButton, backButton, battleHelpButton;
         private Text autoLabel;
         private Image targetMarker;
@@ -104,6 +105,7 @@ namespace Glasswake
         private bool BossWindup => windupPose == MotionPose.Skill && lastActor is EnemySlot caster &&
             !string.IsNullOrEmpty(caster.Definition.specialPattern);
         private float ActionDuration => StudyActor ? Beats[motionStudy-1].x : BossWindup ? 1.02f :
+            impactPresented && actionImpact.ChainHits > 0 ? .65f + .05f * actionImpact.ChainHits :
             battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
         private BattleImpact actionImpact;
         private MotionPose windupPose;
@@ -1379,6 +1381,12 @@ namespace Glasswake
             bossTell = ui.Label("", 10, 0, 534, 35, 17, Rose, TextAnchor.MiddleCenter, true, bossTellPlate.transform);
             bossTellPlate.gameObject.SetActive(false);
             targetMarker = ui.Picture("target_arrow", 0, 0, 24, 18);
+            comboLabel = ui.Label("", 300, 90, 680, 42, 29, Gold, TextAnchor.MiddleCenter, true);
+            var comboOutline = comboLabel.gameObject.AddComponent<Outline>();
+            comboOutline.effectColor = Ink;
+            comboOutline.effectDistance = new Vector2(2, -2);
+            comboUntil = 0;
+            comboLabel.enabled = false;
             impactAmount = DrawFloatingNumber();
             recoverAmount = DrawFloatingNumber();
             extraImpactAmounts.Clear();
@@ -1623,6 +1631,13 @@ namespace Glasswake
                 actionStarted = Time.unscaledTime - ActionDuration * ContactBeat;
                 responseAt = actionStarted + ActionDuration;
                 impactPresented = true;
+                if (actionImpact.ChainHits > 0 || actionImpact.StoleTurn || actionImpact.Breaks > 0)
+                {
+                    comboLabel.text = actionImpact.StoleTurn ? "TURN STOLEN" : actionImpact.ChainHits > 0
+                        ? $"FLASHOVER  x{actionImpact.ChainHits + 1}" : actionImpact.Breaks > 1 ? $"BREAK  x{actionImpact.Breaks}" : "BREAK";
+                    comboUntil = Time.unscaledTime + .85f;
+                    if (battle.Won && actionImpact.ChainHits > 0) responseAt = Mathf.Max(responseAt, comboUntil);
+                }
                 sounds.Impact(actionImpact);
                 RefreshBattle();
             }
@@ -1631,6 +1646,8 @@ namespace Glasswake
             bool contact = impact && frame == 2;
             float rise = Mathf.InverseLerp(ContactBeat, 1, progress);
             var actionPose = impactPresented ? actionImpact.Pose : windupPose;
+            const float jumpInterval = .055f;
+            float chainAge = (progress - ContactBeat) * ActionDuration;
             int extraNumber = 0;
             foreach (var (unit, figure) in figures)
             {
@@ -1652,6 +1669,11 @@ namespace Glasswake
                 int health = member != null ? member.Health : ((EnemySlot)unit).Health;
                 int splash = impact && unit != lastTarget &&
                     healthBeforeImpact.TryGetValue(unit, out int previous) ? previous - health : 0;
+                int jump = impact && actionImpact.ChainHits > 0 && unit is EnemySlot victim
+                    ? Array.IndexOf(actionImpact.ChainTargets, victim) : -1;
+                float jumpAge = chainAge - (jump + 1) * jumpInterval;
+                bool waitingForJump = jump >= 0 && jumpAge < 0;
+                if (waitingForJump) splash = 0;
                 struck |= splash > 0;
                 int recoil = struck ? contact ? 14 : 4 : 0;
                 figure.Frame.anchoredPosition = ui.SnapToScreenPixel(
@@ -1678,7 +1700,7 @@ namespace Glasswake
                 else if (unit is EnemySlot enemy)
                 {
                     bool takingHit = struck && progress < .9f;
-                    figure.Frame.gameObject.SetActive(enemy.Health > 0 || takingHit);
+                    figure.Frame.gameObject.SetActive(enemy.Health > 0 || takingHit || waitingForJump);
                     int idleFrame = Mathf.FloorToInt((Time.unscaledTime + figure.Tempo) * 4) % 4 == 1 ? 1 : 0;
                     int enemyFrame = struck || acting && actionPose == MotionPose.Hit ? 4
                         : acting ? frame switch { 1 => 2, 2 => 3, _ => 0 }
@@ -1693,6 +1715,8 @@ namespace Glasswake
                             ?? ui.SpriteFor(enemy.Definition.art);
                         figure.Sprite.color = struck && contact && progress < .47f ? Hex("FFA8B0") : Color.white;
                     }
+                    if (jump >= 0 && jumpAge >= 0 && jumpAge < .10f)
+                        figure.Sprite.color = Hex("FFCD78");
                     var sprite = figure.Sprite.sprite;
                     if (sprite != null)
                     {
@@ -1710,12 +1734,16 @@ namespace Glasswake
                     var number = extraImpactAmounts[extraNumber++];
                     number.enabled = true;
                     var splashCenter = figure.Home + new Vector2(figure.Frame.sizeDelta.x * .5f, -12);
-                    PositionNumber(number, splashCenter, rise, splash.ToString(),
-                        unit == lastActor && actionImpact.CounterDamage > 0 ? Gold : Cream);
+                    PositionNumber(number, splashCenter, jump >= 0 ? Mathf.Clamp01(jumpAge * 2) : rise, splash.ToString(),
+                        jump >= 0 || unit == lastActor && actionImpact.CounterDamage > 0 ? Gold : Cream);
                 }
             }
             while (extraNumber < extraImpactAmounts.Count) extraImpactAmounts[extraNumber++].enabled = false;
 
+            comboLabel.enabled = Time.unscaledTime < comboUntil;
+            if (impact && actionImpact.ChainHits > 0)
+                comboLabel.text = "FLASHOVER  x" + (1 + Mathf.Clamp(Mathf.FloorToInt(chainAge / jumpInterval), 0, actionImpact.ChainHits));
+            if (comboLabel.enabled) comboLabel.color = new Color(Gold.r, Gold.g, Gold.b, Mathf.Clamp01((comboUntil - Time.unscaledTime) * 5));
             AnimateStandards();
             DrawBossEffects(impact, rise, progress);
             impactSprite.enabled = impact && progress < .83f && actionImpact.Effect != "miss" && actionImpact.Affected == null;
@@ -1741,7 +1769,7 @@ namespace Glasswake
             {
                 string amount = actionImpact.Damage > 0 ? actionImpact.Damage.ToString() : "MISS";
                 if (actionImpact.Hits > 1 && lastActor is PartyMember) amount += " · " + actionImpact.Hits + " hits";
-                PositionNumber(impactAmount, center, rise, amount, Cream);
+                PositionNumber(impactAmount, center, rise, actionImpact.Critical ? amount + " CRIT" : amount, actionImpact.Critical ? Gold : Cream);
             }
             if (recoverAmount.enabled)
             {

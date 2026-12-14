@@ -8,14 +8,32 @@ namespace Glasswake
     {
         private readonly HashSet<EnemySlot> interruptedSpecials = new();
 
+        private readonly Dictionary<EnemySlot, int> lastTheft = new();
+
         private bool FoesHaveActed => !pending.Any(turn => !turn.StatusTick && turn.Enemy?.Health > 0);
 
         private void ResolveTurnTactic(PartyMember member, SkillDefinition skill, EnemySlot enemy, GearResolution gear)
         {
             if (enemy.Health > 0 && (skill?.Tactic == TurnTactic.Delay ||
-                gear.DelayBurning && enemy.State.Strength(CombatStatus.Burn) > 0) &&
-                MovePendingTurn(turn => turn.Enemy == enemy, toFront: false))
-                gear.Notes.Add(enemy.Definition.name + " will act last this round.");
+                gear.DelayBurning && enemy.State.Strength(CombatStatus.Burn) > 0))
+            {
+                var slot = pending.FirstOrDefault(turn => !turn.StatusTick && turn.Enemy == enemy);
+                if (slot != null && gear.CanSteal && !Broken(enemy) &&
+                    (!boss || !lastTheft.TryGetValue(enemy, out int last) || Round - last > 1))
+                {
+                    // Replace the queued action itself. Round ticks and the user's skill cost are independent.
+                    slot.Enemy = null;
+                    slot.Member = member;
+                    slot.Order = Order.Attack;
+                    slot.Target = enemy;
+                    enemyActionsSpent.Add(enemy);
+                    lastTheft[enemy] = Round;
+                    gear.StoleTurn = true;
+                    gear.Notes.Add(member.Name + " steals " + enemy.Definition.name + "'s turn for a weapon attack.");
+                }
+                else if (MovePendingTurn(turn => turn.Enemy == enemy, toFront: false))
+                    gear.Notes.Add(enemy.Definition.name + " will act last this round.");
+            }
 
             if (skill?.Tactic == TurnTactic.AdvanceSecondary)
                 AdvanceSecondary(member, gear);

@@ -31,6 +31,28 @@ namespace Glasswake
             }
         }
 
+        private int IgniteCascade(EnemySlot source, int strikePower, int burn, GearResolution gear)
+        {
+            int total = 0;
+            int power = strikePower / 2 + burn + gear.CascadePower;
+            while (true)
+            {
+                var next = Enemies.Where(foe => foe.Health > 0)
+                    .OrderBy(foe => Math.Abs(foe.FormationIndex - source.FormationIndex)).FirstOrDefault();
+                if (next == null) break;
+                int damage = Math.Min(next.Health, next.State.Absorb(MitigateStrike(next, power,
+                    DamageType.Magic, false, gear.ArmorPierce)));
+                next.Health -= damage;
+                total += damage;
+                (gear.ChainTargets ??= new System.Collections.Generic.List<EnemySlot>()).Add(next);
+                if (next.Health > 0) break;
+                source = next;
+                power += gear.CascadePower;
+            }
+            if (gear.ChainTargets != null) gear.Notes.Add($"Flashover hits {gear.ChainTargets.Count} more for {total}.");
+            return total;
+        }
+
         private int ResolveElementStrike(ElementTactic element, int setup, EnemySlot primary, int power, GearResolution gear)
         {
             if (setup == 0) return 0;

@@ -24,6 +24,7 @@ namespace Glasswake
         private void ApplyPressure(PartyMember member, EnemySlot enemy, int pressure, GearResolution gear)
         {
             if (enemy.Health <= 0 || !enemy.State.Stagger(pressure)) return;
+            gear.Breaks++;
             gear.Notes.Add(enemy.Definition.name + " breaks!");
             ApplyGear(member, GearTrigger.Break, gear);
         }

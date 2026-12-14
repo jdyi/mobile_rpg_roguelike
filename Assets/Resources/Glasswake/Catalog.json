@@ -2199,7 +2199,7 @@
       "iconStyle": "cinder",
       "tier": 2,
       "price": 18,
-      "detail": "Skills hit burning foes for +5 before scaling.",
+      "detail": "Skills gain +5 power vs Burn. Kill a burning target to spark the nearest foe. Each kill jumps again, +4 power per jump.",
       "stats": {
         "magic": 2
       },
@@ -2211,6 +2211,11 @@
           "amount": 5,
           "status": "Burn",
           "rounds": 0
+        },
+        {
+          "trigger": "Skill",
+          "kind": "BurnCascade",
+          "amount": 4
         }
       ]
     },
@@ -2796,7 +2801,7 @@
       "iconStyle": "ironleaf",
       "tier": 2,
       "price": 18,
-      "detail": "Skills grant Haste 4 for two rounds.",
+      "detail": "Skills grant Haste 4. Already Hasted? Delay a foe to take its pending turn as a weapon attack. Bosses resist consecutive steals.",
       "stats": {
         "speed": 4,
         "melee": 2
@@ -2809,6 +2814,11 @@
           "amount": 4,
           "status": "Haste",
           "rounds": 2
+        },
+        {
+          "trigger": "Skill",
+          "kind": "StealTurn",
+          "amount": 1
         }
       ]
     },
@@ -3804,7 +3814,7 @@
       "id": "fire",
       "family": "Elements",
       "name": "Cinder Mage",
-      "plan": "Build Burn on one target, then spread stronger Burn to nearby foes.",
+      "plan": "Spread Burn with Wildfire. With Wickkeeper Seal, finish a burning foe beside weakened enemies to start a Flashover.",
       "skills": "Hearth Spark / Wildfire",
       "lesson": "spark",
       "starterGear": "fire_rod",
@@ -3918,7 +3928,7 @@
       "id": "tempo",
       "family": "Initiative",
       "name": "Tempo Duelist",
-      "plan": "Hit before a threat to push it behind the party, then build Haste or delay Burning targets with the Cinder Clock.",
+      "plan": "Use First Light Rapier to gain Haste, then steal pending turns with Dusk Step. Cinder Clock also enables theft against burning foes.",
       "skills": "Dusk Step / Rallying Blow",
       "lesson": "dusk_step",
       "starterGear": "tempo_blade"

@@ -17,10 +17,14 @@ namespace Glasswake
         public readonly int Recovery;
         public readonly int CounterDamage;
         public readonly int Hits;
+        public readonly EnemySlot[] ChainTargets;
+        public int ChainHits => ChainTargets?.Length ?? 0;
+        public readonly bool StoleTurn, Critical;
+        public readonly int Breaks;
         public readonly PartyMember[] Affected;
 
         public BattleImpact(MotionPose pose, string effect, int damage = 0, PartyMember healed = null, int recovery = 0,
-            int counterDamage = 0, int hits = 1, PartyMember[] affected = null)
+            int counterDamage = 0, int hits = 1, PartyMember[] affected = null, EnemySlot[] chainTargets = null, bool stoleTurn = false, bool critical = false, int breaks = 0)
         {
             Pose = pose;
             Effect = effect;
@@ -29,6 +33,10 @@ namespace Glasswake
             Recovery = recovery;
             CounterDamage = counterDamage;
             Hits = hits;
+            ChainTargets = chainTargets;
+            StoleTurn = stoleTurn;
+            Critical = critical;
+            Breaks = breaks;
             Affected = affected;
         }
     }
@@ -82,7 +90,9 @@ namespace Glasswake
         {
             public int Power, Pressure, Leech, Drain, Recovery, Hits, ArmorPierce, Riposte, CancelWard, OverflowWard, LeechWard, CashWard;
             public int FollowPower, RelayExtra, PairWard, RedirectWard, ChargePower, TrapPressure, EchoFocus, BankWard;
-            public bool DelayBurning;
+            public int CascadePower, Breaks;
+            public List<EnemySlot> ChainTargets;
+            public bool DelayBurning, CanSteal, StoleTurn, StartedHasted;
             public readonly Dictionary<CombatStatus, int> Mastery = new();
             public readonly List<GearEffectDefinition> Inflict = new();
             public readonly List<string> Notes = new();
@@ -480,6 +490,8 @@ namespace Glasswake
                     case GearEffect.LastWard:
                         if (member.Health * 2 <= member.MaxHealth()) state.Barrier = Math.Min(24, state.Barrier + amount);
                         break;
+                    case GearEffect.BurnCascade: result.CascadePower += amount; break;
+                    case GearEffect.StealTurn: result.CanSteal = result.StartedHasted; break;
                     case GearEffect.DelayBurning: result.DelayBurning = true; break;
                     case GearEffect.AfterFoes:
                         if (FoesHaveActed) result.Power += amount;
@@ -571,7 +583,8 @@ namespace Glasswake
                 impact = new BattleImpact(MotionPose.Attack, "miss");
                 return member.Name + " misses " + foe.name + ".";
             }
-            var gear = new GearResolution { Hits = hits };
+            var gear = new GearResolution { Hits = hits, StartedHasted = state.Strength(CombatStatus.Haste) > 0 };
+            int initialBurn = enemy.State.Strength(CombatStatus.Burn);
             ApplyGear(member, GearTrigger.Strike, gear, enemy);
             ApplyGear(member, skill != null ? GearTrigger.Skill : GearTrigger.Attack, gear, enemy);
             if (skill?.guard == true)
@@ -642,6 +655,8 @@ namespace Glasswake
             int splashDamage = skill != null && skill.extraTargets > 0 ?
                 ResolveSplash(member, skill, enemy, rawDamage, gear, command.Break == BreakTactic.Sweep) : 0;
             splashDamage += ResolveElementStrike(element, elementalSetup, enemy, rawDamage, gear);
+            if (enemy.Health == 0 && initialBurn > 0 && gear.CascadePower > 0)
+                splashDamage += IgniteCascade(enemy, rawDamage, initialBurn, gear);
             ResolveTeamStrike(member, command, enemy, gear);
             ResolveDelayedStrike(member, command, skill, enemy, gear);
             int lifeSteal = Mathf.FloorToInt((damage + splashDamage) * Mathf.Clamp(stats.lifeSteal, 0, 45) / 100f);
@@ -663,7 +678,8 @@ namespace Glasswake
                 else gear.Notes.Add(member.Name + " restores " + gear.Recovery + " HP.");
             }
             string effect = skill?.effect ?? (type == DamageType.Magic ? "pierce" : "slash");
-            impact = new BattleImpact(skill != null ? MotionPose.Skill : MotionPose.Attack, effect, damage, healed, recovered, hits: hits);
+            impact = new BattleImpact(skill != null ? MotionPose.Skill : MotionPose.Attack, effect, damage, healed, recovered, hits: hits,
+                chainTargets: gear.ChainTargets?.ToArray(), stoleTurn: gear.StoleTurn, critical: critical, breaks: gear.Breaks);
             string action = command != null ? " uses " + command.name + (replaying ? " (" + skill.name + ")" : "") + " for "
                 : hits == 2 ? " strikes twice for " : " hits for ";
             var damageTypes = weaponHits.Select(hit => hit.Type).Distinct().ToArray();

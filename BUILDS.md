@@ -7,7 +7,7 @@ You can equip a blade, ward, sigil, and relic on each party member. Common equip
 | Build | Core equipment | Skills | Game plan |
 | --- | --- | --- | --- |
 | Blood Drinker | Marrowfang + Blood Vow | Cleave or Twin Thrust | Convert damage into recovery. Use a hard-hitting skill while wounded. |
-| Cinder Mage | Kiln Rod + Wickkeeper Seal | Hearth Spark or Cinder Fan | Cast Burn spells, build up their tick damage, then punish burning foes. |
+| Cinder Mage | Kiln Rod + Wickkeeper Seal | Hearth Spark or Cinder Fan | With Wickkeeper Seal, finish a burning foe beside a weak target. Each lethal jump gains 4 power and can reach the next foe. Kiln Rod strengthens the Burn that fuels the first jump. |
 | Spore Alchemist | Sporeglass Rod + Briar Vivarium | Spore or Briar Grasp | Make Poison your long-fight damage engine. Guard while it ticks. |
 | Winter Controller | Hoarfrost Rod + Whiteout Pin | Frostbite or Riptide | Chill the fastest enemy, then act first and hammer its Break bar. |
 | Mark and Shatter | Fracture Mirror + Fracture Ring | Mirror Mark | Expose targets with Magic before a second fighter unloads. |
@@ -19,7 +19,7 @@ You can equip a blade, ward, sigil, and relic on each party member. Common equip
 | Green Renewal | Root Cellar + Renewal Seed | Mend or Bulwark | Trade burst for health every round. Break and Guard keep you alive while Regen works. |
 | Glassblade Crit | Hawk Talon + Hawk Oath | Volley or Sunfall Arc | Crit skills hit hard and help fund the next turn, but this party is fragile. |
 | Evasive Riposte | Miststep Wrap + Miststep Charm | Rally or Bulwark | Dodge normal attacks to counter and build Focus. Still Guard boss specials. |
-| Tempo Duelist | First Light Rapier + Swift Standard | Rally, Rallying Blow or Pierce | Act before enemy specials and convert initiative into early disruption. |
+| Tempo Duelist | First Light Rapier + Swift Standard | Dusk Step / Rallying Blow | Gain Haste first. Delay a foe before it acts to replace its turn with a weapon attack. Cinder Clock enables the same theft on burning targets. Bosses resist consecutive steals. |
 | Finisher | Vulture Blade + Vulture Mark | Cleave, Pierce or Sunfall Arc | Have one fighter weaken a foe and let your finisher remove it before it can act. |
 | Armor Piercer | Gate-Splitter + Gate-Splitter Pin | Pierce or Twin Thrust | Use hard skills against high Armor and leave the target exposed for others. |
 | Flurry Breaker | Duet Blades + Duet Token | Volley or Twin Thrust | Use multi-hit skills to trigger boosts and quickly wear down stability. |

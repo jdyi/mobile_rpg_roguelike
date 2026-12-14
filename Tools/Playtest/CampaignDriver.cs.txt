@@ -117,6 +117,92 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "combo-payoffs")
+            {
+                saveExpedition = false;
+                BeginRun();
+                RewardDefinition Item(string id) => catalog.rewards.Single(item => item.id == id);
+                var weak = new FoeDefinition { name = "Bramble Slime", art = "slime", attack = "Nudge", health = 20, stability = 100, speed = -20 };
+                foreach (bool hasSeal in new[] { false, true })
+                foreach (bool roadblock in new[] { false, true })
+                {
+                    var team = new Expedition(catalog);
+                    if (hasSeal) team.Apply(Item("fire_seal"));
+                    var trial = new PartyBattle(team, new System.Random(seed), Enumerable.Repeat(weak, 8).ToArray(), false);
+                    foreach (var enemy in trial.Enemies) enemy.Health = 8;
+                    if (roadblock) trial.Enemies[2].State.Barrier = 100;
+                    trial.Enemies[0].State.Apply(CombatStatus.Burn, 2, 2, trial.Round);
+                    trial.Submit(Order.Skill, trial.Enemies[0], team.Leader.Character.OpeningLesson.teaches);
+                    int hops = 0;
+                    while (trial.ResolveNext(out _, out _, out _, out var impact)) hops += impact.ChainHits;
+                    int alive = trial.Enemies.Count(enemy => enemy.Health > 0);
+                    AcceptanceAssert(hops == (!hasSeal ? 0 : roadblock ? 2 : 7) &&
+                        alive == (!hasSeal ? 7 : roadblock ? 6 : 0), "Cascade ignored gear, kill or barrier");
+                    record($"FIRE | seal={hasSeal}, barrier={roadblock}: {hops} jumps, {alive} standing");
+                }
+
+                foreach (bool bossFight in new[] { false, true })
+                foreach (bool rapier in new[] { false, true })
+                {
+                    var team = new Expedition(catalog);
+                    team.Apply(Item("dusk_step"));
+                    if (rapier) team.Apply(Item("tempo_blade"));
+                    var foe = new FoeDefinition { name="Sentinel", attack="Jab", power=2, health=900, stability=100, speed=-20 };
+                    var trial = new PartyBattle(team, new System.Random(seed), new[] { foe }, bossFight);
+                    for (int round = 1; round <= 3; round++)
+                    {
+                        var skill = round == 1 ? team.Leader.Character.OpeningLesson.teaches : Item("dusk_step").teaches;
+                        trial.Submit(Order.Skill, trial.Enemies[0], skill);
+                        int thefts = 0, attacks = 0, enemyActions = 0;
+                        while (trial.ResolveNext(out var actor, out _, out _, out var impact))
+                        {
+                            if (impact.StoleTurn) thefts++;
+                            if (actor is EnemySlot) enemyActions++;
+                            if (actor == team.Leader && impact.Pose == MotionPose.Attack) attacks++;
+                        }
+                        int expected = rapier && round > 1 && (!bossFight || round == 2) ? 1 : 0;
+                        AcceptanceAssert(thefts == expected && attacks == expected && enemyActions == 1 - expected,
+                            $"Invalid action exchange in round {round}");
+                        trial.BeginRound();
+                    }
+                    record($"TEMPO | rapier={rapier}, boss={bossFight}: three rounds resolved with exact action counts");
+                }
+
+                var hybrid = new Expedition(catalog);
+                hybrid.Apply(Item("tempo_blade"));
+                hybrid.Apply(Item("cinder_clock"));
+                hybrid.Apply(Item("spark"));
+                var sentinel = new FoeDefinition { name="Sentry", health=250, attack="Nudge", stability=99, speed=-20 };
+                var mixed = new PartyBattle(hybrid, new System.Random(seed), new[] { sentinel }, false);
+                for (int round = 1; round <= 2; round++)
+                {
+                    var spell = round == 1 ? Item("spark").teaches : hybrid.Leader.Character.OpeningLesson.teaches;
+                    mixed.Submit(Order.Skill, mixed.Enemies[0], spell);
+                    bool stolen = false;
+                    while (mixed.ResolveNext(out _, out _, out _, out var hit)) stolen |= hit.StoleTurn;
+                    AcceptanceAssert(stolen == (round == 2), "Cinder Clock should enable theft only after Haste is set up");
+                    mixed.BeginRound();
+                }
+                record("HYBRID | Hearth Spark set Burn and Haste; Aether Dart stole the burning foe's action through Cinder Clock");
+
+                run.Apply(Item("fire_rod"));
+                run.Apply(Item("fire_seal"));
+                run.Apply(Item("spark"));
+                weak.health = 32;
+                PlayEncounter(Enumerable.Repeat(weak, 8).ToArray(), false, null, seed);
+                Submit(Order.Skill, battle.Enemies[0], Item("spark").teaches);
+                float deadline = Time.unscaledTime + 15;
+                while (Time.unscaledTime < deadline && battle.Round < 2) yield return null;
+                AcceptanceAssert(battle.Enemies.All(enemy => enemy.Health > 0) &&
+                    battle.Enemies[0].State.Strength(CombatStatus.Burn) >= 5, "Opening cast failed to prime the formation");
+                Submit(Order.Skill, battle.Enemies[0], run.Leader.Character.OpeningLesson.teaches);
+                while (Time.unscaledTime < deadline && (!battle.Won || !comboLabel.text.Contains("x8"))) yield return null;
+                yield return new WaitForEndOfFrame();
+                AcceptanceAssert(battle.Won && comboLabel.enabled && comboLabel.text.Contains("x8"), "Missing screen-wipe feedback");
+                AcceptanceCapture(output, "flashover.png");
+                record("PASS | eight-enemy Flashover captured in battle; turn replacements and boss recovery verified");
+                yield break;
+            }
             if (planId == "mana-auto")
             {
                 var team = new Expedition(catalog, catalog.rewards.Single(entry => entry.id == "mira"), new[] { "mira" });
