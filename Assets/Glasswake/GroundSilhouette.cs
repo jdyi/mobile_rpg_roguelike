@@ -5,6 +5,7 @@ using UnityEngine.UI;
 namespace Glasswake
 {
     // One textured quad projects the current pose onto the arena's ground plane.
+    [RequireComponent(typeof(CanvasRenderer))]
     public sealed class GroundSilhouette : MaskableGraphic
     {
         private Sprite shape;
