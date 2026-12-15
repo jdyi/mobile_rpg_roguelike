@@ -173,8 +173,10 @@ namespace Glasswake
             FoeDefinition[] foes = null;
             if (screen == Phase.Battle)
             {
-                foes = saved.boss ? new[] { wave.boss } : special != null ? new[] { special.foe }
-                    : saved.foes?.Select(name => wave.encounters.Single(foe => foe.name == name)).ToArray();
+                foes = saved.boss ? new[] { restoredRun.Gate } : special != null ? new[] { special.foe }
+                    : saved.foes?.Select(name => name.StartsWith("Mimic ", StringComparison.Ordinal)
+                        ? wave.encounters.Single(foe => foe.name == name.Substring(6)).AsMimic()
+                        : wave.encounters.Single(foe => foe.name == name)).ToArray();
                 if (foes == null || foes.Length is < 1 or > Expedition.FormationLimit)
                     throw new InvalidDataException("The saved enemy formation is invalid.");
             }
@@ -225,7 +227,8 @@ namespace Glasswake
             battleGold = saved.battleGold;
             battleStartingLevels = saved.battleStartingLevels ?? Array.Empty<int>();
             paidRefreshes = saved.paidRefreshes;
-            offers = screen == Phase.Draft ? RewardDraft.IncludeFusion(run, restoredOffers.Distinct().ToArray()) : restoredOffers;
+            offers = screen == Phase.Draft ? RewardDraft.EnsureUseful(run,
+                RewardDraft.IncludeFusion(run, restoredOffers.Distinct().ToArray()), run.Leader.Level, random) : restoredOffers;
             campLessonOffers = restoredLessons;
             campPurchases.Clear();
             campPurchases.UnionWith(restoredPurchases);
@@ -234,7 +237,7 @@ namespace Glasswake
             pendingEquip = null;
 
             if (screen == Phase.Battle) PlayEncounter(foes, boss, special, saved.battleSeed);
-            else if (screen == Phase.Omen) BeginOmen(special?.foe ?? wave.boss, special);
+            else if (screen == Phase.Omen) BeginOmen(special?.foe ?? run.Gate, special);
             else Open(screen);
         }
     }

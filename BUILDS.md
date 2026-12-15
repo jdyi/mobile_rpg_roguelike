@@ -26,3 +26,13 @@ Each party member can equip two weapons, one piece of equipment per body part, a
 | Fortune Engine | Foxfire Coin + Dealer Lens | A low-cost base skill or Hearth Spark | Take Luck gear early and trade some raw strength for better drafts. |
 | Secondary Commander | Company Standard + Captain Signet | Mend, Bulwark or a varied set of secondary skills | Give Ren the standard and use Guard to fund the secondary characters' skills. |
 | Last Stand | Redline Edge + Redline Mail | Low Cut, Cleave or Sunfall Arc | Fight near half HP and use emergency wards to stay in range of your damage bonus. |
+
+
+## Expedition strategies
+
+- **Cinder Mage.** Equip three fire pieces to evolve into Phoenix Mantle. Hearth Spark can now start Flashover on its killing blow. Each jump starts from 80% of the original hit plus Burn and the sigil bonus, then grows by 4. Aim for a weak target beside another vulnerable enemy.
+- **Tempo Duelist.** Use First Light Rapier to gain Haste, then Dusk Step against an enemy that still has an action. Save a third steal for Broken Clock. Bosses resist consecutive steals.
+- **Blood Nail Vitalist.** Add 20 bonus Max HP per extra Bottomless Heart hit. Crimson Engine rewards HP payments. Rank Blood Nail at the workshop or with repeated lessons.
+- **Slime fusion.** Moss Slime spends Mana on Mend. Plan a recovery route while raising all three slimes. The fusion card frees two party slots and carries the strongest gear forward.
+
+Workshop prices begin at 35 gold and rise by 20 per service. Tempering travels with the first weapon. Character training stays with that character. Visit the workshop from the field menu or camp.

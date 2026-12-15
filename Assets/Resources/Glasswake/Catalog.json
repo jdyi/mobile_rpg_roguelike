@@ -1454,11 +1454,21 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Mend heals the weakest ally. Fuse with Cinder and Tide Slimes once all three reach Lv. 11.",
+      "detail": "Heal the weakest ally with Mana. Fuse with Cinder and Tide at Lv. 11.",
       "stats": {
         "magic": 3
       },
-      "mana": 10
+      "mana": 10,
+      "signature": {
+        "name": "Mend",
+        "damage": "Magic",
+        "resource": "Mana",
+        "cost": 3,
+        "scaling": 60,
+        "hits": 1,
+        "healing": 6,
+        "effect": "heal"
+      }
     },
     {
       "id": "shooth",
@@ -3125,7 +3135,7 @@
       "fixedPose": true,
       "slot": "",
       "skill": "Ember Pop",
-      "health": 4,
+      "health": -3,
       "power": 0,
       "armor": 0,
       "speed": 7,
@@ -3161,7 +3171,7 @@
       "fixedPose": true,
       "slot": "",
       "skill": "Frostbite",
-      "health": 4,
+      "health": -3,
       "power": 0,
       "armor": 0,
       "speed": 7,
@@ -3330,6 +3340,291 @@
       },
       "detail": "Gain 10 Max HP. Regenerate 2 HP each round to fund another Blood Nail.",
       "build": "blood_nail_path"
+    },
+    {
+      "id": "wild_crown",
+      "name": "Wildfire Crown",
+      "category": "Equipment",
+      "family": "fire",
+      "slot": "Sigil",
+      "art": "item_wild_crown",
+      "wornArt": "circlet",
+      "iconStyle": "cinder",
+      "tier": 3,
+      "price": 42,
+      "detail": "Damaging a burning foe spreads Burn to every enemy for two rounds.",
+      "stats": {},
+      "build": "fire"
+    },
+    {
+      "id": "pyre",
+      "name": "Funeral Pyre",
+      "category": "Equipment",
+      "family": "fire",
+      "slot": "Sigil",
+      "art": "item_pyre",
+      "wornArt": "circlet",
+      "iconStyle": "solstice",
+      "tier": 3,
+      "price": 42,
+      "detail": "Kill a burning foe with a strike to blast all others for 40% of its Max HP.",
+      "stats": {},
+      "build": "fire"
+    },
+    {
+      "id": "second_sun",
+      "name": "Second Sun",
+      "category": "Equipment",
+      "family": "fire",
+      "slot": "Sigil",
+      "art": "item_second_sun",
+      "wornArt": "circlet",
+      "iconStyle": "sunseed",
+      "tier": 4,
+      "price": 56,
+      "detail": "Every third fire spell deals double damage. A hit against Burn also counts.",
+      "stats": {},
+      "build": "fire"
+    },
+    {
+      "id": "crimson_engine",
+      "name": "Crimson Engine",
+      "category": "Equipment",
+      "family": "blood_nail_path",
+      "slot": "Sigil",
+      "art": "item_crimson_engine",
+      "wornArt": "circlet",
+      "iconStyle": "cinder",
+      "tier": 2,
+      "price": 28,
+      "detail": "Each HP payment adds 10% damage this battle, up to 100%.",
+      "stats": {},
+      "build": "blood_nail_path"
+    },
+    {
+      "id": "bottomless",
+      "name": "Bottomless Heart",
+      "category": "Equipment",
+      "family": "blood_nail_path",
+      "slot": "Sigil",
+      "art": "item_bottomless",
+      "wornArt": "circlet",
+      "iconStyle": "cinder",
+      "tier": 3,
+      "price": 42,
+      "detail": "Blood Nail adds one hit per 20 bonus Max HP from gear and upgrades.",
+      "stats": {},
+      "build": "blood_nail_path"
+    },
+    {
+      "id": "borrowed",
+      "name": "Borrowed Tomorrow",
+      "category": "Equipment",
+      "family": "tempo",
+      "slot": "Sigil",
+      "art": "item_borrowed",
+      "wornArt": "circlet",
+      "iconStyle": "mirror",
+      "tier": 2,
+      "price": 28,
+      "detail": "Stealing a turn grants the next secondary character Haste 6 for two rounds.",
+      "stats": {},
+      "build": "tempo"
+    },
+    {
+      "id": "broken_clock",
+      "name": "Broken Clock",
+      "category": "Equipment",
+      "family": "tempo",
+      "slot": "Sigil",
+      "art": "item_broken_clock",
+      "wornArt": "circlet",
+      "iconStyle": "amethyst",
+      "tier": 3,
+      "price": 42,
+      "detail": "Every third stolen turn gives each living ally a bonus basic attack.",
+      "stats": {},
+      "build": "tempo"
+    },
+    {
+      "id": "receipt",
+      "name": "Executioner's Receipt",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Sigil",
+      "art": "item_receipt",
+      "wornArt": "circlet",
+      "iconStyle": "ironleaf",
+      "tier": 3,
+      "price": 42,
+      "detail": "A direct skill kill refunds its cost. Echoes cannot refund twice.",
+      "stats": {}
+    },
+    {
+      "id": "devil",
+      "name": "Devil's Contract",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Sigil",
+      "art": "item_devil",
+      "wornArt": "circlet",
+      "iconStyle": "cinder",
+      "tier": 3,
+      "price": 42,
+      "detail": "Curse. Double Magic skill damage. Lose 5% Max HP each round, down to 1 HP.",
+      "stats": {},
+      "cursed": true
+    },
+    {
+      "id": "glass",
+      "name": "Glass Sword",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Blade",
+      "art": "item_glass",
+      "wornArt": "sword",
+      "iconStyle": "mirror",
+      "tier": 3,
+      "price": 42,
+      "detail": "Curse. Triple melee damage. Armor drops to zero.",
+      "stats": {},
+      "cursed": true
+    },
+    {
+      "id": "hollow",
+      "name": "Hollow Crown",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Sigil",
+      "art": "item_hollow",
+      "wornArt": "circlet",
+      "iconStyle": "amethyst",
+      "tier": 4,
+      "price": 56,
+      "detail": "Curse. Skills deal double damage. Combat healing falls by 75%.",
+      "stats": {},
+      "cursed": true
+    },
+    {
+      "id": "lonely",
+      "name": "Lonely Throne",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Sigil",
+      "art": "item_lonely",
+      "wornArt": "circlet",
+      "iconStyle": "hourglass",
+      "tier": 3,
+      "price": 42,
+      "detail": "Curse. Leader deals triple damage. Party limit becomes two while equipped.",
+      "stats": {},
+      "cursed": true
+    },
+    {
+      "id": "hart_seed",
+      "name": "Heartwood Knot",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Sigil",
+      "art": "item_hart_seed",
+      "wornArt": "circlet",
+      "iconStyle": "briar",
+      "tier": 3,
+      "price": 42,
+      "detail": "Gate prize. Gain 12 Max HP and 2 regeneration.",
+      "stats": {
+        "health": 12,
+        "regen": 2
+      },
+      "exclusive": true
+    },
+    {
+      "id": "red_key",
+      "name": "Gatekeeper Key",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Sigil",
+      "art": "item_red_key",
+      "wornArt": "circlet",
+      "iconStyle": "ironleaf",
+      "tier": 4,
+      "price": 56,
+      "detail": "Gate prize. Gain 5 Melee and 5 Magic.",
+      "stats": {
+        "melee": 5,
+        "magic": 5
+      },
+      "exclusive": true
+    },
+    {
+      "id": "dawn",
+      "name": "Sunrise Shard",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Sigil",
+      "art": "item_dawn",
+      "wornArt": "circlet",
+      "iconStyle": "solstice",
+      "tier": 4,
+      "price": 56,
+      "detail": "Victory prize. Carry its light into the next expedition for +3 Magic and Melee.",
+      "stats": {
+        "melee": 3,
+        "magic": 3
+      },
+      "exclusive": true
+    },
+    {
+      "id": "phoenix_form",
+      "name": "Phoenix Mantle",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Sigil",
+      "art": "item_phoenix_form",
+      "wornArt": "circlet",
+      "iconStyle": "solstice",
+      "tier": 5,
+      "price": 70,
+      "detail": "Evolution. Fire skills ignite the whole formation. Gain 6 Magic.",
+      "stats": {
+        "magic": 6
+      },
+      "exclusive": true
+    },
+    {
+      "id": "knight_form",
+      "name": "Blood Knight Crest",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Sigil",
+      "art": "item_knight_form",
+      "wornArt": "circlet",
+      "iconStyle": "cinder",
+      "tier": 5,
+      "price": 70,
+      "detail": "Evolution. Blood Nail returns 15% of damage as HP. Gain 20 Max HP.",
+      "stats": {
+        "health": 20
+      },
+      "exclusive": true
+    },
+    {
+      "id": "star_form",
+      "name": "Astral Lens",
+      "category": "Equipment",
+      "family": "discovery",
+      "slot": "Sigil",
+      "art": "item_star_form",
+      "wornArt": "circlet",
+      "iconStyle": "mirror",
+      "tier": 5,
+      "price": 70,
+      "detail": "Evolution. Gain 8 Magic and 10% critical chance.",
+      "stats": {
+        "magic": 8,
+        "crit": 10
+      },
+      "exclusive": true
     }
   ],
   "waves": [
@@ -3545,7 +3840,28 @@
           "y": 48,
           "mana": 7
         }
-      ]
+      ],
+      "alternate": {
+        "name": "The Ashen Hart",
+        "art": "stag",
+        "health": 75,
+        "power": 9,
+        "armor": 2,
+        "xp": 20,
+        "gold": 24,
+        "attack": "Ash Antlers",
+        "special": "Cinder Rain",
+        "specialPattern": "eclipse",
+        "specialEvery": 3,
+        "arrival": "Cinder Rain approaches. Guard the marked allies or Break the gate guardian.",
+        "specialEffect": "Drain",
+        "speed": 10,
+        "evasion": 13,
+        "stability": 6,
+        "specialStatus": "Burn",
+        "statusRounds": 2,
+        "specialDamage": "Magic"
+      }
     },
     {
       "region": "Copperwood",
@@ -3758,7 +4074,28 @@
           "y": 48,
           "mana": 8
         }
-      ]
+      ],
+      "alternate": {
+        "name": "The Briar Warden",
+        "art": "knight",
+        "health": 110,
+        "power": 15,
+        "armor": 3,
+        "xp": 32,
+        "gold": 33,
+        "attack": "Barbed Lance",
+        "special": "Thorn Prison",
+        "specialPattern": "roots",
+        "specialEvery": 3,
+        "arrival": "Thorn Prison approaches. Guard the marked allies or Break the gate guardian.",
+        "specialEffect": "Drain",
+        "speed": 12,
+        "evasion": 15,
+        "stability": 9,
+        "specialStatus": "Chill",
+        "statusRounds": 2,
+        "specialDamage": "Melee"
+      }
     },
     {
       "region": "The Sunfall",
@@ -3972,7 +4309,28 @@
           "y": 27,
           "mana": 8
         }
-      ]
+      ],
+      "alternate": {
+        "name": "The Hollow Star",
+        "art": "phoenix",
+        "health": 168,
+        "power": 22,
+        "armor": 5,
+        "xp": 50,
+        "gold": 57,
+        "attack": "Night Talon",
+        "special": "Starfall Oath",
+        "specialPattern": "oath",
+        "specialEvery": 3,
+        "arrival": "Starfall Oath approaches. Guard the marked allies or Break the gate guardian.",
+        "specialEffect": "Ward",
+        "speed": 16,
+        "evasion": 19,
+        "stability": 12,
+        "specialStatus": "Exposed",
+        "statusRounds": 2,
+        "specialDamage": "Magic"
+      }
     }
   ],
   "builds": [

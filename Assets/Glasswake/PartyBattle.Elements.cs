@@ -34,7 +34,7 @@ namespace Glasswake
         private int IgniteCascade(EnemySlot source, int strikePower, int burn, GearResolution gear)
         {
             int total = 0;
-            int power = strikePower / 2 + burn + gear.CascadePower;
+            int power = strikePower * 4 / 5 + burn + gear.CascadePower;
             while (true)
             {
                 var next = Enemies.Where(foe => foe.Health > 0)

@@ -16,7 +16,16 @@ namespace Glasswake
         private static readonly Color BattleMana = Hex("98C9EF");
         private readonly List<Image> targetAccents = new();
         private readonly List<(Image Back, Image Accent, Text Name, Text Vitals, Text State, Image Health)> battleParty = new();
-        private Button fleeButton;
+        private Button fleeButton, repeatButton;
+        private int battleSpeed = 1;
+        private void RepeatOrFinish()
+        {
+            if (rulesOverlay != null || battle.Selecting == null) return;
+            if (battle.Finish()) { WinBattle(); return; }
+            battle.RepeatRound();
+            responseAt = Time.unscaledTime + .12f;
+            RefreshBattle();
+        }
 
         private RectTransform InsetPanel(float x, float y, float width, float height, Transform parent = null, Color? accent = null)
         {
@@ -58,7 +67,13 @@ namespace Glasswake
         private void DrawBattleOverlays()
         {
             var overlay = ui.RectAt("Battle overlays", 0, 0, FieldWidth, 74);
-            battleHelpButton = BattleUtility("Battle help", ManualEncounter ? 926 : 800, 17, 128, 48, ShowBattleHelp, overlay);
+            var speed = BattleUtility(battleSpeed + "x", 750, 17, 62, 48, () => { }, overlay);
+            speed.onClick.AddListener(() =>
+            {
+                battleSpeed = battleSpeed % 3 + 1;
+                speed.GetComponentInChildren<Text>().text = battleSpeed + "x";
+            });
+            battleHelpButton = BattleUtility("Battle help", ManualEncounter ? 926 : 820, 17, 114, 48, ShowBattleHelp, overlay);
             autoLabel = null;
             if (!ManualEncounter)
             {
@@ -78,7 +93,7 @@ namespace Glasswake
                 UpdateClock();
             }
 
-            var rail = InsetPanel(22, 17, 729, 48, overlay);
+            var rail = InsetPanel(22, 17, 720, 48, overlay);
             ui.Label("TURN ORDER", 14, 0, 99, 48, 14, Muted, bold: true, parent: rail);
             ui.Box(114, 12, 1, 24, BattleEdge, rail);
             roundLabel = ui.Label("", 623, 0, 92, 48, 16, Gold, TextAnchor.MiddleRight, true, rail);
@@ -113,7 +128,8 @@ namespace Glasswake
             skillButton = DrawOrderButton("Skills", "2", "order_skill", 600, BattleMana, Order.Skill);
             guardButton = DrawOrderButton("Guard", "3", "order_guard", 647, Mint, Order.Guard);
             ui.Box(1026, 553, 1, 135, BattleEdge);
-            battleAdvice = ui.Label("", 1042, 553, 195, 83, 15, Muted);
+            battleAdvice = ui.Label("", 1042, 551, 195, 48, 14, Muted);
+            repeatButton = BattleUtility("Repeat last round", 1042, 602, 196, 39, RepeatOrFinish);
             backButton = BattleUtility("Undo", 1042, 647, 83, 40, UndoOrder);
             fleeButton = ManualEncounter ? null : BattleUtility("Flee", 1133, 647, 105, 40, ShowRetreat);
             if (ManualEncounter) ui.Label("No retreat", 1133, 647, 105, 40, 14, Muted, TextAnchor.MiddleCenter);

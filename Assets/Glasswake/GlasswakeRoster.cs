@@ -11,6 +11,9 @@ namespace Glasswake
     [Serializable]
     internal sealed class RosterProgress
     {
+        public bool sunrise;
+        public int peakDamage, longestChain, thefts, recordHp;
+        public List<string> found = new(), history = new();
         public int expeditions;
         public string lastExpedition;
         public int[] counts = new int[Enum.GetValues(typeof(RosterMilestone)).Length];
@@ -51,6 +54,8 @@ namespace Glasswake
             roster ??= new RosterProgress();
             Array.Resize(ref roster.counts, Enum.GetValues(typeof(RosterMilestone)).Length);
             roster.characters ??= Array.Empty<string>();
+            roster.found ??= new List<string>();
+            roster.history ??= new List<string>();
             unlocked.UnionWith(roster.characters);
         }
 
@@ -60,6 +65,7 @@ namespace Glasswake
         {
             if (roster.lastExpedition != run.Id)
             {
+                RecordJourney(victory);
                 var milestones = new int[roster.counts.Length];
                 milestones[(int)RosterMilestone.Battle] = run.BattlesWon;
                 milestones[(int)RosterMilestone.Gate] = run.Wave + (victory ? 1 : 0);

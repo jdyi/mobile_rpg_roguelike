@@ -104,7 +104,8 @@ namespace Glasswake
         private float actionStarted;
         private bool BossWindup => windupPose == MotionPose.Skill && lastActor is EnemySlot caster &&
             !string.IsNullOrEmpty(caster.Definition.specialPattern);
-        private float ActionDuration => StudyActor ? Beats[motionStudy-1].x : BossWindup ? 1.02f :
+        private float ActionDuration => BaseActionDuration / (StudyActor ? 1 : battleSpeed);
+        private float BaseActionDuration => StudyActor ? Beats[motionStudy-1].x : BossWindup ? 1.02f :
             impactPresented && actionImpact.ChainHits > 0 ? .65f + .05f * actionImpact.ChainHits :
             battle.Enemies.Length >= 5 ? .34f : ActionSeconds;
         private BattleImpact actionImpact;
@@ -179,6 +180,12 @@ namespace Glasswake
             suspendedFromField = false;
             var nextBuild = run?.TrackedBuild;
             run = new Expedition(catalog, selectedLeader ?? catalog.starter, unlocked) { TrackedBuild = nextBuild };
+            if (roster.sunrise)
+            {
+                run.Apply(run.Entry("dawn"));
+                roster.sunrise = false;
+                rosterDirty = true;
+            }
             clearedSpecials.Clear();
             openedHouses.Clear();
             restedHouses.Clear();
@@ -219,6 +226,9 @@ namespace Glasswake
 
         private void StartWave()
         {
+            ignoredStop = -1;
+            run.journey.visited = 0;
+            run.journey.alternate = random.Next(3) == 0;
             region = new RegionMap(run.CurrentWave, run.Wave == 0 ? openingTexture : null);
             layouts[run.Wave] = FieldLayout.Generate(run.CurrentWave, region, random);
             region.PlaceCottages(Layout.Houses);
@@ -305,7 +315,7 @@ namespace Glasswake
             RevealTrailSupplies(previous);
             if (remaining <= 0)
             {
-                BeginOmen(run.CurrentWave.boss, null);
+                BeginOmen(run.Gate, null);
                 return false;
             }
             UpdateClock();
@@ -438,6 +448,7 @@ namespace Glasswake
             atmosphere.Draw(fieldOrigin, Time.unscaledTime);
             DrawStepDust();
             CollectNearbySupplies();
+            if (CheckRoadEvent()) return;
             var special = Layout.Specials.FirstOrDefault(encounter =>
                 !clearedSpecials.Contains(encounter) &&
                 Vector2.SqrMagnitude(position - encounter.Position) <= SpecialEncounterRadius * SpecialEncounterRadius);
@@ -496,6 +507,7 @@ namespace Glasswake
                 case Phase.Defeat:
                 case Phase.Victory: DrawEnding(); break;
             }
+            if (screen == Phase.Camp || screen == Phase.Pack) RememberDiscoveries();
             if (previous == Phase.Field && screen == Phase.Battle) ui.Reveal(.22f, .76f);
             else if (previous == Phase.Battle && screen == Phase.Draft) ui.Reveal(.16f, .44f);
             else if (screen == Phase.Field && previous is Phase.Draft or Phase.Arrival or Phase.Roster) ui.Reveal(.17f, .47f);
@@ -507,6 +519,7 @@ namespace Glasswake
             ui.Picture("arrival", 0, 0, 1280, 720, preserveAspect: false);
             ui.Box(613, 0, 667, 720, new Color(Ink.r, Ink.g, Ink.b, .38f));
             var panel = InsetPanel(661, 91, 575, 538, accent: Gold);
+            void BookButton() => ui.Action("Collection book", 36, 472, 503, 48, () => ShowBook(0, 0), parent: panel);
             ui.Label("GLASSWAKE", 32, 28, 510, 94, 68, Cream, TextAnchor.MiddleCenter, true, panel);
             ui.Box(36, 133, 503, 2, BattleEdge, panel);
             ui.Box(262, 133, 51, 2, Gold, panel);
@@ -539,11 +552,13 @@ namespace Glasswake
                     ui.Action("Continue expedition", 36, 323, 503, 64, ContinueExpedition, true, panel);
                     ui.Action("New expedition", 36, 402, 503, 58, ConfirmNewExpedition, parent: panel);
                 }
+                BookButton();
                 return;
             }
             ui.Label("Ren's apartment key opened the wrong door. A castle stood where his street should have been.",
                 55, 174, 465, 106, 25, Cream, TextAnchor.MiddleCenter, parent: panel);
             ui.Action("New expedition", 36, 323, 503, 64, OpenRoster, true, panel);
+            BookButton();
             if (!string.IsNullOrEmpty(checkpointNotice))
                 ui.Label(checkpointNotice, 36, 412, 503, 45, 17, Rose, TextAnchor.MiddleCenter, parent: panel);
         }
@@ -570,6 +585,7 @@ namespace Glasswake
             GoldAmount(run.Gold.ToString(), 139, 197 + run.Active.Count * 75, 100);
 
             ui.Action("Resume expedition", 685, 157, 486, 62, () => Open(Phase.Field), true);
+            ui.Action("Workshop", 341, 195 + run.Active.Count * 75, 247, 45, () => Workshop(run.Leader));
             ui.Action("Party and gear", 685, 239, 486, 56, () => OpenPack(PackPane.Party));
             ui.Action("Region map", 685, 315, 486, 56, ShowFullMap);
             ui.Box(685, 400, 486, 2, Rule);
@@ -635,6 +651,7 @@ namespace Glasswake
                 fieldSpecials.Add((encounter, marker));
             }
             DrawFieldSupplies(viewport);
+            DrawRoadEvents(viewport);
             fieldCottages.Clear();
             foreach (var house in Layout.Houses)
             {
@@ -822,6 +839,7 @@ namespace Glasswake
             ui.Frame(left - 4, top - 4, width + 8, height + 8, Gold, Ink, parent);
             ui.Picture(run.CurrentWave.mapArt, left, top, width, height, parent, false);
             DrawSpecialMapMarkers(parent, left, top, width, height, 9);
+            DrawRoadMap(parent, left, top, width, height);
             DrawSupplyMapMarkers(parent, left, top, width, height, 24, showBottles: true);
             DrawCottageMapMarkers(parent, left, top, width, height, 11);
             ui.Label("Gear cottage", 632, 23, 112, 36, 16, Gold, parent: parent);
@@ -968,6 +986,11 @@ namespace Glasswake
             {
                 var feet = ui.SnapToScreenPixel((site.Position - fieldOrigin) * FieldScale);
                 marker.anchoredPosition = new Vector2(feet.x - 18, -feet.y + 41);
+            }
+            foreach (var (site, marker) in eventMarkers)
+            {
+                var point = (site - fieldOrigin) * FieldScale;
+                marker.anchoredPosition = new Vector2(point.x - 32, 54 - point.y);
             }
             fieldDepth.Clear();
             foreach (var (house, marker) in fieldCottages)
@@ -1293,14 +1316,14 @@ namespace Glasswake
             displayedSeconds = seconds;
             clock.text = FormatClock(seconds);
             clock.color = remaining <= 15 ? Rose : Cream;
-            if (forecast != null) forecast.text = specialFight == null ? $"GATE TIMER  /  WIN −{BattleTimeCost:0}s" : "GATE TIMER  /  WIN +30S";
+            if (forecast != null) forecast.text = run.journey.dungeon > 0 ? "GATE TIMER  /  HELD" : specialFight == null ? $"GATE TIMER  /  WIN −{BattleTimeCost:0}s" : "GATE TIMER  /  WIN +30S";
         }
 
         private static string FormatClock(int seconds) => (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
 
         private void StartBattle(FoeDefinition[] foes, bool isBoss) => BeginBattle(foes, isBoss, null);
 
-        private bool ManualEncounter => boss || specialFight != null;
+        private bool ManualEncounter => boss || specialFight != null || run.journey.dungeon > 0;
 
         private void BeginBattle(FoeDefinition[] foes, bool isBoss, FieldEncounter special)
         {
@@ -1325,7 +1348,7 @@ namespace Glasswake
             actionStarted = 0;
             impactPresented = true;
             responseAt = 0;
-            report = ManualEncounter ? foes[0].arrival : "Monsters block the road.";
+            report = run.journey.dungeon > 0 ? $"{run.journey.challenge}  /  {run.journey.dungeon} fights left" : ManualEncounter ? foes[0].arrival : "Monsters block the road.";
             Open(Phase.Battle);
         }
 
@@ -1481,7 +1504,7 @@ namespace Glasswake
                 ShowRetreat();
                 return;
             }
-            if (autoBattle && battle.Selecting != null && Time.unscaledTime >= nextAutoOrder)
+            if (battle.Selecting != null && (autoBattle || battle.Selecting.Automatic && !ManualEncounter) && Time.unscaledTime >= nextAutoOrder)
             {
                 var plan = battle.AutoOrder(battle.Selecting);
                 if (plan.Target != null) selectedTarget = plan.Target;
@@ -1638,6 +1661,12 @@ namespace Glasswake
                     comboUntil = Time.unscaledTime + .85f;
                     if (battle.Won && actionImpact.ChainHits > 0) responseAt = Mathf.Max(responseAt, comboUntil);
                 }
+                if (lastActor is PartyMember)
+                {
+                    run.journey.peakDamage = Math.Max(run.journey.peakDamage, actionImpact.Damage);
+                    run.journey.longestChain = Math.Max(run.journey.longestChain, actionImpact.ChainHits);
+                    if (actionImpact.StoleTurn) run.journey.thefts++;
+                }
                 sounds.Impact(actionImpact);
                 RefreshBattle();
             }
@@ -1646,7 +1675,7 @@ namespace Glasswake
             bool contact = impact && frame == 2;
             float rise = Mathf.InverseLerp(ContactBeat, 1, progress);
             var actionPose = impactPresented ? actionImpact.Pose : windupPose;
-            const float jumpInterval = .055f;
+            float jumpInterval = .055f / battleSpeed;
             float chainAge = (progress - ContactBeat) * ActionDuration;
             int extraNumber = 0;
             foreach (var (unit, figure) in figures)
@@ -1715,6 +1744,8 @@ namespace Glasswake
                             ?? ui.SpriteFor(enemy.Definition.art);
                         figure.Sprite.color = struck && contact && progress < .47f ? Hex("FFA8B0") : Color.white;
                     }
+                    if (boss && battle.Enraged(enemy) && !struck)
+                        figure.Sprite.color = Color.Lerp(Hex("FF947C"), Color.white, .35f + .25f * Mathf.Sin(Time.unscaledTime * 5));
                     if (jump >= 0 && jumpAge >= 0 && jumpAge < .10f)
                         figure.Sprite.color = Hex("FFCD78");
                     var sprite = figure.Sprite.sprite;
@@ -1891,6 +1922,10 @@ namespace Glasswake
                     : member.MaxFocus > 0 && battle.Focus(member) == 0 ? "Guard restores 1 Focus." : "";
                 battleAdvice.color = threatened ? Rose : breaker != null ? Mint : Muted;
             }
+            if (planning && boss && selectedTarget != null && battle.Enraged(selectedTarget) && !battle.Threatened(member))
+                battleAdvice.text = battle.PhaseWarning(selectedTarget);
+            repeatButton.interactable = battle.CanRepeat || battle.CanFinish;
+            repeatButton.GetComponentInChildren<Text>().text = battle.CanFinish ? "Finish fight" : "Repeat last round";
             battleHelpButton.interactable = !battle.Resolving;
             attackButton.interactable = guardButton.interactable = planning;
             skillButton.interactable = planning;
@@ -1993,6 +2028,19 @@ namespace Glasswake
                 remaining += SpecialTimeBonus;
                 report += "  /  +30s to the gate";
             }
+            SettleDiscoveries(foes);
+            if (run.journey.dungeon > 0)
+            {
+                if (--run.journey.dungeon > 0) { StartChallengeFight(); return; }
+                report += "  /  " + run.journey.challenge + " cleared";
+                run.Gold += 80;
+                run.journey.challenge = null;
+            }
+            if (boss && run.Wave == catalog.waves.Length - 1)
+            {
+                CompleteExpedition(true);
+                return;
+            }
             offers = RewardDraft.Roll(run, random, run.Leader.Level, elevated: specialFight != null);
             if (approved18Rehearsal && run.BattlesWon == 1)
             {
@@ -2052,6 +2100,9 @@ namespace Glasswake
         {
             Header("GATE CLEARED", "Waystone camp", "");
             GoldAmount(run.Gold.ToString(), 1120, 35, 100);
+            ui.Action("Workshop", 391, 100, 193, 38, () => Workshop(run.Leader));
+            if ((run.journey.vows & (1 << run.Wave)) == 0)
+                ui.Action("Choose a vow", 598, 100, 246, 38, ChooseVow, true);
             ui.Action("Gear", 33, 100, 166, 38, () => SelectCampStock(false), !campSkills);
             ui.Action("Skills", 211, 100, 166, 38, () => SelectCampStock(true), campSkills);
             DrawBuildButton(1019, 100);
@@ -2130,9 +2181,9 @@ namespace Glasswake
             if (currentHouse.lessons)
             {
                 var lessons = RewardDraft.RollLessons(run, random, run.Leader.Level, previous);
-                if (lessons.Length > 0) return RewardDraft.IncludeFusion(run, lessons);
+                if (lessons.Length > 0) return RewardDraft.EnsureUseful(run, RewardDraft.IncludeFusion(run, lessons), run.Leader.Level, random, previous);
             }
-            return RewardDraft.IncludeFusion(run, RewardDraft.RollEquipment(run, random, run.Leader.Level, previous));
+            return RewardDraft.EnsureUseful(run, RewardDraft.IncludeFusion(run, RewardDraft.RollEquipment(run, random, run.Leader.Level, previous)), run.Leader.Level, random, previous);
         }
 
         private void DrawOffers(int y, bool shop)
@@ -2156,7 +2207,7 @@ namespace Glasswake
                 ui.Frame(x, y, 290, 405, reward.tier == 1 ? Rule : rarity, Panel);
                 if (reward.tier > 1) ui.Box(x + 12, y + 2, 266, 3, rarity);
                 var build = reward.Equipment ? run.Catalog.FindBuild(reward.build) : null;
-                string tag = TierName(reward.tier) + "  /  " + (reward.fusionOnly ? "Slime fusion" : reward.Recruit ? "Secondary character" :
+                string tag = (reward.cursed ? "CURSED" : TierName(reward.tier)) + "  /  " + (reward.fusionOnly ? "Slime fusion" : reward.Recruit ? "Secondary character" :
                     reward.Lesson ? "Skill" : build?.name ?? reward.SlotLabel);
                 ui.Label(tag, x + 14, y + 11, 262, 28, 16, reward.tier == 1 ? Muted : rarity, bold: true);
                 ui.Box(x + 14, y + 47, 262, 113, Ink);
@@ -2192,7 +2243,7 @@ namespace Glasswake
                 description.resizeTextMaxSize = 18;
                 var button = ui.Action(shop ? (bought ? "Sold" : "")
                     : reward.fusionOnly ? "Merge slimes"
-                    : reward.Recruit ? (run.Active.Count == Expedition.PartyLimit ? "Choose replacement" : "Recruit")
+                    : reward.Recruit ? (run.Active.Count == run.Capacity ? "Choose replacement" : "Recruit")
                     : duplicate ? "Salvage" : reward.Lesson ? "Take lesson" : reward.Item ? "Take item" : "Take equipment",
                     x + 13, y + 349, 264, 43, () => ChooseReward(reward, shop), !shop);
                 button.interactable = canChoose;
@@ -2242,7 +2293,7 @@ namespace Glasswake
                 return;
             }
             if (reward.Lesson) return;
-            if (reward.Recruit && run.Find(reward) == null && run.Active.Count == Expedition.PartyLimit)
+            if (reward.Recruit && run.Find(reward) == null && run.Active.Count == run.Capacity)
             {
                 AskReplacement(reward);
                 return;
@@ -2285,7 +2336,7 @@ namespace Glasswake
                     equipped == null ? reward.SlotLabel : "Replaces " + equipped.name;
                 ui.Label(detail, 92, 38, 298, 28, 16, Muted, parent: choice.transform);
                 if (available && reward.Lesson && member.SkillRank(reward.teaches) > 0)
-                    ui.Label("+20% of base scaling", 92, 66, 298, 32, 15, Mint, parent: choice.transform);
+                    ui.Label(member.UpgradePreview(reward.teaches), 92, 66, 298, 32, 15, Mint, parent: choice.transform);
                 if (available && reward.Equipment)
                 {
                     string changes = reward.Relic ? "Team  " + (reward.aura - (equipped?.aura ?? default)).Changes()
@@ -2381,6 +2432,7 @@ namespace Glasswake
         private void FinishDraft()
         {
             if (phase != Phase.Draft) return;
+            RememberDiscoveries();
             if (chestDraft)
             {
                 chestDraft = false;
@@ -2451,6 +2503,12 @@ namespace Glasswake
                 ui.Action("Items", 488, 288, 755, 70, () => OpenPack(PackPane.Items));
                 ui.Action("Stats", 488, 373, 755, 64, ShowStats);
                 int slot = run.Active.IndexOf(gearRecipient);
+                if (slot > 0)
+                    ui.Action(gearRecipient.Automatic ? "Wild fights: Auto" : "Wild fights: Manual", 64, 499, 350, 46, () =>
+                    {
+                        gearRecipient.Automatic = !gearRecipient.Automatic;
+                        Open(Phase.Pack);
+                    });
                 if (slot > 1)
                     ui.Action("Move up in formation", 488, 465, 365, 60, () => MovePackMember(slot - 1));
                 if (slot > 0 && slot < run.Active.Count - 1)
@@ -2560,7 +2618,10 @@ namespace Glasswake
                 ui.Label(build.name, 125, y + 4, 811, 27, 20, tracked ? Gold : Cream, bold: true, parent: parent);
                 ui.Label(build.plan, 125, y + 31, 810, 21, 15, Cream, parent: parent);
                 string gear = build.Fusion ? string.Join(" + ", build.ingredients.Select(id => run.Catalog.rewards.Single(entry => entry.id == id).name)) : string.Join(" + ", run.Catalog.rewards.Where(x => x.Equipment && x.build == build.id).Select(x => x.name));
-                ui.Label(gear + "   /   " + build.skills, 125, y + 53, 810, 24, 15, Mint, parent: parent);
+                var line = ui.Label(gear + "   /   " + build.skills, 125, y + 53, 810, 24, 15, Mint, parent: parent);
+                line.resizeTextForBestFit = true;
+                line.resizeTextMinSize = 11;
+                line.resizeTextMaxSize = 15;
                 ui.Action(tracked ? "Untrack" : "Track build", 962, y + 21, 186, 39, () =>
                 {
                     run.TrackedBuild = tracked ? null : build;
@@ -2606,7 +2667,7 @@ namespace Glasswake
             ui.Frame(227, 89, 826, 550, Gold, Ink);
             ui.Label(survived ? "EXPEDITION COMPLETE" : "EXPEDITION LOST", 263, 107, 754, 36, 16, Gold, TextAnchor.MiddleCenter, true);
             ui.Label(survived ? "The road home" : "The road ends here", 263, 149, 754, 63, 44, Cream, TextAnchor.MiddleCenter, true);
-            string summary = survived ? "Your front door opens. The key is still warm, and you can hear the castle bell in the stairwell."
+            string summary = survived ? "You carry the Sunrise Shard home. Your next leader starts with +3 Melee and Magic."
                 : "Your party fell in wave " + (run.Wave + 1) + ".";
             ui.Label(summary, 320, 215, 640, 63, 20, Muted, TextAnchor.MiddleCenter);
             DrawEndingStat(263, run.Leader.Name + "'s level", run.Leader.Level);

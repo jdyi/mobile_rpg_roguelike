@@ -117,6 +117,114 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "replay-review")
+            {
+                saveExpedition = false;
+                roster = new RosterProgress();
+                BeginRun();
+                run.Gold = 220;
+                run.Apply(run.Entry("ash_sword"));
+                run.Apply(run.Entry("pip"));
+                run.Active[1].Automatic = true;
+                ShowFullMap();
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "route.png");
+                CloseBattleHelp();
+                AcceptanceAssert(Layout.Stops.Length == 4 && Layout.Events.Distinct().Count() == 4, "Road layout");
+                Open(Phase.Menu);
+                AcceptanceClick("Workshop");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "forge.png");
+                AcceptanceClick("Magic +4");
+                AcceptanceAssert(run.Gold == 185 && run.Leader.Stats().magic == 11, "Workshop");
+                CloseBattleHelp();
+                Open(Phase.Field);
+                var copy = JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(checkpoint));
+                var legacy = JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(copy));
+                legacy.expedition.journey = null;
+                foreach (var map in legacy.layouts) { map.stops = null; map.events = null; }
+                RestoreExpedition(legacy);
+                AcceptanceAssert(run.Gold == 185 && Layout.Stops.Length == 0 && run.journey.services == 0, "Legacy checkpoint");
+                RestoreExpedition(copy);
+                AcceptanceAssert(run.Active[1].Automatic && run.journey.services == 1 && run.Leader.Stats().magic == 11 &&
+                    Layout.Stops.Length == 4, "Saved upgrades and stops");
+                ShowStop(0);
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "event.png");
+                CloseBattleHelp();
+                for (int kind = 0; kind < 10; kind++)
+                {
+                    run.Gold = 200;
+                    run.journey.visited = 0;
+                    Layout.Events[0] = kind;
+                    ShowStop(0);
+                    AcceptanceClick("Accept");
+                    AcceptanceAssert(Visited(0), "Event failed " + kind);
+                    if (kind == 2)
+                    {
+                        RestoreExpedition(JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(checkpoint)));
+                        AcceptanceAssert(battle.Enemies[0].Definition.name.StartsWith("Mimic "), "Mimic restore");
+                    }
+                    while (run.journey.dungeon > 0)
+                    {
+                        foreach (var foe in battle.Enemies) foe.Health = 0;
+                        WinBattle();
+                    }
+                    if (phase == Phase.Draft)
+                    {
+                        var oldCards = offers;
+                        int balance = run.Gold, fee = RewardDraft.RefreshCost(run.Wave, paidRefreshes);
+                        RefreshOffers(false);
+                        AcceptanceAssert(offers.Length == 4 && !oldCards.Intersect(offers).Any() &&
+                            run.Gold == balance - fee, "Reward refresh");
+                        FinishDraft();
+                    }
+                }
+                AcceptanceAssert(run.OwnedEquipment.Contains(run.Entry("pyre")) && run.journey.tempered.Count == 1, "Event rewards");
+                offers = RewardDraft.RollEquipment(run, random, 7);
+                Open(Phase.Camp);
+                var stock = offers;
+                int beforeRefresh = run.Gold;
+                int refreshFee = RewardDraft.RefreshCost(run.Wave, paidRefreshes);
+                RefreshOffers(true);
+                AcceptanceAssert(offers.Length == 4 && !stock.Intersect(offers).Any() && run.Gold == beforeRefresh - refreshFee, "Camp refresh");
+                AcceptanceClick("Choose a vow");
+                AcceptanceClick("Fury   /   +15% damage");
+                AcceptanceAssert((run.journey.vows & 1) != 0 && run.Leader.Stats().damagePercent == 15, "Vow failed");
+                var dummy = new FoeDefinition { name="Test", art="slime", health=999, speed=-20, attack="Nudge" };
+                var solo = new Expedition(catalog);
+                var duel = new PartyBattle(solo, new System.Random(seed), new[]{dummy,dummy}, false);
+                duel.Submit(Order.Skill, duel.Enemies[0], solo.Leader.BaseSkill);
+                while (duel.ResolveNext(out _,out _,out _,out _)) {}
+                duel.Enemies[0].Health = 0;
+                duel.BeginRound();
+                duel.RepeatRound();
+                AcceptanceAssert(duel.Resolving, "Repeat did not retarget");
+                while (duel.ResolveNext(out _,out _,out _,out _)) {}
+                duel.BeginRound();
+                duel.RepeatRound();
+                AcceptanceAssert(!duel.Resolving && duel.Selecting == solo.Leader, "Repeat spent unavailable Focus");
+                duel.Enemies[1].Health = 1;
+                AcceptanceAssert(duel.Finish() && duel.Won, "Quick finish");
+                foreach (var wave in catalog.waves)
+                foreach (var gate in new[]{wave.boss,wave.alternate})
+                {
+                    var match = new PartyBattle(solo,new System.Random(seed),new[]{gate},true);
+                    match.Enemies[0].Health = match.Enemies[0].MaxHealth / 2;
+                    match.BeginRound();
+                    AcceptanceAssert(match.PhaseWarning(match.Enemies[0]).Length > 0 && !match.Finish(), "Boss phase");
+                }
+                Open(Phase.Arrival);
+                AcceptanceClick("Collection book");
+                AcceptanceClick("Gear");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "book.png");
+                AcceptanceClick("Next");
+                AcceptanceClick("Secrets");
+                AcceptanceClick("Close");
+                record("PASS | All ten road events, workshop, checkpoint, vow, six boss phases, collection, repeat and finish");
+                yield break;
+            }
             if (planId == "reward-progression")
             {
                 saveExpedition = false;
@@ -862,6 +970,7 @@ namespace Glasswake
                 yield return PlayFieldReview(seed, output, record);
                 yield break;
             }
+            battleSpeed = 3;
             bool review = planId == "review" || filming || planId=="release-victory";
             var plan = review ? null : FindCampaignPlan(planId);
             run.TrackedBuild = run.Catalog.FindBuild(plan?.Opening ?? "fire");
@@ -1382,6 +1491,7 @@ namespace Glasswake
                 {
                     case Phase.Field:
                         fightLogged = false;
+                        if (rulesOverlay != null) CloseBattleHelp();
                         if (review && !checkedMenu && run.BattlesWon > 0)
                         {
                             checkedMenu = true;
@@ -1537,6 +1647,7 @@ namespace Glasswake
                 yield return null;
             }
 
+            if (phase == Phase.Victory && lastBattleWasGate && gateWins == catalog.waves.Length - 1) gateWins++;
             AcceptanceAssert(phase == Phase.Victory && gateWins == 3, $"Run ended at {phase}, wave {wave + 1}, {gateWins} gate wins.");
             AcceptanceAssert(plannedSkills > 0 && plannedGuards > 0, "Campaign did not exercise skills and Guard.");
             AcceptanceAssert(plan == null || earlyTactic && pivoted && bossPayoff,

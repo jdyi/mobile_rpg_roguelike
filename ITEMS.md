@@ -1,6 +1,6 @@
 # Glasswake items and builds
 
-All 84 pieces of equipment and 35 skill lessons in the [game catalog](Assets/Resources/Glasswake/Catalog.json). The build guide has 26 paths. Tracking a path prioritizes its starter rewards when eligible.
+All 102 pieces of equipment and 35 skill lessons in the [game catalog](Assets/Resources/Glasswake/Catalog.json). The build guide has 26 paths. Tracking a path prioritizes its starter rewards when eligible.
 
 ## Rainbow Slime Fusion
 
@@ -145,6 +145,9 @@ Spread Burn. Wickkeeper Seal adds skill damage against burning foes. Flashover S
 | Kiln Rod | 2 | Magic weapon | Magic +3 | Your Burn skills deal 3 more damage per tick. |
 | Wickkeeper Seal | 2 | Item | Magic +2 | Skills hit burning foes for +5 power plus half the wearer's Magic (rounded down). |
 | Flashover Sigil | 3 | Item | Magic +2 | Kill a burning foe with a skill to spark the nearest foe. Each lethal jump gains 4 power. |
+| Wildfire Crown | 3 | Item | - | Damaging a burning foe spreads Burn to every enemy for two rounds. |
+| Funeral Pyre | 3 | Item | - | Kill a burning foe with a strike to blast all others for 40% of its Max HP. |
+| Second Sun | 4 | Item | - | Every third fire spell deals double damage. A hit against Burn also counts. |
 
 ### Spore Alchemist
 
@@ -225,6 +228,8 @@ Use First Light Rapier to gain Haste, then steal pending turns with Dusk Step. C
 | First Light Rapier | 2 | Melee weapon | Speed +4, Melee +2 | Skills grant Haste 4. Already Hasted? Delay a foe to take its pending turn as a weapon attack. Bosses resist consecutive steals. |
 | Cinder Clock | 3 | Item | Speed +2 | Your skills push Burning foes to the end of the round if they have yet to act. |
 | Swift Standard | 3 | Relic | Team Speed +3, Armor -2 | The party acts sooner at the cost of Armor. |
+| Borrowed Tomorrow | 2 | Item | - | Stealing a turn grants the next secondary character Haste 6 for two rounds. |
+| Broken Clock | 3 | Item | - | Every third stolen turn gives each living ally a bonus basic attack. |
 
 ## Party coordination
 
@@ -335,6 +340,35 @@ Grow Max HP to strengthen Blood Nail. Recover between casts and teach repeat les
 | --- | --- | --- | --- | --- |
 | Marrow Vest | 2 | Equipment | Max HP +14, Armor +1 | Gain 14 Max HP and 1 Armor. Each Blood Nail scales from the larger pool. |
 | Pulse Stone | 3 | Item | Max HP +10, Regen +2 | Gain 10 Max HP. Regenerate 2 HP each round to fund another Blood Nail. |
+| Crimson Engine | 2 | Item | - | Each HP payment adds 10% damage this battle, up to 100%. |
+| Bottomless Heart | 3 | Item | - | Blood Nail adds one hit per 20 bonus Max HP from gear and upgrades. |
+
+## Curses and shared relics
+
+A curse applies while equipped. Lonely Throne requires a leader with at most one secondary character. Remove the throne to expand the party again.
+
+| Item | Tier | Type | Stats | Effect |
+| --- | --- | --- | --- | --- |
+| Executioner's Receipt | 3 | Item | - | A direct skill kill refunds its cost. Echoes cannot refund twice. |
+| Devil's Contract | 3 | Item | - | Curse. Double Magic skill damage. Lose 5% Max HP each round, down to 1 HP. |
+| Glass Sword | 3 | Melee weapon | - | Curse. Triple melee damage. Armor drops to zero. |
+| Hollow Crown | 4 | Item | - | Curse. Skills deal double damage. Combat healing falls by 75%. |
+| Lonely Throne | 3 | Item | - | Curse. Leader deals triple damage. Party limit becomes two while equipped. |
+
+## Gate prizes and evolutions
+
+The first two gates grant Heartwood Knot and Gatekeeper Key in order. A victory passes Sunrise Shard to the next leader. At either camp, choose Fury for 15% damage or Shelter for 12 Max HP. Vows affect current party members.
+
+Earn Phoenix Mantle with three equipped fire pieces on one character. Earn Blood Knight Crest with two Vitalist pieces on a character who knows rank 3 Blood Nail. Earn Astral Lens with three equipped Magic-raising pieces across the party or clear the Sunken Vault. Check the Collection Book for discoveries.
+
+| Item | Tier | Type | Stats | Effect |
+| --- | --- | --- | --- | --- |
+| Heartwood Knot | 3 | Item | Health +12, Regen +2 | Gate prize. Gain 12 Max HP and 2 regeneration. |
+| Gatekeeper Key | 4 | Item | Melee +5, Magic +5 | Gate prize. Gain 5 Melee and 5 Magic. |
+| Sunrise Shard | 4 | Item | Melee +3, Magic +3 | Victory prize. Carry its light into the next expedition for +3 Magic and Melee. |
+| Phoenix Mantle | 5 | Item | Magic +6 | Evolution. Fire skills ignite the whole formation. Gain 6 Magic. |
+| Blood Knight Crest | 5 | Item | Health +20 | Evolution. Blood Nail returns 15% of damage as HP. Gain 20 Max HP. |
+| Astral Lens | 5 | Item | Magic +8, Crit +10 | Evolution. Gain 8 Magic and 10% critical chance. |
 
 ## Skill lessons
 

@@ -111,3 +111,34 @@ Run the following Unity player plans at 768 by 432 with seed 5201. The visual ch
 | Play through the final gate, then replay the first gate guarding every turn. | The first expedition reaches victory and the second reaches defeat. Contact checks compare the turn portrait, report, damage and healing numbers, and HP displays during resolution. | release-victory, release-defeat |
 
 [Unity movement capture](../../Art/ExpeditionReview/party-facing.mp4) and [cast pose review](../../Art/ExpeditionReview/party-facing-poses.png).
+
+## Replay review
+
+Set `GLASSWAKE_ACCEPTANCE_PLAN` to `replay-review` for the scripted UI regression pass. It exercises a legacy-shaped checkpoint, a current checkpoint, all ten road events, mimic restoration, paid draft and camp refreshes, the workshop, a gate vow, both versions of every phase warning, Repeat, Finish and the book. This fixture clears road enemies directly to isolate event state. Use `release-victory` for real combat through all three gates. The last gate goes straight to the ending.
+
+For the balance comparison, copy `FunReview.cs.txt` to `Assets/Editor/FunReview.cs` in an isolated project. Set `REVIEW_CSV` to an absolute output filename and launch Unity with `-batchmode -nographics -projectPath <copy> -buildTarget Win64 -executeMethod FunReview.Run -quit`. The editor log reports wins by plan and final-region pacing. The CSV includes submitted commands, offered cards, picks, chain hits and thefts. Regression checks reject duplicate or unusable full-party drafts, runaway reactions, missing earned payoffs and broken Blood Nail scaling or refunds.
+
+### December 2026 comparison
+
+Unity 6000.0.60f1 simulated seeds 1 through 25 at five and ten ordinary fights per region for each plan. The harness uses standard gate bosses, two available rests per region, earned draft picks, equipment purchases and automatic evolutions. It omits travel, random road events, vows, workshop services, alternate bosses and persistent victory bonuses. The manual variants use scripted skill priorities. These results measure strategies under controlled conditions, not human win rates.
+
+| Plan | Victories out of 50 |
+| --- | ---: |
+| Attack only | 0 |
+| Untracked | 24 |
+| Fire | 44 |
+| Blood Nail | 19 |
+| Slime fusion | 44 |
+| Turn theft | 21 |
+| Break | 17 |
+| Lifesteal | 27 |
+| Critical hits | 22 |
+| Keep all three slimes | 22 |
+| Prioritize fire spells | 37 |
+| Prioritize Dusk Step | 15 |
+
+The 600 runs covered 11,431 fights. The eight main strategies from Untracked through Critical hits reached 1,936 ordinary final-region encounters. Median length fell from the previous review's six rounds and roughly 25 commands to four rounds and 16 submitted orders. This counts party commands even when automated. Fire and fusion are clear outliers. Fire finished a typical late fight in one round, while Break, Lifesteal and Blood Nail needed five.
+
+- Fire, five fights per region, seed 1, region 3 fight 3. Hearth Spark with Phoenix Mantle and Flashover Sigil cleared eight enemies with seven jumps in one round.
+- Dusk Step priority, five fights per region, seed 11, region 2 fight 5. Four turns stolen over 15 rounds. This is a separate expedition from the fire clear.
+- Packaged Windows player, seed 5201. The release campaign cleared 18 battles including three gates, with 135 orders, 107 skills and 19 guards. It resumed after the first battle and ended without a final shop. Field layouts can vary between player runs.

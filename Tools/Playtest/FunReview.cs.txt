@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Glasswake;
+
+// Copy to Assets/Editor in the isolated Unity acceptance project.
+public static class FunReview
+{
+    private static readonly string[] Plans =
+    {
+        "attack", "free", "fire", "blood_nail_path", "slime_fusion", "tempo", "break",
+        "leech", "crit", "hold", "fire_manual", "tempo_manual"
+    };
+
+    public static void Run()
+    {
+        var catalog = RunCatalog.Load();
+        CheckBloodNail(catalog);
+        using var output = new StreamWriter(Environment.GetEnvironmentVariable("REVIEW_CSV"));
+        output.WriteLine("build,pace,seed,wave,fight,gate,won,rounds,party,level,heroMoves,others,cards,reward,gold,chains,steals");
+        var rounds = new List<int>();
+        var commands = new List<int>();
+        bool cascade = false, theft = false;
+        foreach (var plan in Plans)
+        {
+            int wins = 0;
+            foreach (int pace in new[] { 5, 10 })
+            for (int seed = 1; seed <= 25; seed++)
+            {
+                var rng = new Random(seed);
+                var run = new Expedition(catalog)
+                {
+                    TrackedBuild = catalog.FindBuild(plan == "hold" ? "slime_fusion" : plan.Replace("_manual", ""))
+                };
+                bool lost = false;
+                for (int wave = 0; wave < catalog.waves.Length && !lost; wave++)
+                {
+                    run.Wave = wave;
+                    int rests = 2;
+                    for (int fight = 0; fight <= pace; fight++)
+                    {
+                        bool gate = fight == pace;
+                        if (rests > 0 && (gate || run.Active.Any(a => a.Health * 2 < a.MaxHealth())))
+                        {
+                            run.Rest();
+                            rests--;
+                        }
+                        int pressure = 6 * fight / pace;
+                        var foes = gate ? new[] { run.CurrentWave.boss } : run.RollEncounter(rng, pressure);
+                        var battle = new PartyBattle(run, new Random(rng.Next()), foes, gate, pressure);
+                        var moves = new List<string>();
+                        var others = new List<string>();
+                        int chains = 0, steals = 0;
+                        while (!battle.Lost && !battle.Won && battle.Round <= 60)
+                        {
+                            while (battle.Selecting != null)
+                            {
+                                var actor = battle.Selecting;
+                                var order = battle.AutoOrder(actor);
+                                if (plan == "attack")
+                                    order = (Order.Attack, battle.Enemies.First(e => e.Health > 0), null);
+                                if (plan.EndsWith("_manual") && actor == run.Leader && !battle.Threatened(actor))
+                                {
+                                    var targets = battle.Enemies.Where(e => e.Health > 0).OrderBy(e => e.Health).ToArray();
+                                    var burning = targets.FirstOrDefault(t => battle.StateText(t).Contains("Burn"));
+                                    var name = plan == "fire_manual" ? (burning == null ? "Hearth Spark" : "Aether Dart") : "Dusk Step";
+                                    var skill = actor.Skills.FirstOrDefault(s => s.name == name && battle.CanUse(actor, s));
+                                    if (skill != null) order = (Order.Skill, burning ?? targets[0], skill);
+                                }
+                                if (!battle.Submit(order.Order, order.Target, order.Skill)) throw new Exception("Invalid order");
+                                (actor == run.Leader ? moves : others).Add(order.Skill?.name ?? order.Order.ToString());
+                            }
+                            int actions = 0;
+                            while (battle.ResolveNext(out _, out _, out _, out var hit))
+                            {
+                                if (++actions > 256) throw new Exception("Unbounded round");
+                                if (plan == "fire" && hit.ChainHits == 7 && battle.Won) cascade = true;
+                                chains += hit.ChainHits;
+                                if (hit.StoleTurn) steals++;
+                            }
+                            if (!battle.Lost && !battle.Won) battle.BeginRound();
+                        }
+                        if (plan == "tempo_manual" && steals >= 4) theft = true;
+                        if (!gate && wave == catalog.waves.Length - 1 && plan != "attack" && plan != "hold" && !plan.EndsWith("_manual"))
+                        {
+                            rounds.Add(battle.Round);
+                            commands.Add(moves.Count + others.Count);
+                        }
+                        int party = run.Active.Count, level = run.Leader.Level;
+                        string cards = "", pick = "";
+                        if (battle.Won)
+                        {
+                            run.Award(foes, gate);
+                            if (gate) run.Apply(catalog.rewards.First(x => x.id == new[] { "hart_seed", "red_key", "dawn" }[wave]));
+                            run.CheckEvolutions((key, member) =>
+                            {
+                                var item = catalog.rewards.First(x => x.id == key);
+                                if (!run.OwnedEquipment.Contains(item)) run.Apply(item, member);
+                            });
+                            if (!gate || wave + 1 < catalog.waves.Length)
+                            {
+                                var draft = RewardDraft.Roll(run, rng, run.Leader.Level);
+                                cards = string.Join("|", draft.Select(x => x.id));
+                                pick = Choose(run, plan, draft);
+                                if (gate)
+                                {
+                                    var shop = RewardDraft.RollEquipment(run, rng, run.Leader.Level);
+                                    foreach (var item in shop.OrderByDescending(x => x.build == run.TrackedBuild?.id && run.TrackedBuild != null))
+                                    {
+                                        if (item.ShopPrice > run.Gold) continue;
+                                        run.Gold -= item.ShopPrice;
+                                        run.Apply(item);
+                                    }
+                                }
+                            }
+                        }
+                        else lost = true;
+                        output.WriteLine($"{plan},{pace},{seed},{wave+1},{fight+1},{gate},{battle.Won},{battle.Round},{party},{level},{string.Join("|", moves)},{string.Join("|", others)},{cards},{pick},{run.Gold},{chains},{steals}");
+                        if (lost) break;
+                    }
+                }
+                if (!lost) wins++;
+            }
+            UnityEngine.Debug.Log($"Review {plan} wins {wins}/50");
+        }
+        rounds.Sort();
+        commands.Sort();
+        double Median(List<int> xs) => (xs[(xs.Count - 1) / 2] + xs[xs.Count / 2]) / 2d;
+        UnityEngine.Debug.Log($"Review {rounds.Count} fights, median {Median(rounds)} rounds and {Median(commands)} commands");
+        if (!cascade || !theft) throw new Exception("Missing earned payoff");
+    }
+
+    private static void CheckBloodNail(RunCatalog catalog)
+    {
+        var run = new Expedition(catalog);
+        RewardDefinition Item(string id) => catalog.rewards.Single(x => x.id == id);
+        var nail = Item("blood_nail");
+        for (int rank = 0; rank < 3; rank++) run.Apply(nail);
+        run.Apply(Item("bottomless"));
+        run.Apply(Item("crimson_engine"));
+        run.Apply(Item("receipt"));
+        run.CheckEvolutions((id, wearer) => run.Apply(Item(id), wearer));
+        if (!run.OwnedEquipment.Contains(Item("knight_form"))) throw new Exception("Missing Blood Knight Crest");
+        var battle = new PartyBattle(run, new Random(7), new[]
+        {
+            new FoeDefinition { name = "Dummy", health = 1, speed = -50, attack = "Tap" }
+        }, false);
+        int before = run.Leader.Health;
+        if (!battle.Submit(Order.Skill, battle.Enemies[0], nail.teaches)) throw new Exception("Blood Nail unavailable");
+        int hits = 0;
+        while (battle.ResolveNext(out var actor, out _, out _, out var hit))
+            if (actor == run.Leader) hits += hit.Hits;
+        if (!battle.Won || hits < 2 || run.Leader.Health != before)
+            throw new Exception($"Blood Nail refund or scaling failed. Hits {hits}, HP {before} -> {run.Leader.Health}");
+    }
+
+    private static string Choose(Expedition run, string plan, RewardDefinition[] draft)
+    {
+        if (draft.Length != 4 || draft.Distinct().Count() != 4 ||
+            run.Active.Count == run.Capacity && draft.Count(x => !x.Recruit && run.CanAcquire(x) &&
+                (x.Lesson || run.Active.Any(m => m.CanEquip(x)))) < 2)
+            throw new Exception("Invalid draft for " + plan);
+        var build = run.TrackedBuild;
+        var best = draft.Where(x => plan != "hold" || !x.fusionOnly)
+            .Where(x => x.fusionOnly || (x.Recruit ? run.Active.Count < 4 : run.CanAcquire(x)))
+            .OrderByDescending(x => x.fusionOnly ? 100 : build?.ingredients?.Contains(x.id) == true ? 95 :
+                x.Recruit ? 90 : x.id == build?.lesson ? 80 : x.build == build?.id && build != null ? 70 :
+                x.Equipment ? 40 + x.tier : 20).FirstOrDefault();
+        if (best == null) return "";
+        if (best.fusionOnly) run.FuseSlimes();
+        else run.Apply(best, run.Active.FirstOrDefault(m => best.Lesson ? m.CanLearn(best) : m.CanEquip(best)));
+        return best.id;
+    }
+}

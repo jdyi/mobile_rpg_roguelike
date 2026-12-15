@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using UnityEngine;
 
@@ -26,8 +27,20 @@ namespace Glasswake
     }
 
     [Serializable]
+    internal sealed class Journey
+    {
+        public bool alternate;
+        public List<string> tempered = new();
+        public int vows;
+        public int visited, eggHatch, dungeon, services, peakDamage, longestChain, thefts, recordHp;
+        public string challenge;
+        public List<string> discoveries = new();
+    }
+
+    [Serializable]
     internal sealed class ExpeditionData
     {
+        public Journey journey;
         public int wave, gold, experience, level, battlesWon, openingWins;
         public string id, trackedBuild;
         public bool hasManaBalances, hasMemberProgress;
@@ -50,6 +63,7 @@ namespace Glasswake
         public string[] gear, lessons;
         public BuildStats inherited;
         public int extraMana, extraFocus;
+        public bool automatic;
         public SavedSkillRank[] skillRanks;
     }
 }

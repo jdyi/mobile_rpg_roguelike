@@ -10,6 +10,8 @@ namespace Glasswake
     {
         public int wave, version;
         public Vector2Int[] houses, specials;
+        public Vector2Int[] stops;
+        public int[] events;
         public SupplySite[] supplies;
     }
 
@@ -19,10 +21,14 @@ namespace Glasswake
         public readonly FieldEncounter[] Specials;
         public readonly SupplySite[] Supplies;
         public readonly int Version;
+        public readonly Vector2Int[] Stops;
+        public readonly int[] Events;
 
         public FieldLayout(WaveDefinition wave, FieldLayoutData data = null)
         {
             Version = data?.version ?? 0;
+            Stops = data?.stops ?? Array.Empty<Vector2Int>();
+            Events = data?.events ?? Array.Empty<int>();
             Houses = wave.houses.Select((house, index) => new HouseSite
             {
                 x = data?.houses[index].x ?? house.x, y = data?.houses[index].y ?? house.y,
@@ -37,7 +43,7 @@ namespace Glasswake
 
         public FieldLayoutData Capture(int wave) => new()
         {
-            wave = wave, version = Version, houses = Houses.Select(site => new Vector2Int(site.x, site.y)).ToArray(),
+            wave = wave, version = Version, stops = Stops, events = Events, houses = Houses.Select(site => new Vector2Int(site.x, site.y)).ToArray(),
             specials = Specials.Select(site => new Vector2Int(site.x, site.y)).ToArray(), supplies = Supplies
         };
 
@@ -99,9 +105,18 @@ namespace Glasswake
                 supplyCells.Add(cell);
             }
 
+            var stops = new List<Vector2Int>();
+            foreach (var site in safe.OrderBy(_ => random.Next()))
+            {
+                if (encounters.Concat(supplyCells).Any(other => !FarFrom(site, other, 6)) ||
+                    stops.Any(other => !FarFrom(site, other, 22))) continue;
+                stops.Add(site);
+                if (stops.Count == 4) break;
+            }
             return new FieldLayout(wave, new FieldLayoutData
             {
-                version = 1,
+                version = 1, stops = stops.ToArray(),
+                events = Enumerable.Range(0, 10).OrderBy(_ => random.Next()).Take(stops.Count).ToArray(),
                 houses = houseCells.ToArray(), specials = encounters.ToArray(), supplies = supplies.ToArray()
             });
         }

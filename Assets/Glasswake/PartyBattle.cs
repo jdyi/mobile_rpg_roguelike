@@ -67,7 +67,8 @@ namespace Glasswake
         }
 
         public int Level { get; }
-        public int MaxHealth { get; }
+        public int MaxHealth { get; private set; }
+        internal void ScaleWildHealth(float scale) => Health = MaxHealth = Math.Max(1, Mathf.RoundToInt(MaxHealth * scale));
         public int Power { get; }
         public int Armor { get; }
         public int Speed { get; }
@@ -96,6 +97,33 @@ namespace Glasswake
             public readonly Dictionary<CombatStatus, int> Mastery = new();
             public readonly List<GearEffectDefinition> Inflict = new();
             public readonly List<string> Notes = new();
+        }
+
+        private readonly Dictionary<PartyMember, int> fireCasts = new(), bloodPayments = new(), thefts = new();
+        private readonly Dictionary<PartyMember, Turn> previousOrders = new();
+        public bool CanRepeat => Selecting != null && previousOrders.TryGetValue(Selecting, out var order) &&
+            (order.Order != Order.Skill || CanUse(Selecting, order.Skill));
+        public bool CanFinish => !boss && Selecting != null && Round > 1 &&
+            Enemies.Where(e => e.Health > 0).Sum(e => e.Health + e.State.Barrier) <=
+            run.Active.Where(m => m.Health > 0 && !Planned(m).HasValue).Sum(m => Math.Max(1, m.Power(m.AttackType) / 3));
+
+        public bool Finish()
+        {
+            if (!CanFinish) return false;
+            foreach (var enemy in Enemies) enemy.Health = 0;
+            return true;
+        }
+
+        public void RepeatRound()
+        {
+            while (CanRepeat)
+            {
+                var prior = previousOrders[Selecting];
+                var target = prior.Target;
+                if (target != null && target.Health <= 0)
+                    target = Enemies.Where(enemy => enemy.Health > 0).OrderBy(enemy => enemy.Health).FirstOrDefault();
+                if (!Submit(prior.Order, target, prior.Skill)) break;
+            }
         }
 
         private readonly List<Turn> orders = new();
@@ -130,6 +158,11 @@ namespace Glasswake
             int extraStability = boss ? Math.Max(0, run.Wave - 1) : 0;
             int openingRelief = boss ? 0 : run.OpeningFightsLeft;
             Enemies = foes.Select((x, index) => new EnemySlot(x, level, foes.Length, extraHealth, index, extraStability, openingRelief)).ToArray();
+            if (!boss && run.Wave > 0)
+            {
+                float scale = run.Wave == 1 ? .86f : .68f;
+                foreach (var enemy in Enemies) enemy.ScaleWildHealth(scale);
+            }
             foreach (var member in run.Active)
             {
                 focus[member] = Math.Min(2, member.MaxFocus);
@@ -154,7 +187,10 @@ namespace Glasswake
             switch (resource)
             {
                 case CombatResource.Mana: member.Mana -= amount; break;
-                case CombatResource.HP: member.Health -= amount; break;
+                case CombatResource.HP:
+                    member.Health -= amount;
+                    if (member.Has("crimson_engine")) bloodPayments[member] = Math.Min(10, bloodPayments.GetValueOrDefault(member) + 1);
+                    break;
                 default: focus[member] -= amount; break;
             }
         }
@@ -271,10 +307,13 @@ namespace Glasswake
             enemyActionsSpent.Clear();
             guardCounters.Clear();
             interceptors.Clear();
+            previousOrders.Clear();
+            foreach (var order in orders) previousOrders[order.Member] = order;
             orders.Clear();
             foreach (var member in run.Active.Where(x => x.Health > 0))
             {
                 states[member].Expire(Round);
+                if (member.Has("devil")) member.Health = Math.Max(1, member.Health - Mathf.CeilToInt(member.MaxHealth() * .05f));
                 ApplyGear(member, GearTrigger.RoundStart, new GearResolution());
             }
             foreach (var enemy in Enemies) enemy.State.Expire(Round);
@@ -429,6 +468,7 @@ namespace Glasswake
             health -= damage;
             int maximum = member != null ? member.MaxHealth() : turn.Enemy.MaxHealth;
             int regeneration = state.Strength(CombatStatus.Regen) + (member != null ? Math.Max(0, member.Stats().regen) : 0);
+            if (member != null && member.Has("hollow")) regeneration /= 4;
             int regain = health > 0 ? Math.Min(maximum - health, regeneration) : 0;
             if (member != null) member.Health = health + regain;
             else turn.Enemy.Health = health + regain;
@@ -532,7 +572,7 @@ namespace Glasswake
         private int Recover(PartyMember member, int amount)
         {
             if (member.Health <= 0) return 0;
-            int restored = Math.Min(member.MaxHealth() - member.Health, amount);
+            int restored = Math.Min(member.MaxHealth() - member.Health, member.Has("hollow") ? amount / 4 : amount);
             member.Health += restored;
             return restored;
         }
@@ -612,10 +652,31 @@ namespace Glasswake
                 gear.Power += 8;
                 gear.Notes.Add("The final strike gains 8 power.");
             }
+            stats.damagePercent += 10 * bloodPayments.GetValueOrDefault(member);
+            int multiplier = member.Has("lonely") ? 3 : 1;
+            if (type == DamageType.Melee && member.Has("glass")) multiplier *= 3;
+            if (skill != null)
+            {
+                if (member.Has("hollow")) multiplier *= 2;
+                if (type == DamageType.Magic && member.Has("devil")) multiplier *= 2;
+                if (skill.name == "Blood Nail" && member.Has("bottomless")) hits += Math.Max(0, member.BonusHealth / 20);
+                if (skill.status == "Burn" || initialBurn > 0)
+                {
+                    int cast = fireCasts[member] = fireCasts.GetValueOrDefault(member) + 1;
+                    if (member.Has("second_sun") && cast % 3 == 0) multiplier *= 2;
+                }
+            }
             int rawDamage, damage;
             if (skill != null)
             {
                 rawDamage = DamageRules.Scale(power, member.Scaling(skill) * hits, skill.power + gear.Power, stats.damagePercent);
+                rawDamage *= multiplier;
+                if (Enraged(enemy) && foe.specialPattern == "oath" && previousOrders.TryGetValue(member, out var last) &&
+                    last.Skill == command && !enemy.State.Broken)
+                {
+                    rawDamage = Math.Max(1, rawDamage / 2);
+                    gear.Notes.Add("Mirror stance halved the repeat.");
+                }
                 if (replaying) rawDamage = Math.Max(1, rawDamage * 70 / 100);
                 damage = MitigateStrike(enemy, rawDamage, type, skill.pierce, gear.ArmorPierce);
             }
@@ -627,6 +688,8 @@ namespace Glasswake
                     var hit = weaponHits[strike];
                     int weaponPower = Math.Max(1, (hit.Type == DamageType.Magic ? stats.magic : stats.melee) - weakened);
                     int rawStrike = DamageRules.Scale(weaponPower, 60, hit.Bonus + (strike == 0 ? gear.Power : 0), stats.damagePercent);
+                    rawStrike *= member.Has("lonely") ? 3 : 1;
+                    if (hit.Type == DamageType.Melee && member.Has("glass")) rawStrike *= 3;
                     rawDamage += rawStrike;
                     damage += MitigateStrike(enemy, rawStrike, hit.Type, false, gear.ArmorPierce);
                 }
@@ -658,11 +721,15 @@ namespace Glasswake
             int splashDamage = skill != null && skill.extraTargets > 0 ?
                 ResolveSplash(member, skill, enemy, rawDamage, gear, command.Break == BreakTactic.Sweep) : 0;
             splashDamage += ResolveElementStrike(element, elementalSetup, enemy, rawDamage, gear);
+            if (member.Has("phoenix_form") && skill?.status == "Burn")
+                initialBurn = Math.Max(initialBurn, skill.strength + gear.Mastery.GetValueOrDefault(CombatStatus.Burn));
             if (enemy.Health == 0 && initialBurn > 0 && gear.CascadePower > 0)
                 splashDamage += IgniteCascade(enemy, rawDamage, initialBurn, gear);
+            splashDamage += ResolveRelics(member, enemy, command, initialBurn, damage, replaying, gear);
             ResolveTeamStrike(member, command, enemy, gear);
             ResolveDelayedStrike(member, command, skill, enemy, gear);
             int lifeSteal = Mathf.FloorToInt((damage + splashDamage) * Mathf.Clamp(stats.lifeSteal, 0, 45) / 100f);
+            if (skill?.name == "Blood Nail" && member.Has("knight_form")) lifeSteal += damage * 15 / 100;
             int stolen = Recover(member, Math.Min(damage + splashDamage, gear.Leech) + lifeSteal);
             gear.Recovery += stolen;
             if (gear.LeechWard > 0 && stolen > 0)
@@ -729,6 +796,24 @@ namespace Glasswake
                 return (Order.Guard, null, null);
             bool needsHeal = run.Active.Any(ally => ally.Health > 0 && ally.Health * 5 < ally.MaxHealth() * 3);
             var stats = member.Stats();
+            if (member.Has("flashover"))
+            {
+                var lit = Enemies.Where(foe => foe.Health > 0 && foe.State.Strength(CombatStatus.Burn) > 0)
+                    .OrderBy(foe => foe.Health).FirstOrDefault();
+                if (lit != null) target = lit;
+                else
+                {
+                    var spark = member.Skills.FirstOrDefault(option => option.status == "Burn" && CanUse(member, option));
+                    if (spark != null) return (Order.Skill, target, spark);
+                }
+            }
+            if (member.Has("tempo_blade") && states[member].Strength(CombatStatus.Haste) > 0)
+            {
+                var delay = member.Skills.FirstOrDefault(option => option.Tactic == TurnTactic.Delay && CanUse(member, option));
+                var victim = Enemies.Where(foe => foe.Health > 0 && !Broken(foe) && CanActBefore(member, foe))
+                    .OrderByDescending(foe => foe.Health).FirstOrDefault();
+                if (delay != null && victim != null) return (Order.Skill, victim, delay);
+            }
             var skill = member.Skills.Where(option => CanUse(member, option))
                 .OrderByDescending(option => DamageRules.Scale(option.Resource == CombatResource.HP ? member.MaxHealth()
                     : option.Type == DamageType.Magic ? stats.magic : stats.melee,
@@ -781,6 +866,7 @@ namespace Glasswake
                 _ => boss ? 10 + run.Wave : Math.Max(2, 5 - Enemies.Length / 2)
             };
             int raw = Math.Max(1, enemy.Power + (special ? specialPower : 0) + (fury ? 4 + run.Wave : 0) - enemy.State.Strength(CombatStatus.Weaken));
+            if (fury && definition.specialPattern == "eclipse") raw += Math.Min(15, Round * 2);
             int damage = DamageRules.Mitigate(raw, magic ? stats.armor / 2 : stats.armor) + state.Strength(CombatStatus.Exposed);
             bool blocked = guarded.Contains(member);
             if (blocked) damage = Mathf.Max(1, damage / 4);
@@ -794,6 +880,11 @@ namespace Glasswake
             }
             if (damage > 0 && member.Health > 0)
                 ApplyGear(member, GearTrigger.Damaged, gear);
+            if (fury && !blocked && definition.specialPattern == "roots")
+            {
+                focus[member] = Math.Max(0, focus[member] - 1);
+                gear.Notes.Add("Roots drain Focus.");
+            }
             if (special && !blocked)
             {
                 switch (definition.specialEffect)
