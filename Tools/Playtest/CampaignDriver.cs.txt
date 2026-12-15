@@ -310,12 +310,14 @@ namespace Glasswake
                 var donors = run.Active.Skip(1).ToArray();
                 foreach (var donor in donors)
                 {
-                    while (donor.Level < 10) donor.GainExperience(donor.NextLevel);
+                    while (donor.Level < 9) donor.GainExperience(donor.NextLevel);
                     AcceptanceAssert(!run.CanRecruit(donor.Character), "Owned recruit in pool");
                 }
-                AcceptanceAssert(!run.CanFuseSlimes && !run.CanRecruit(Item("rainbow_slime")), "Premature fusion");
+                foreach (var donor in donors.Take(2)) donor.GainExperience(donor.NextLevel);
+                AcceptanceAssert(!run.CanFuseSlimes && !run.CanRecruit(Item("rainbow_slime")) && run.FuseSlimes() == null, "Premature fusion");
                 AcceptanceAssert(!RewardDraft.Roll(run, random, 10).Any(card => card.fusionOnly), "Early fusion card");
-                foreach (var donor in donors) donor.GainExperience(donor.NextLevel);
+                donors[2].GainExperience(donors[2].NextLevel);
+                AcceptanceAssert(run.CanFuseSlimes && run.FusionLevel == 10, "Level 10 fusion");
                 run.Apply(nail, donors[0]);
                 run.Apply(Item("heart_seed"), donors[0]);
                 run.Apply(Item("marrow_vest"), donors[0]);
@@ -328,14 +330,14 @@ namespace Glasswake
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, "slime-fusion.png");
                 AcceptanceAssert(offers.Length == 4 && offers.Count(card => card.fusionOnly) == 1 &&
-                    !RewardDraft.RollEquipment(run, random, 11).Any(card => card.fusionOnly), "Fusion card placement");
+                    !RewardDraft.RollEquipment(run, random, 10).Any(card => card.fusionOnly), "Fusion card placement");
                 AcceptanceClick("Skip reward");
                 AcceptanceAssert(run.Active.Count == 4 && run.CanFuseSlimes, "Skip consumed slimes");
-                offers = RewardDraft.Roll(run, random, 11, offers);
+                offers = RewardDraft.Roll(run, random, 10, offers);
                 Open(Phase.Draft);
                 AcceptanceClick("Merge slimes");
                 var rainbow = run.Active[1];
-                AcceptanceAssert(rainbow != null && run.Active.SequenceEqual(new[] {hero,rainbow}) &&
+                AcceptanceAssert(rainbow != null && rainbow.Level == 10 && run.Active.SequenceEqual(new[] {hero,rainbow}) &&
                     rainbow.BaseStats().Equals(total) && rainbow.MaxMana == donors.Sum(donor => donor.MaxMana) &&
                     rainbow.Weapons.Single() == Item("fire_rod") && rainbow.Gear.ContainsValue(Item("marrow_vest")) &&
                     rainbow.Gear.ContainsValue(Item("heart_seed")) && run.OwnedEquipment.Contains(Item("reed_wand")) &&

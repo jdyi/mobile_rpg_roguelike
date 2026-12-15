@@ -4,7 +4,7 @@ All 102 pieces of equipment and 35 skill lessons in the [game catalog](Assets/Re
 
 ## Rainbow Slime Fusion
 
-Track this path to find Moss, Cinder and Tide Slimes. At level 11 or above for all three, pick **Merge slimes** on the Rainbow Slime card, one of the four rewards. The merge uses that reward and frees two party slots.
+Once Moss, Cinder and Tide are each level 10+, choose **Merge slimes** to free two party slots.
 
 Rainbow Slime gains Prism Burst, the highest donor level, combined HP and resource pools, and every distinct carried item. It keeps learned lessons at the highest rank among the donors. One weapon and one piece per body slot transfer automatically, prioritizing tier, then price, then attack stat. Spare gear returns to the pack. Rainbow keeps two thirds of the combined Melee, Magic, Armor and Speed before equipment. Prism Burst costs 4 Mana, scales at 85% Magic and splashes two neighbors for 35% each.
 

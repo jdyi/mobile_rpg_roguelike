@@ -15,7 +15,7 @@ namespace Glasswake
         };
         private static readonly string[] Hints =
         {
-            "Three colors of slime beyond level 10.", "Wear three fire pieces together.",
+            "Three slimes at Lv. 10+.", "Wear three fire pieces together.",
             "Wear two Blood Nail pieces and reach Blood Nail rank 3.", "Wear three wands or magic items across the party.",
             "Finish a burning target with Flashover Sigil.", "Delay a foe while Hasted with First Light Rapier."
         };

@@ -536,7 +536,7 @@ namespace Glasswake
         internal RewardDefinition FusionReward => Catalog.rewards.Single(entry => entry.id == SlimeRecipe.fusionResult);
         internal int FusionLevel => Active.Where(member => SlimeRecipe.ingredients.Contains(member.Character.id)).Max(member => member.Level);
         public bool CanFuseSlimes => !Active.Any(member => member.Character.fusionOnly) &&
-            SlimeRecipe.ingredients.All(id => Active.Any(member => member.Character.id == id && member.Level > 10));
+            SlimeRecipe.ingredients.All(id => Active.Any(member => member.Character.id == id && member.Level >= 10));
 
         public PartyMember FuseSlimes()
         {

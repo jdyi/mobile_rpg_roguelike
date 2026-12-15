@@ -1514,7 +1514,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Heal the weakest ally with Mana. Fuse with Cinder and Tide at Lv. 11.",
+      "detail": "Heals the weakest ally.",
       "stats": {
         "magic": 3
       },
@@ -3202,7 +3202,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Ember Pop burns a foe. One of three slimes needed for fusion at Lv. 11.",
+      "detail": "Burns a foe.",
       "stats": {
         "magic": 3
       },
@@ -3238,7 +3238,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Frostbite chills a foe. One of three slimes needed for fusion at Lv. 11.",
+      "detail": "Chills a foe.",
       "stats": {
         "magic": 4
       },
@@ -3262,7 +3262,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Pool HP and resources. Keep 2/3 of power, armor and speed. Free two slots.",
+      "detail": "Pools HP. Keeps 2/3 power, armor and speed.",
       "stats": {},
       "mana": 10,
       "signature": {
@@ -4630,7 +4630,7 @@
       "id": "slime_fusion",
       "name": "Rainbow Slime Fusion",
       "family": "Party coordination",
-      "plan": "Raise all three slimes to Lv. 11, then merge them for their combined stats and best gear.",
+      "plan": "Fuse all three at Lv. 10+. Frees two party slots.",
       "skills": "Prism Burst",
       "fusionResult": "rainbow_slime",
       "ingredients": [
