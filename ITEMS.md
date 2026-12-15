@@ -6,7 +6,7 @@ All 102 pieces of equipment and 35 skill lessons in the [game catalog](Assets/Re
 
 Track this path to find Moss, Cinder and Tide Slimes. At level 11 or above for all three, pick **Merge slimes** on the Rainbow Slime card, one of the four rewards. The merge uses that reward and frees two party slots.
 
-Rainbow Slime gains Prism Burst, the highest donor level, combined base stats and resource pools, and every distinct carried item. It keeps learned lessons at the highest rank among the donors. One weapon and one piece per body slot transfer automatically, prioritizing tier, then price, then attack stat. Spare gear returns to the pack.
+Rainbow Slime gains Prism Burst, the highest donor level, combined HP and resource pools, and every distinct carried item. It keeps learned lessons at the highest rank among the donors. One weapon and one piece per body slot transfer automatically, prioritizing tier, then price, then attack stat. Spare gear returns to the pack. Rainbow keeps two thirds of the combined Melee, Magic, Armor and Speed before equipment. Prism Burst costs 4 Mana, scales at 85% Magic and splashes two neighbors for 35% each.
 
 ## Shared equipment
 
@@ -44,7 +44,7 @@ Spend Focus to drain one enemy's Break before its most dangerous action.
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
-| Faultline Cleaver | 2 | Melee weapon | Melee +2 | Skills take 3 extra Break. |
+| Faultline Cleaver | 2 | Melee weapon | Melee +6, Armor +1 | Skills take 3 extra Break. Low Cut hits a neighbor for 60%. |
 | Faultline Knot | 2 | Item | Speed +2 | Breaking an enemy restores 1 Focus and grants 4 Ward. |
 
 ### Break Finisher
@@ -225,7 +225,7 @@ Use First Light Rapier to gain Haste, then steal pending turns with Dusk Step. C
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
-| First Light Rapier | 2 | Melee weapon | Speed +4, Melee +2 | Skills grant Haste 4. Already Hasted? Delay a foe to take its pending turn as a weapon attack. Bosses resist consecutive steals. |
+| First Light Rapier | 2 | Melee weapon | Speed +6, Melee +5 | Skills grant Haste 4. While Hasted, Dusk Step hits a neighbor for 75%. Already Hasted? Delay a foe to take its pending turn as a weapon attack. Bosses resist consecutive steals. |
 | Cinder Clock | 3 | Item | Speed +2 | Your skills push Burning foes to the end of the round if they have yet to act. |
 | Swift Standard | 3 | Relic | Team Speed +3, Armor -2 | The party acts sooner at the cost of Armor. |
 | Borrowed Tomorrow | 2 | Item | - | Stealing a turn grants the next secondary character Haste 6 for two rounds. |
@@ -266,7 +266,7 @@ Prime one target then use a different character to cash out the combo before it 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
 | Crosscut Pact | 2 | Item | Crit +3% | When you activate an ally's Crosscut mark, gain 5 Ward. |
-| Hawk Talon | 2 | Melee weapon | Melee +2, Crit +11% | A critical attack or skill restores 1 Focus. |
+| Hawk Talon | 2 | Melee weapon | Melee +4, Crit +16% | A critical attack or skill restores 1 Focus. |
 | Hawk Oath | 4 | Relic | Team Crit +12%, Max HP -5 | Party Crit rises at a maximum-HP cost. |
 
 ### Secondary Commander
@@ -303,7 +303,7 @@ Attack while wounded to steal HP. Add Bloodward Mantle to turn health you steal 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
 | Blood Vow | 2 | Relic | Team Life steal +13%, Armor -2 | Party Life Steal rises at the cost of Armor. |
-| Marrowfang | 2 | Melee weapon | Melee +3, Life steal +12% | Skills leech up to 3 additional HP. |
+| Marrowfang | 2 | Melee weapon | Melee +5, Life steal +14% | Skills leech up to 3 additional HP. |
 | Bloodward Mantle | 3 | Equipment | Armor +1 | When you leech HP, give that much Ward to a threatened or wounded ally (up to 6). |
 
 ### Iron Counterguard
@@ -338,7 +338,7 @@ Grow Max HP to strengthen Blood Nail. Recover between casts and teach repeat les
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
-| Marrow Vest | 2 | Equipment | Max HP +14, Armor +1 | Gain 14 Max HP and 1 Armor. Each Blood Nail scales from the larger pool. |
+| Marrow Vest | 2 | Equipment | Max HP +20, Armor +2 | Blood Nail hits a neighbor for 45% damage. |
 | Pulse Stone | 3 | Item | Max HP +10, Regen +2 | Gain 10 Max HP. Regenerate 2 HP each round to fund another Blood Nail. |
 | Crimson Engine | 2 | Item | - | Each HP payment adds 10% damage this battle, up to 100%. |
 | Bottomless Heart | 3 | Item | - | Blood Nail adds one hit per 20 bonus Max HP from gear and upgrades. |
@@ -378,7 +378,7 @@ Each repeat lesson adds 20% of the original scaling coefficient, rounded to a wh
 | --- | --- | --- | --- |
 | Aether Dart | 145% Magic | 3 Mana | Spend Mana to pierce a foe's armor. Useful when Focus runs low. |
 | Aftershock | 105% Melee | 1 Focus | Hit for 8 extra power after a foe misses its turn from Break, before it acts again. |
-| Blood Nail | 37% Max HP | 4 HP | Pay 4 HP for a strike that scales with Max HP. Leaves at least 1 HP. |
+| Blood Nail | 37% Max HP | 4 HP | Pay 4 HP and leave at least 1 HP. A direct kill restores up to 6 HP. |
 | Briar Grasp | 100% Magic | 1 Focus | Poisons the enemy for 4 damage per round for 3 rounds. |
 | Call the Play | 90% Melee | 1 Focus | Hit, then move the next queued secondary character to the front. |
 | Chain Lightning | 100% Magic | 1 Focus | Expose your target. A hit on an Exposed foe arcs to two other Exposed foes. |

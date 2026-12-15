@@ -117,6 +117,67 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "leader-trials")
+            {
+                saveExpedition = false;
+                roster = new RosterProgress();
+                unlocked.Clear();
+                selectedLeader = catalog.starter;
+                Open(Phase.Roster);
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "locked.png");
+                GetComponentsInChildren<Button>().Single(b => b.name == "Trial lancer").onClick.Invoke();
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "trial.png");
+                CloseBattleHelp();
+                var heroes = catalog.Leaders.ToArray();
+                var all = Enumerable.Repeat(99, roster.counts.Length).ToArray();
+                AcceptanceAssert(roster.Complete(catalog, "first", all, heroes[0].id).Length == 0, "First run");
+                var before = new Expedition(catalog, unlocked: unlocked);
+                for (int index = 1; index < heroes.Length; index++)
+                {
+                    var hero = heroes[index];
+                    string lead = heroes[index - 1].id;
+                    AcceptanceAssert(!before.CanRecruit(hero), "Early recruit " + hero.id);
+                    if (index > 1)
+                    {
+                        AcceptanceAssert(roster.Complete(catalog, "wrong" + index, all, heroes[0].id).Length == 0, "Wrong leader");
+                        var shortRun = (int[])all.Clone();
+                        shortRun[(int)hero.UnlockCompanion] = hero.unlockWithCount - 1;
+                        AcceptanceAssert(roster.Complete(catalog, "short" + index, shortRun, lead).Length == 0, "Incomplete trial");
+                    }
+                    var result = roster.Complete(catalog, "earn" + index, all, lead);
+                    AcceptanceAssert(result.SequenceEqual(new[]{hero.id}) &&
+                        roster.Complete(catalog, "earn" + index, all, hero.id).Length == 0, "Multiple awards");
+                    roster = JsonUtility.FromJson<RosterProgress>(JsonUtility.ToJson(roster));
+                    unlocked.UnionWith(roster.characters);
+                    AcceptanceAssert(!before.CanRecruit(hero), "Changed active party");
+                    var start = new Expedition(catalog, hero, unlocked);
+                    AcceptanceAssert(start.Leader.Character == hero && !start.CanRecruit(hero), "Leader eligibility");
+                    var build = catalog.FindBuild(hero.affinity);
+                    before = new Expedition(catalog, unlocked: unlocked) { Wave = 2, TrackedBuild = build };
+                    var cards = Enumerable.Range(0, 50).Select(n => RewardDraft.Roll(before, new System.Random(n), 12))
+                        .First(d => d.Contains(hero));
+                    AcceptanceAssert(cards.Length == 4 && cards.Distinct().Count() == 4 &&
+                        cards.Where(x => x.Recruit).All(before.CanRecruit), "Bad trial draft");
+                    before.Apply(hero);
+                    var ally = before.Active[1];
+                    var piece = before.Entry(build.starterGear);
+                    before.Apply(piece, ally);
+                    AcceptanceAssert(ally.BondActive && !before.Leader.BondActive && !before.CanRecruit(hero), "Missing bonus " + hero.id);
+                    var boosted = ally.Stats();
+                    before.Equip(piece, before.Leader);
+                    AcceptanceAssert(!ally.BondActive && !ally.Stats().Equals(boosted), "Lingering bonus " + hero.id);
+                    record("TRIAL | " + hero.name + " / " + build.name + " / " + piece.name);
+                }
+                selectedLeader = heroes[1];
+                Open(Phase.Roster);
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "all.png");
+                record("PASS | Sequential unlocks, saved roster, leader, reward draft and build affinity for all ten heroes");
+                Application.Quit(0);
+                yield break;
+            }
             if (planId == "replay-review")
             {
                 saveExpedition = false;
@@ -942,7 +1003,7 @@ namespace Glasswake
                 var previews = GetComponentsInChildren<Button>().Where(button => button.name.StartsWith("Preview ")).ToArray();
                 AcceptanceAssert(previews.Length == 1 && previews[0].name == "Preview Ren" &&
                     GetComponentsInChildren<Image>().Count(slot => slot.name == "Locked roster slot" && slot.sprite != null) == 10 &&
-                    !GetComponentsInChildren<Text>().Any(label => label.text.Contains("Mira") || label.text.Contains("Lantern Thrust")),
+                    GetComponentsInChildren<Button>().Count(button => button.name.StartsWith("Trial ")) == 10,
                     "A fresh roster exposed a locked character or missed a lock icon.");
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, $"{seed}-roster-locked.png");

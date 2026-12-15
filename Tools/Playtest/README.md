@@ -142,3 +142,26 @@ The 600 runs covered 11,431 fights. The eight main strategies from Untracked thr
 - Fire, five fights per region, seed 1, region 3 fight 3. Hearth Spark with Phoenix Mantle and Flashover Sigil cleared eight enemies with seven jumps in one round.
 - Dusk Step priority, five fights per region, seed 11, region 2 fight 5. Four turns stolen over 15 rounds. This is a separate expedition from the fire clear.
 - Packaged Windows player, seed 5201. The release campaign cleared 18 battles including three gates, with 135 orders, 107 skills and 19 guards. It resumed after the first battle and ended without a final shop. Field layouts can vary between player runs.
+
+### Leader trials balance pass
+
+Run the packaged player with plan `leader-trials` for lock previews, all ten sequential rewards, duplicate settlement, incorrect leaders, missed goals, roster serialization, recruit eligibility, tracked draft draws and removing affinity gear. The tests inject milestone totals for each trial. They do not play ten full campaigns. The editor comparison also checks Iona, Sable and Mira in combat.
+
+The same 600 plans and seeds now cover 12,124 fights. Across 2,233 late ordinary fights in the main eight plans, medians were four rounds and 12 commands. The comparison uses a fresh roster. It measures the equipment changes separately from unlocked heroes.
+
+| Strategy | Previous wins | Current wins out of 50 |
+| --- | ---: | ---: |
+| Attack only | 0 | 0 |
+| Untracked | 24 | 25 |
+| Fire | 44 | 44 |
+| Blood Nail | 19 | 32 |
+| Fusion | 44 | 40 |
+| Turn theft | 21 | 27 |
+| Break | 17 | 40 |
+| Lifesteal | 27 | 30 |
+| Critical hits | 22 | 28 |
+| Keep all three slimes | 22 | 24 |
+| Prioritize fire spells | 37 | 37 |
+| Prioritize Dusk Step | 15 | 22 |
+
+The fire clear on seed 1 still takes one round. The automated tempo plan stole five turns from the second gate boss in 13 rounds on seed 6 at five fights per region. The Dusk Step priority script peaked at two steals, down from four. The regression test now checks both strategies separately, requiring four steals for automated tempo and at least two for Dusk Step priority.

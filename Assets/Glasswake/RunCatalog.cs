@@ -12,7 +12,16 @@ namespace Glasswake
         public string id, name, category, family, art, detail, slot, skill;
         public string gearFamily, wornArt, build, unlock, unlockWith, openingLesson;
         public GearEffectDefinition[] effects;
-        public BuildStats stats, aura, secondary;
+        public BuildStats stats, aura, secondary, bond;
+        public int rosterOrder;
+        public string affinity;
+        public string BondEffect => id switch
+        {
+            "lancer" => "Breaking a foe gives the party 4 Ward.",
+            "healer" => "Excess healing grants other allies up to 6 Ward.",
+            "mira" => "Traps gain 3 power per point of Poison.",
+            _ => ""
+        };
         public SkillDefinition teaches, signature;
         [NonSerialized] public RewardDefinition OpeningLesson;
         public int tier, health, power, armor, price, speed, accuracy, mana, unlockCount, unlockWithCount, unlockRuns;
@@ -124,7 +133,7 @@ namespace Glasswake
         public WaveDefinition[] waves;
         public static readonly string[] BuildFamilies = { "Elements", "Survival", "Initiative", "Break", "Party coordination", "Delayed effects" };
         public IEnumerable<RewardDefinition> Leaders => rewards.Where(entry => entry.Recruit && !string.IsNullOrEmpty(entry.unlock))
-            .OrderBy(entry => entry.tier).Prepend(starter);
+            .OrderBy(entry => entry.rosterOrder).Prepend(starter);
         public IEnumerable<RewardDefinition> AllRewards => rewards.Append(starter);
         public BuildGuide FindBuild(string id) => Array.Find(builds, guide => guide.id == id);
 
@@ -173,6 +182,9 @@ namespace Glasswake
                 w.specials == null || w.specials.Any(e => e == null || e.foe == null || e.foe.health <= 0) ||
                 w.houses == null || w.houses.Any(h => h == null || string.IsNullOrWhiteSpace(h.name))))
                 throw new InvalidOperationException("Every wave needs a gate boss and valid regular encounters, field encounters, and houses.");
+            if (!Leaders.Select(x => x.rosterOrder).SequenceEqual(Enumerable.Range(0, Leaders.Count())) ||
+                Leaders.Skip(1).Any(x => FindBuild(x.affinity) == null))
+                throw new InvalidOperationException("Each locked leader needs a unique position and a valid build.");
             foreach (var entry in all)
             {
                 if (entry.Recruit && (entry.mana < 0 || entry.noFocus && entry.mana < 2))
@@ -228,7 +240,7 @@ namespace Glasswake
         public int Health { get; internal set; }
         public int Mana { get; internal set; }
         public bool Automatic;
-        public bool Has(string id) => Gear.ContainsKey("Item:" + id) || Weapons.Any(item => item.id == id);
+        public bool Has(string id) => Gear.ContainsKey("Item:" + id) || Gear.Values.Any(item => item.id == id);
         internal int BonusHealth => inherited.health + Gear.Values.Sum(item => item.Modifiers.health);
         internal void Upgrade(SkillDefinition skill) => bonusRanks[skill.name] = bonusRanks.GetValueOrDefault(skill.name) + 1;
         internal BuildStats inherited;
@@ -260,9 +272,18 @@ namespace Glasswake
                 accuracy = (Character.accuracy > 0 ? Character.accuracy : 14) + 2 * (Level - 1), crit = 5
             };
         }
+        public bool BondActive => !string.IsNullOrEmpty(Character.affinity) &&
+            Gear.Values.Any(item => item.build == Character.affinity);
         public BuildStats Stats()
         {
             var stats = BaseStats();
+            if (Character.fusionOnly)
+            {
+                stats.melee = stats.melee * 2 / 3;
+                stats.magic = stats.magic * 2 / 3;
+                stats.armor = stats.armor * 2 / 3;
+                stats.speed = stats.speed * 2 / 3;
+            }
             foreach (var item in Gear.Values) stats += item.Modifiers;
             if (expedition == null) return stats;
             foreach (var weapon in Weapons)
@@ -271,6 +292,7 @@ namespace Glasswake
                 if (weapon.WeaponType == DamageType.Magic) stats.magic += bonus;
                 else stats.melee += bonus;
             }
+            if (BondActive) stats += Character.bond;
             stats += expedition.RelicStats;
             if (expedition.IsSecondary(this)) stats += expedition.SecondaryStats;
             if (Has("glass")) stats.armor = 0;
@@ -784,6 +806,8 @@ namespace Glasswake
                 (!entry.Recruit || run.CanRecruit(entry)) &&
                 (!entry.Lesson || run.CanAcquire(entry)) &&
                 (previous == null || !previous.Contains(entry))).ToArray();
+            var partner = run.TrackedBuild == null ? null : available.FirstOrDefault(entry =>
+                entry.Recruit && entry.affinity == run.TrackedBuild.id);
             var trackedGear = TrackedGear(run, available, random);
             var trackedLesson = TrackedLesson(run, available);
             var ingredient = run.TrackedBuild?.Fusion == true && run.Capacity == Expedition.PartyLimit && !run.Active.Any(member => member.Character.id == run.TrackedBuild.fusionResult)
@@ -792,6 +816,11 @@ namespace Glasswake
             int luck = run.Luck;
             for (int i = 0; i < 4; i++)
             {
+                if (i == 0 && partner != null && random.NextDouble() < (run.Active.Count < run.Capacity ? .6 : .22))
+                {
+                    offers.Add(partner);
+                    continue;
+                }
                 if (i == 0 && ingredient != null)
                 {
                     offers.Add(ingredient);

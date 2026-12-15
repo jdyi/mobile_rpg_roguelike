@@ -17,11 +17,12 @@ public static class FunReview
     {
         var catalog = RunCatalog.Load();
         CheckBloodNail(catalog);
+        CheckBonds(catalog);
         using var output = new StreamWriter(Environment.GetEnvironmentVariable("REVIEW_CSV"));
         output.WriteLine("build,pace,seed,wave,fight,gate,won,rounds,party,level,heroMoves,others,cards,reward,gold,chains,steals");
         var rounds = new List<int>();
         var commands = new List<int>();
-        bool cascade = false, theft = false;
+        bool cascade = false, theft = false, repeatedManual = false;
         foreach (var plan in Plans)
         {
             int wins = 0;
@@ -81,7 +82,8 @@ public static class FunReview
                             }
                             if (!battle.Lost && !battle.Won) battle.BeginRound();
                         }
-                        if (plan == "tempo_manual" && steals >= 4) theft = true;
+                        if (plan == "tempo" && steals >= 4) theft = true;
+                        if (plan == "tempo_manual" && steals >= 2) repeatedManual = true;
                         if (!gate && wave == catalog.waves.Length - 1 && plan != "attack" && plan != "hold" && !plan.EndsWith("_manual"))
                         {
                             rounds.Add(battle.Round);
@@ -128,7 +130,28 @@ public static class FunReview
         commands.Sort();
         double Median(List<int> xs) => (xs[(xs.Count - 1) / 2] + xs[xs.Count / 2]) / 2d;
         UnityEngine.Debug.Log($"Review {rounds.Count} fights, median {Median(rounds)} rounds and {Median(commands)} commands");
-        if (!cascade || !theft) throw new Exception("Missing earned payoff");
+        if (!cascade || !theft || !repeatedManual) throw new Exception($"Missing payoff. Cascade {cascade}, theft {theft}, manual repeat {repeatedManual}");
+    }
+
+    private static void CheckBonds(RunCatalog catalog)
+    {
+        foreach (string id in new[] { "lancer", "healer", "mira" })
+        {
+            var hero = catalog.Leaders.Single(x => x.id == id);
+            var run = new Expedition(catalog, hero, new[] { id });
+            run.Apply(catalog.rewards.Single(x => x.id == "pip"));
+            run.Apply(catalog.rewards.Single(x => x.id == catalog.FindBuild(hero.affinity).starterGear));
+            var battle = new PartyBattle(run, new Random(7), new[]
+            {
+                new FoeDefinition { name = "Dummy", health = 999, speed = -50, attack = "Tap", stability = id == "mira" ? 80 : 4 }
+            }, false);
+            if (!battle.Submit(Order.Skill, battle.Enemies[0], run.Leader.BaseSkill) || !battle.Submit(Order.Guard, null, null))
+                throw new Exception("Bond orders failed for " + id);
+            string log = "";
+            while (battle.ResolveNext(out _, out _, out var message, out _)) log += message;
+            if (!log.Contains(id == "mira" ? "Venom +" : "Moss Slime gains"))
+                throw new Exception("Bond did not trigger for " + id + " / " + log);
+        }
     }
 
     private static void CheckBloodNail(RunCatalog catalog)
@@ -149,9 +172,14 @@ public static class FunReview
         int before = run.Leader.Health;
         if (!battle.Submit(Order.Skill, battle.Enemies[0], nail.teaches)) throw new Exception("Blood Nail unavailable");
         int hits = 0;
-        while (battle.ResolveNext(out var actor, out _, out _, out var hit))
-            if (actor == run.Leader) hits += hit.Hits;
-        if (!battle.Won || hits < 2 || run.Leader.Health != before)
+        bool refund = false;
+        while (battle.ResolveNext(out var actor, out _, out var message, out var hit))
+            if (actor == run.Leader)
+            {
+                hits += hit.Hits;
+                refund |= message.Contains("Cost refunded.");
+            }
+        if (!battle.Won || hits < 2 || !refund || run.Leader.Health != Math.Min(run.Leader.MaxHealth(), before + 6))
             throw new Exception($"Blood Nail refund or scaling failed. Hits {hits}, HP {before} -> {run.Leader.Health}");
     }
 

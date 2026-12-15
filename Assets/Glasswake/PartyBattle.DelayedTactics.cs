@@ -77,11 +77,13 @@ namespace Glasswake
         {
             damage = 0;
             if (!traps.Remove(enemy, out var trap)) return "";
-            damage = DelayedDamage(enemy, trap.Power);
+            int venom = trap.Owner.Character.id == "mira" && trap.Owner.BondActive ?
+                enemy.State.Strength(CombatStatus.Poison) * 3 : 0;
+            damage = DelayedDamage(enemy, trap.Power + venom);
             var gear = new GearResolution();
             if (trap.Owner.Health > 0 && trap.Pressure > 0)
                 ApplyPressure(trap.Owner, enemy, trap.Pressure, gear);
-            return "The trap hits " + enemy.Definition.name + " for " + damage + "." + Notes(gear) + " ";
+            return "The trap hits " + enemy.Definition.name + " for " + damage + "." + (venom > 0 ? " Venom +" + venom + "." : "") + Notes(gear) + " ";
         }
 
         private static int DelayedDamage(EnemySlot enemy, int power)

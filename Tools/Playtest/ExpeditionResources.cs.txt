@@ -32,13 +32,13 @@ var progress = Activator.CreateInstance(rosterType, nonPublic: true);
 int requiredMeasures = Enum.GetValues(typeof(Glasswake.RosterMilestone)).Length;
 var saturated = Enumerable.Repeat(100, requiredMeasures).ToArray();
 Func<string, int[], string[]> applyResults = (id, metrics) =>
-    (string[])settle.Invoke(progress, new object[] { catalog, id, metrics });
+    (string[])settle.Invoke(progress, new object[] { catalog, id, metrics, catalog.starter.id });
 check(applyResults("first", saturated).Length == 0, "A strong first expedition bypassed the roster gate");
 check(applyResults("first", saturated).Length == 0 && (int)rosterType.GetField("expeditions").GetValue(progress) == 1,
     "The same results counted twice");
 progress = UnityEngine.JsonUtility.FromJson(UnityEngine.JsonUtility.ToJson(progress), rosterType);
 var earnedAfterSecond = applyResults("second", new int[requiredMeasures]);
-check(earnedAfterSecond.Contains("lancer") && earnedAfterSecond.Length == roster.Count(hero => hero.unlockRuns == 2),
+check(earnedAfterSecond.Contains("lancer") && earnedAfterSecond.Length == 1,
     "The second finish did not evaluate the saved profile and its two-expedition goals");
 progress = Activator.CreateInstance(rosterType, nonPublic: true);
 var battleOnly = new int[requiredMeasures];

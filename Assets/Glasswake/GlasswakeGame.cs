@@ -2214,9 +2214,11 @@ namespace Glasswake
                 ui.Picture(reward.art, x + 96, y + 48, 98, 110);
                 var tracked = run.TrackedBuild;
                 bool trackedMatch = tracked != null && (reward.Equipment && !duplicate && reward.build == tracked.id ||
-                    reward.Lesson && (reward.id == tracked.lesson || reward.id == tracked.followUpLesson));
+                    reward.Recruit && reward.affinity == tracked.id || reward.Lesson && (reward.id == tracked.lesson || reward.id == tracked.followUpLesson));
                 string partner = RewardDraft.Pairing(run, reward);
                 string hint = partner != null ? "Pairs with " + partner : trackedMatch ? "Build match" : null;
+                if (reward.Recruit && !string.IsNullOrEmpty(reward.affinity))
+                    hint = catalog.FindBuild(reward.affinity).name + " gear";
                 if (hint != null)
                 {
                     ui.Box(x + 18, y + 132, 254, 24, Panel);
@@ -2495,7 +2497,13 @@ namespace Glasswake
             {
                 Header("PARTY", gearRecipient.Name, FieldVitals(gearRecipient));
                 ui.Frame(32, 118, 416, 440, Rule, Panel);
-                ui.Picture(gearRecipient.Character.art, 66, 143, 346, 285);
+                ui.Picture(gearRecipient.Character.art, 66, 136, 346, 257);
+                if (!string.IsNullOrEmpty(gearRecipient.Character.affinity))
+                {
+                    var hero = gearRecipient.Character;
+                    ui.Label(catalog.FindBuild(hero.affinity).name + (gearRecipient.BondActive ? " active" : " gear needed") +
+                        "  /  " + hero.bond.Changes() + "\n" + hero.BondEffect, 40, 393, 400, 58, 15, gearRecipient.BondActive ? Mint : Muted, TextAnchor.MiddleCenter);
+                }
                 ui.Label($"Level {gearRecipient.Level}   ·   Rank {gearRecipient.Rank}", 64, 440, 356, 55, 23, Cream,
                     TextAnchor.MiddleCenter, true);
                 ui.Action("Skills", 488, 118, 755, 70, () => ShowSkillList(gearRecipient, false));
@@ -2615,7 +2623,10 @@ namespace Glasswake
                 int y = 190 + index++ * 100;
                 bool tracked = run.TrackedBuild == build;
                 ui.Frame(108, y, 1064, 81, tracked ? Gold : Rule, Ink, parent);
-                ui.Label(build.name, 125, y + 4, 811, 27, 20, tracked ? Gold : Cream, bold: true, parent: parent);
+                var partner = catalog.Leaders.FirstOrDefault(hero => hero.affinity == build.id);
+                string title = partner == null ? build.name : build.name + "   /   " + partner.name.Split(',')[0] +
+                    (LeaderUnlocked(partner) ? "   " + partner.bond.Changes() : "   (locked)");
+                ui.Label(title, 125, y + 4, 811, 27, 20, tracked ? Gold : Cream, bold: true, parent: parent);
                 ui.Label(build.plan, 125, y + 31, 810, 21, 15, Cream, parent: parent);
                 string gear = build.Fusion ? string.Join(" + ", build.ingredients.Select(id => run.Catalog.rewards.Single(entry => entry.id == id).name)) : string.Join(" + ", run.Catalog.rewards.Where(x => x.Equipment && x.build == build.id).Select(x => x.name));
                 var line = ui.Label(gear + "   /   " + build.skills, 125, y + 53, 810, 24, 15, Mint, parent: parent);

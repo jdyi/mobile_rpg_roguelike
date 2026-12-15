@@ -21,15 +21,23 @@ namespace Glasswake
 
         public int Count(RosterMilestone milestone) => counts[(int)milestone];
 
-        public string[] Complete(RunCatalog catalog, string id, int[] milestones)
+        public RewardDefinition Next(RunCatalog catalog) =>
+            catalog.Leaders.Skip(1).FirstOrDefault(hero => !characters.Contains(hero.id));
+
+        public string[] Complete(RunCatalog catalog, string id, int[] milestones, string leadId)
         {
             if (id == lastExpedition) return Array.Empty<string>();
             lastExpedition = id;
             expeditions++;
             for (int i = 0; i < counts.Length; i++) counts[i] += milestones[i];
-            var earned = catalog.Leaders.Where(leader => leader != catalog.starter && !characters.Contains(leader.id) &&
-                expeditions >= leader.unlockRuns && Count(leader.UnlockMilestone) >= leader.unlockCount &&
-                Count(leader.UnlockCompanion) >= leader.unlockWithCount).Select(leader => leader.id).ToArray();
+            var next = Next(catalog);
+            if (next == null || expeditions < next.unlockRuns ||
+                catalog.Leaders.ElementAt(next.rosterOrder - 1).id != leadId) return Array.Empty<string>();
+            // Ren's introductory goal spans expeditions. Later trials must be completed in one run.
+            var scores = next.rosterOrder == 1 ? counts : milestones;
+            if (scores[(int)next.UnlockMilestone] < next.unlockCount ||
+                scores[(int)next.UnlockCompanion] < next.unlockWithCount) return Array.Empty<string>();
+            var earned = new[] { next.id };
             characters = characters.Concat(earned).ToArray();
             return earned;
         }
@@ -75,8 +83,10 @@ namespace Glasswake
                 milestones[(int)RosterMilestone.ManaSupplies] = collectedSupplies.Count(site => site.mana > 0);
                 milestones[(int)RosterMilestone.Elite] = clearedSpecials.Count;
                 milestones[(int)RosterMilestone.Victory] = victory ? 1 : 0;
-                run.EarnedLeaders = roster.Complete(catalog, run.Id, milestones);
+                run.EarnedLeaders = roster.Complete(catalog, run.Id, milestones, run.Leader.Character.id);
                 unlocked.UnionWith(run.EarnedLeaders);
+                foreach (var hero in catalog.Leaders.Where(hero => run.EarnedLeaders.Contains(hero.id)))
+                    if (!roster.found.Contains(hero.name)) roster.found.Add(hero.name);
                 rosterDirty = true;
                 if (run.EarnedLeaders.Length > 0) sounds.Unlock();
             }
@@ -89,8 +99,8 @@ namespace Glasswake
             ui.Frame(263, y, 754, 82, earned.Length > 0 ? Gold : Rule, Panel);
             if (earned.Length > 0)
             {
-                ui.Label("NEW CHARACTERS", 277, y + 6, 188, 21, 15, Gold, bold: true);
-                ui.Label("Available next expedition", 277, y + 30, 183, 40, 15, Cream);
+                ui.Label("NEW CHARACTER", 277, y + 6, 188, 21, 15, Gold, bold: true);
+                ui.Label("Lead or recruit next run", 277, y + 30, 183, 40, 15, Cream);
                 float slotWidth = Mathf.Min(76, 536f / earned.Length);
                 for (int i = 0; i < earned.Length; i++)
                 {
@@ -104,9 +114,48 @@ namespace Glasswake
             {
                 ui.Label("ROSTER PROGRESS", 277, y + 6, 193, 23, 15, Gold, bold: true);
                 ui.Label($"Expeditions finished   {roster.expeditions}", 277, y + 32, 253, 28, 17, Cream);
-                ui.Label("New characters are awarded at expedition results.", 554, y + 29, 444, 31, 16, Muted);
+                var next = roster.Next(catalog);
+                ui.Action("Next unlock  /  " + next.name.Split(',')[0], 566, y + 16, 418, 50, () => ShowTrial(next));
             }
             else ui.Label("All expedition leaders unlocked", 277, y + 20, 718, 40, 20, Mint);
+        }
+
+        private static string TrialMetric(RosterMilestone metric) => metric switch
+        {
+            RosterMilestone.Battle => "Battles won",
+            RosterMilestone.Gate => "Gate bosses defeated",
+            RosterMilestone.Treasure => "Cottage chests opened",
+            RosterMilestone.Rest => "Cottages rested at",
+            RosterMilestone.HealthSupplies => "Green bottles collected",
+            RosterMilestone.ManaSupplies => "Blue bottles collected",
+            RosterMilestone.Elite => "Special encounters won",
+            _ => "Expeditions won"
+        };
+
+        private void ShowTrial(RewardDefinition hero)
+        {
+            var previous = catalog.Leaders.ElementAt(hero.rosterOrder - 1);
+            var next = roster.Next(catalog);
+            var panel = Modal("Unlock " + hero.name);
+            bool intro = hero.rosterOrder == 1;
+            ui.Picture(hero.art, 36, 124, 264, 264, panel);
+            ui.Label("Lead with " + previous.name.Split(',')[0], 328, 91, 610, 46, 27, Gold, bold: true, parent: panel);
+            ui.Label(intro ? $"Across expeditions   /   {Math.Min(hero.unlockRuns, roster.expeditions)} of {hero.unlockRuns} finished" :
+                "Complete both goals in one expedition.", 328, 144, 604, 41, 20, Muted, parent: panel);
+            void Objective(RosterMilestone metric, int target, int y)
+            {
+                string score = intro ? $"{Math.Min(target, roster.Count(metric))} / {target}" : target.ToString();
+                ui.Label(TrialMetric(metric), 328, y, 435, 44, 22, Cream, parent: panel);
+                ui.Label(score, 765, y, 145, 44, 23, Gold, TextAnchor.MiddleRight, true, panel);
+            }
+            Objective(hero.UnlockMilestone, hero.unlockCount, 202);
+            Objective(hero.UnlockCompanion, hero.unlockWithCount, 252);
+            ui.Label(hero.skill + "   /   " + hero.detail, 328, 315, 592, 86, 19, Cream, parent: panel);
+            ui.Label("Equip any " + catalog.FindBuild(hero.affinity).name + " piece for " + hero.bond.Changes() + "\n" + hero.BondEffect,
+                38, 397, 906, 75, 20, Mint, TextAnchor.MiddleCenter, true, panel);
+            ui.Label(next == hero ? "Earn at results. Lead or recruit from the next expedition." :
+                "Unlock " + next.name.Split(',')[0] + " first. Trials open in order.", 38, 479, 678, 70, 19, Muted, parent: panel);
+            ui.Action("Back", 744, 485, 188, 58, CloseBattleHelp, true, panel);
         }
 
         private void OpenRoster()
@@ -133,7 +182,10 @@ namespace Glasswake
             ui.Label(role + "  /  " + preview.BaseSkill.name, 58, 458, 423, 30, 18, Mint);
             ui.Label($"{preview.MaxHealth()} HP    {preview.MaxMana} Mana    {preview.MaxFocus} Focus", 58, 490, 423, 30, 17, Cream);
             ui.Label(selected.detail, 58, 519, 423, 42, 16, Muted, TextAnchor.UpperLeft);
-            ui.Label(preview.BaseSkill.ScalingText, 58, 573, 423, 32, 16, Mint, bold: true);
+            string trait = selected == catalog.starter ? preview.BaseSkill.ScalingText :
+                catalog.FindBuild(selected.affinity).name + " gear  /  " + selected.bond.Changes() + "\n" + selected.BondEffect;
+            ui.Label(trait, 58, 565, 423, 50, 16, Mint, bold: true);
+            var next = roster.Next(catalog);
             for (int i = 0; i < leaders.Length; i++)
             {
                 var leader = leaders[i];
@@ -142,8 +194,14 @@ namespace Glasswake
                 float y = 111 + i / 4 * 173;
                 if (!open)
                 {
-                    ui.Frame(x, y, 167, 157, Hex("394055"), Hex("202436"));
-                    ui.Picture("lock_roster", x + 59, y + 53, 49, 51).name = "Locked roster slot";
+                    var trial = ui.Action("", x, y, 167, 157, () => ShowTrial(leader));
+                    trial.name = "Trial " + leader.id;
+                    ui.Frame(0, 0, 167, 157, next == leader ? Gold : Rule, Hex("202436"), trial.transform);
+                    ui.Picture(leader.art, 35, 4, 97, 94, trial.transform).color = new Color(.48f, .5f, .64f);
+                    ui.Picture("lock_roster", 110, 58, 35, 37, trial.transform).name = "Locked roster slot";
+                    ui.Label(leader.name.Split(',')[0], 6, 99, 155, 27, 19, Cream, TextAnchor.MiddleCenter, true, trial.transform);
+                    ui.Label(next == leader ? "View challenge" : "After " + leaders[i-1].name.Split(',')[0],
+                        4, 126, 159, 23, 15, next == leader ? Gold : Muted, TextAnchor.MiddleCenter, parent: trial.transform);
                     continue;
                 }
                 var card = ui.Action("", x, y, 167, 157, () => { selectedLeader = leader; Open(Phase.Roster); });
@@ -153,6 +211,8 @@ namespace Glasswake
                 ui.Label(leader.name.Split(',')[0], 8, 106, 151, 24, 19, Cream, TextAnchor.MiddleCenter, true, card.transform);
                 ui.Label("Unlocked", 8, 130, 151, 20, 14, Mint, TextAnchor.MiddleCenter, parent: card.transform);
             }
+            if (next != null)
+                ui.Action("Unlock " + next.name.Split(',')[0] + "  /  View goals", 532, 646, 368, 49, () => ShowTrial(next));
             ui.Action("Back", 33, 646, 154, 49, () => Open(rosterReturn));
             var enter = ui.Action("Cross the threshold", 925, 646, 322, 49, null, true);
             enter.onClick.AddListener(() =>

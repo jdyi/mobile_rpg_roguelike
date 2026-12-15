@@ -641,6 +641,9 @@ namespace Glasswake
                 int potentialHealing = skill.healing + power / 2;
                 recovered = Recover(healed, potentialHealing);
                 GrantWard(healed, Math.Min(gear.OverflowWard, potentialHealing - recovered), gear);
+                if (member.Character.id == "healer" && member.BondActive && potentialHealing > recovered)
+                    foreach (var ally in run.Active)
+                        if (ally.Health > 0 && ally != healed) GrantWard(ally, Math.Min(6, potentialHealing - recovered), gear);
             }
             var element = command?.Element ?? ElementTactic.None;
             int elementalSetup = PrepareElementStrike(element, enemy, gear);
@@ -718,8 +721,16 @@ namespace Glasswake
             else ApplyPressure(member, enemy, (skill?.BreakDamage ?? 1) + gear.Pressure, gear);
             if (gear.Drain > 0 && enemy.Health > 0)
                 enemy.State.Apply(CombatStatus.Weaken, gear.Drain, 1, Round);
-            int splashDamage = skill != null && skill.extraTargets > 0 ?
-                ResolveSplash(member, skill, enemy, rawDamage, gear, command.Break == BreakTactic.Sweep) : 0;
+            // Starter gear opens a second target without duplicating status, theft or kill triggers.
+            int cleave = skill?.name switch
+            {
+                "Low Cut" when member.Has("break_axe") => 60,
+                "Dusk Step" when gear.StartedHasted && member.Has("tempo_blade") => 75,
+                "Blood Nail" when member.Has("marrow_vest") => 45,
+                _ => 0
+            };
+            int splashDamage = skill != null && (skill.extraTargets > 0 || cleave > 0) ?
+                ResolveSplash(member, skill, enemy, rawDamage, gear, command.Break == BreakTactic.Sweep, cleave) : 0;
             splashDamage += ResolveElementStrike(element, elementalSetup, enemy, rawDamage, gear);
             if (member.Has("phoenix_form") && skill?.status == "Burn")
                 initialBurn = Math.Max(initialBurn, skill.strength + gear.Mastery.GetValueOrDefault(CombatStatus.Burn));
@@ -729,6 +740,7 @@ namespace Glasswake
             ResolveTeamStrike(member, command, enemy, gear);
             ResolveDelayedStrike(member, command, skill, enemy, gear);
             int lifeSteal = Mathf.FloorToInt((damage + splashDamage) * Mathf.Clamp(stats.lifeSteal, 0, 45) / 100f);
+            if (skill?.name == "Blood Nail" && enemy.Health == 0 && !replaying) lifeSteal += 6;
             if (skill?.name == "Blood Nail" && member.Has("knight_form")) lifeSteal += damage * 15 / 100;
             int stolen = Recover(member, Math.Min(damage + splashDamage, gear.Leech) + lifeSteal);
             gear.Recovery += stolen;
@@ -765,15 +777,15 @@ namespace Glasswake
             return DamageRules.Mitigate(raw, pierce ? 0 : Math.Max(0, armor - extraPierce)) + enemy.State.Strength(CombatStatus.Exposed);
         }
 
-        private int ResolveSplash(PartyMember member, SkillDefinition skill, EnemySlot primary, int power, GearResolution gear, bool sweep)
+        private int ResolveSplash(PartyMember member, SkillDefinition skill, EnemySlot primary, int power, GearResolution gear, bool sweep, int cleave)
         {
             int index = Array.IndexOf(Enemies, primary);
             var nearby = Enemies.Where(x => x != primary && x.Health > 0)
-                .OrderBy(x => Math.Abs(Array.IndexOf(Enemies, x) - index)).Take(skill.extraTargets);
+                .OrderBy(x => Math.Abs(Array.IndexOf(Enemies, x) - index)).Take(cleave > 0 ? 1 : skill.extraTargets);
             int damage = 0, count = 0;
             foreach (var enemy in nearby)
             {
-                int hit = Math.Min(enemy.Health, enemy.State.Absorb(MitigateStrike(enemy, power * skill.splash / 100,
+                int hit = Math.Min(enemy.Health, enemy.State.Absorb(MitigateStrike(enemy, power * (cleave > 0 ? cleave : skill.splash) / 100,
                     skill.Type, skill.pierce, gear.ArmorPierce)));
                 enemy.Health -= hit;
                 damage += hit;

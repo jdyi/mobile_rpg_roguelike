@@ -27,6 +27,11 @@ namespace Glasswake
             gear.Breaks++;
             gear.Notes.Add(enemy.Definition.name + " breaks!");
             ApplyGear(member, GearTrigger.Break, gear);
+            if (member.Character.id == "lancer" && member.BondActive)
+            {
+                foreach (var ally in run.Active)
+                    if (ally.Health > 0) GrantWard(ally, 4, gear);
+            }
         }
 
         private void SpendBreak(PartyMember member, EnemySlot enemy, GearResolution gear)
