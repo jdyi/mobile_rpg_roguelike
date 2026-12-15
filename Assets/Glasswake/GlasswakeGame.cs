@@ -2211,8 +2211,10 @@ namespace Glasswake
                 ui.Frame(x, y, 290, 405, reward.tier == 1 ? Rule : rarity, Panel);
                 if (reward.tier > 1) ui.Box(x + 12, y + 2, 266, 3, rarity);
                 var build = reward.Equipment ? run.Catalog.FindBuild(reward.build) : null;
-                string tag = (reward.cursed ? "CURSED" : TierName(reward.tier)) + "  ·  " + (reward.fusionOnly ? "Slime fusion" : reward.Recruit ? "Secondary character" :
-                    reward.Lesson ? "Skill" : build?.name ?? reward.SlotLabel);
+                string category = reward.fusionOnly ? "Slime fusion" : reward.Recruit ? "Secondary character" :
+                    reward.Lesson ? "Skill" : build?.name ?? reward.SlotLabel;
+                string tag = reward.cursed ? "CURSED  ·  " + category :
+                    reward.tier == 1 ? category : TierName(reward.tier) + "  ·  " + category;
                 ui.Label(tag, x + 14, y + 11, 262, 28, 16, reward.tier == 1 ? Muted : rarity, bold: true);
                 ui.Box(x + 14, y + 47, 262, 113, Ink);
                 ui.Picture(reward.art, x + 96, y + 48, 98, 110);

@@ -181,7 +181,8 @@ namespace Glasswake
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, "concise.png");
                 var cardsText = GetComponentsInChildren<Text>().Select(t => t.text).ToArray();
-                AcceptanceAssert(cardsText.All(t => !t.Contains("/")) &&
+                AcceptanceAssert(cardsText.Contains("Item") && cardsText.Contains("Skill") &&
+                    cardsText.All(t => !t.Contains("Common") && !t.Contains("/")) &&
                     cardsText.Any(t => t.Contains("15 base damage") && t.Contains("Costs 4 HP")) &&
                     cardsText.Any(t => t.Contains("Stronger with Max HP")), "Reward damage or resource preview");
                 AcceptanceClick("Stats");
