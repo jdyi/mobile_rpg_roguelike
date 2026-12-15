@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Glasswake
 {
-    public sealed class GlasswakeView
+    public sealed partial class GlasswakeView
     {
         public static readonly Color Ink = Hex("201B25");
         public static readonly Color Panel = Hex("302B39");
@@ -93,6 +93,7 @@ namespace Glasswake
 
         public void Clear(RectTransform retained = null)
         {
+            HideTip();
             ClearMenuFocus();
             transitionTime = 0;
             transition.enabled = false;
@@ -224,9 +225,11 @@ namespace Glasswake
         }
 
         public Text Label(string content, float x, float y, float w, float h, int size, Color color,
-            TextAnchor align = TextAnchor.MiddleLeft, bool bold = false, Transform parent = null)
+            TextAnchor align = TextAnchor.MiddleLeft, bool bold = false, Transform parent = null, bool glossary = true)
         {
-            var text = RectAt(content, x, y, w, h, parent).gameObject.AddComponent<Text>();
+            var obj = RectAt(content, x, y, w, h, parent).gameObject;
+            Text text = glossary ? obj.AddComponent<KeywordText>() : obj.AddComponent<Text>();
+            if (text is KeywordText label) label.Owner = this;
             text.font = font;
             text.fontSize = size;
             text.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;

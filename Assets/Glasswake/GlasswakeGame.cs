@@ -267,6 +267,8 @@ namespace Glasswake
             }
         }
 
+        private void LateUpdate() => ui?.UpdateTip(rulesOverlay != null ? rulesOverlay.transform : null);
+
         private void Update()
         {
             if (ui == null) return;

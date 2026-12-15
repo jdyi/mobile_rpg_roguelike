@@ -500,6 +500,71 @@ namespace Glasswake
                 record("PASS | Mana-only Auto Battle chooses usable actions");
                 yield break;
             }
+            if (planId == "keywords")
+            {
+                saveExpedition = false;
+                BeginRun();
+                var mouse = InputSystem.AddDevice<Mouse>();
+                var touch = InputSystem.AddDevice<Touchscreen>();
+                Vector2 FindWord(string word, Transform container)
+                {
+                    foreach (var label in container.GetComponentsInChildren<KeywordText>())
+                    {
+                        if (!label.text.Contains(word)) continue;
+                        var rect = label.rectTransform;
+                        for (float y = rect.rect.yMax - 4; y > rect.rect.yMin; y -= 3)
+                        for (float x = rect.rect.xMin + 5; x < rect.rect.xMax; x += 4)
+                        {
+                            Vector2 pos = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(x, y, 0));
+                            if (label.At(pos, 0)?.Name == word) return pos;
+                        }
+                    }
+                    throw new Exception("No highlight for " + word);
+                }
+                bool Visible(string word) => GetComponentsInChildren<Text>().Any(t =>
+                    t.transform.parent.name == "Keyword help" && t.text == word);
+                try
+                {
+                    offers = new[] {run.Entry("guard_shield"),run.Entry("break_knot"),run.Entry("spark"),run.Entry("blood_nail")};
+                    Open(Phase.Draft);
+                    yield return new WaitForSecondsRealtime(.5f);
+                    foreach (string key in new[]{"Ward","Break","Burn",""})
+                    {
+                        Vector2 point = key == "" ? Vector2.zero : FindWord(key, transform);
+                        InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = point });
+                        // Keep the synthetic mouse active even if the desktop sends movement events.
+                        float until = Time.unscaledTime + .4f;
+                        while (Time.unscaledTime < until)
+                        {
+                            yield return null;
+                            mouse.MakeCurrent();
+                        }
+                        yield return new WaitForEndOfFrame();
+                        AcceptanceCapture(output, "hover-" + key + ".png");
+                        AcceptanceAssert(key == "" ? !Visible("Burn") : Visible(key), "Hover failed " + key);
+                    }
+                    StartBattle(new[]{run.CurrentWave.encounters[0]}, false);
+                    yield return new WaitForSecondsRealtime(.5f);
+                    AcceptanceClick("Skills");
+                    yield return new WaitForEndOfFrame();
+                    var location = FindWord("Break", rulesOverlay.transform);
+                    void Finger(UnityEngine.InputSystem.TouchPhase state) =>
+                        InputSystem.QueueStateEvent(touch,new UnityEngine.InputSystem.LowLevel.TouchState {
+                            touchId=1,position=location,phase=state,pressure=state==UnityEngine.InputSystem.TouchPhase.Began?1:0 });
+                    Finger(UnityEngine.InputSystem.TouchPhase.Began);
+                    yield return new WaitForSecondsRealtime(.65f);
+                    yield return new WaitForEndOfFrame();
+                    AcceptanceCapture(output, "hold.png");
+                    AcceptanceAssert(Visible("Break"), "No touch help");
+                    Finger(UnityEngine.InputSystem.TouchPhase.Ended);
+                    yield return new WaitForSecondsRealtime(.2f);
+                    AcceptanceAssert(!Visible("Break") && rulesOverlay != null && battle.Selecting == run.Leader, "Hold selected skill");
+                    record("PASS | Hover, switch, dismiss, hold without casting");
+                }
+                finally { InputSystem.RemoveDevice(mouse); InputSystem.RemoveDevice(touch); }
+                Application.Quit(0);
+                yield break;
+            }
             if (planId == "order-review")
             {
                 saveExpedition = false;
