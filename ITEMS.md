@@ -6,7 +6,7 @@ All 102 pieces of equipment and 35 skill lessons in the [game catalog](Assets/Re
 
 Once Moss, Cinder and Tide are each level 10+, choose **Merge slimes** to free two party slots.
 
-Rainbow Slime gains Prism Burst, the highest donor level, combined HP and resource pools, and every distinct carried item. It keeps learned lessons at the highest rank among the donors. One weapon and one piece per body slot transfer automatically, prioritizing tier, then price, then attack stat. Spare gear returns to the pack. Rainbow keeps two thirds of the combined Melee, Magic, Armor and Speed before equipment. Prism Burst costs 4 Mana, scales at 85% Magic and splashes two neighbors for 35% each.
+Rainbow Slime gains Prism Burst, the highest donor level, combined HP and resource pools, and every distinct carried item. It keeps learned lessons at the highest rank among the donors. One weapon and one piece per body slot transfer automatically, prioritizing tier, then price, then attack stat. Spare gear returns to the pack. Rainbow keeps two thirds of the combined Melee, Magic, Armor and Speed before equipment. Prism Burst costs 4 Mana, gets stronger with Magic and splashes two neighbors for 35% each.
 
 ## Shared equipment
 
@@ -51,7 +51,7 @@ Spend Focus to drain one enemy's Break before its most dangerous action.
 
 Once a foe Breaks, decide whether to keep its lost turn or spend it for a finishing blow.
 
-**Skills**  Shatter Window / Low Cut
+**Skills**  Shatter Window, Low Cut
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ Once a foe Breaks, decide whether to keep its lost turn or spend it for a finish
 
 Let a foe lose its turn to Break, then punish it while it recovers and before its next action.
 
-**Skills**  Aftershock / Twin Thrust
+**Skills**  Aftershock, Twin Thrust
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ Let a foe lose its turn to Break, then punish it while it recovers and before it
 
 Aim into a cluster to pressure three Break meters. Multi-hit gear makes the splash drain more Break.
 
-**Skills**  Fault Sweep / Twin Thrust
+**Skills**  Fault Sweep, Twin Thrust
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ Aim into a cluster to pressure three Break meters. Multi-hit gear makes the spla
 
 Trade damage now for a charged hit before next round's actions.
 
-**Skills**  Gather Storm / Guard
+**Skills**  Gather Storm, Guard
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ Trade damage now for a charged hit before next round's actions.
 
 Prime a trap on the enemy you want to rush into its own defeat or Break.
 
-**Skills**  Snare Rune / Guard
+**Skills**  Snare Rune, Guard
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -112,7 +112,7 @@ Prime a trap on the enemy you want to rush into its own defeat or Break.
 
 Plan one useful skill this round and replay its main hit, status or healing next round.
 
-**Skills**  Echo Cast / Any skill
+**Skills**  Echo Cast, Any skill
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -124,7 +124,7 @@ Plan one useful skill this round and replay its main hit, status or healing next
 
 Choose a light hit now to bank power for the next round, then spend it on a priority target.
 
-**Skills**  Reserve Force / Any hit
+**Skills**  Reserve Force, Any hit
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -138,12 +138,12 @@ Choose a light hit now to bank power for the next round, then spend it on a prio
 
 Spread Burn. Wickkeeper Seal adds skill damage against burning foes. Flashover Sigil chains kills through weakened enemies.
 
-**Skills**  Hearth Spark / Wildfire
+**Skills**  Hearth Spark, Wildfire
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
 | Kiln Rod | 2 | Magic weapon | Magic +3 | +3 Burn damage per tick. |
-| Wickkeeper Seal | 2 | Item | Magic +2 | Skills vs. Burn gain +5 power + 50% Magic. |
+| Wickkeeper Seal | 2 | Item | Magic +2 | Skills gain 5 power against burning foes, plus half your Magic. |
 | Flashover Sigil | 3 | Item | Magic +2 | Skill kills vs. Burn chain to nearest foe. +4 power per kill. |
 | Wildfire Crown | 3 | Item | - | Hit a burning foe to spread Burn to all for 2 rounds. |
 | Funeral Pyre | 3 | Item | - | Kill a burning foe to hit all others for 40% of its Max HP. |
@@ -153,7 +153,7 @@ Spread Burn. Wickkeeper Seal adds skill damage against burning foes. Flashover S
 
 Grow Poison with Briar Grasp. Choose whether to keep its damage ticking or cash out with Venom Burst.
 
-**Skills**  Briar Grasp / Venom Burst
+**Skills**  Briar Grasp, Venom Burst
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -164,7 +164,7 @@ Grow Poison with Briar Grasp. Choose whether to keep its damage ticking or cash 
 
 Chill to slow a threat. Freeze it with Icebreaker and choose when to shatter the ice for damage and Break.
 
-**Skills**  Riptide / Icebreaker
+**Skills**  Riptide, Icebreaker
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -175,7 +175,7 @@ Chill to slow a threat. Freeze it with Icebreaker and choose when to shatter the
 
 Expose enemies across the formation, then chain lightning through the marked group.
 
-**Skills**  Chain Lightning / Mirror Mark
+**Skills**  Chain Lightning, Mirror Mark
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -188,7 +188,7 @@ Expose enemies across the formation, then chain lightning through the marked gro
 
 Pull a secondary character ahead of a threat. Set up their best turn with Break or Focus.
 
-**Skills**  Call the Play / Guard
+**Skills**  Call the Play, Guard
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -199,7 +199,7 @@ Pull a secondary character ahead of a threat. Set up their best turn with Break 
 
 Let enemies act before you. Plan your defenses around the risk and land a stronger closing blow.
 
-**Skills**  Last Light / Guard
+**Skills**  Last Light, Guard
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -210,7 +210,7 @@ Let enemies act before you. Plan your defenses around the risk and land a strong
 
 Act before a telegraphed special to turn it into an ordinary attack. Expose the target to help the party Break it.
 
-**Skills**  Cut the Signal / Mark
+**Skills**  Cut the Signal, Mark
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -221,7 +221,7 @@ Act before a telegraphed special to turn it into an ordinary attack. Expose the 
 
 Use First Light Rapier to gain Haste, then steal pending turns with Dusk Step. Cinder Clock also enables theft against burning foes.
 
-**Skills**  Dusk Step / Rallying Blow
+**Skills**  Dusk Step, Rallying Blow
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -237,7 +237,7 @@ Use First Light Rapier to gain Haste, then steal pending turns with Dusk Step. C
 
 Keep a secondary character casting by passing Focus during your own attack.
 
-**Skills**  Focus Relay / Guard
+**Skills**  Focus Relay, Guard
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -249,7 +249,7 @@ Keep a secondary character casting by passing Focus during your own attack.
 
 Read a special, then take its target off a vulnerable ally before the foe acts.
 
-**Skills**  Draw the Sign / Guard
+**Skills**  Draw the Sign, Guard
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -261,7 +261,7 @@ Read a special, then take its target off a vulnerable ally before the foe acts.
 
 Prime one target then use a different character to cash out the combo before it expires.
 
-**Skills**  Crosscut Signal / Crosscut Finish
+**Skills**  Crosscut Signal, Crosscut Finish
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -273,11 +273,11 @@ Prime one target then use a different character to cash out the combo before it 
 
 Send a secondary character first, then focus your later attack on the same target.
 
-**Skills**  Rally Cut / Guard
+**Skills**  Rally Cut, Guard
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
-| Company Standard | 2 | Relic | Team Armor -1 / Secondary Melee +2, Magic +2, Speed +2 | Secondary characters gain +2 Melee, Magic and Speed. |
+| Company Standard | 2 | Relic | Team Armor -1, Secondary Melee +2, Magic +2, Speed +2 | Secondary characters gain +2 Melee, Magic and Speed. |
 | Rally Sash | 2 | Equipment | Armor +1 | Rally Cut follow-up +4 power. |
 | Captain Signet | 3 | Item | Armor +1 | Guard gives other secondary characters 1 Focus. |
 
@@ -287,7 +287,7 @@ Send a secondary character first, then focus your later attack on the same targe
 
 Guard when an enemy marks a fragile ally. Intercept its special, then stack Ward or a counter.
 
-**Skills**  Guard / Hold Fast
+**Skills**  Guard, Hold Fast
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -322,7 +322,7 @@ Guard just before an enemy hits you. Return damage once per round and use the ex
 
 At full health, your excess healing becomes Ward. Protect a wounded ally, then keep healing after it recovers.
 
-**Skills**  Soothing Light / Wardlight
+**Skills**  Soothing Light, Wardlight
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -334,7 +334,7 @@ At full health, your excess healing becomes Ward. Protect a wounded ally, then k
 
 Grow Max HP to strengthen Blood Nail. Recover between casts and teach repeat lessons to its wielder.
 
-**Skills**  Blood Nail / Guard
+**Skills**  Blood Nail, Guard
 
 | Item | Tier | Type | Stats | Effect |
 | --- | --- | --- | --- | --- |
@@ -372,42 +372,42 @@ Earn Phoenix Mantle with three equipped fire pieces on one character. Earn Blood
 
 ## Skill lessons
 
-Each repeat lesson adds 20% of the original scaling coefficient, rounded to a whole percentage point. Blood Nail goes from 37% to 44% to 52% of Max HP. Each character learns and upgrades skills independently.
+Skills show base damage for the selected character. Armor, critical hits and combat effects can change the final hit. For example, Ren starts with 40 Max HP, so Blood Nail deals 15 base damage and costs 4 HP. Increase Max HP or learn Blood Nail again to improve its damage.
 
-| Lesson | Base scaling per hit | Cost | Effect |
+| Lesson | Stronger with | Cost | Effect |
 | --- | --- | --- | --- |
-| Aether Dart | 145% Magic | 3 Mana | Ignores armor. |
-| Aftershock | 105% Melee | 1 Focus | +8 power during Break recovery. |
-| Blood Nail | 37% Max HP | 4 HP | Direct kill restores 6 HP. |
-| Briar Grasp | 100% Magic | 1 Focus | Poison 4 for 3 rounds. |
-| Call the Play | 90% Melee | 1 Focus | Next secondary character acts immediately. |
-| Chain Lightning | 100% Magic | 1 Focus | Expose. Arcs to 2 more marked foes if already Exposed. |
-| Cinder Fan | 128% Magic | 4 Mana | Burn the target. Splash up to 3 foes. |
-| Crosscut Finish | 105% Melee | 1 Focus | Consume an ally's mark for +12 power and +3 Break. |
-| Crosscut Signal | 95% Melee | 1 Focus | Expose and mark for an ally through next round. |
-| Cut the Signal | 115% Melee | 2 Focus | Replace a queued special with a normal attack. |
-| Draw the Sign | 100% Melee | 1 Focus | Redirect the target's special to yourself. |
-| Dusk Step | 95% Melee | 1 Focus | Move a pending action to the end of the round. |
-| Echo Cast | 100% Magic | 2 Focus | Repeat last skill at 70% damage without tactics. |
-| Fault Sweep | 55% Melee | 1 Focus | Hit 3 foes. Half Break on neighbors. |
-| Focus Relay | 90% Magic | 1 Focus | Pass 1 Focus to a secondary character. |
-| Gather Storm | 65% Magic | 1 Focus | Release a spell before next round's actions. |
-| Hearth Spark | 105% Magic | 1 Focus | Burn 2 for 2 rounds. |
-| Hold Fast | 80% Melee | 1 Focus | Guard this round. |
-| Icebreaker | 90% Magic | 1 Focus | Chill, Freeze, then Shatter for +2 Break. |
-| Last Light | 115% Melee | 1 Focus | Act last. +8 power after all foes act. |
-| Low Cut | 105% Melee | 1 Focus | +2 Break. |
-| Mirror Mark | 145% Magic | 2 Focus | Expose 7 for 2 rounds. |
-| Rally Cut | 110% Melee | 1 Focus | +7 power after a secondary character hits this foe this round. |
-| Rallying Blow | 145% Melee | 2 Focus | Haste 6 for 2 rounds. |
-| Reserve Force | 60% Melee | 1 Focus | +9 power on your first hit next round. |
-| Riptide | 140% Magic | 1 Focus | -4 Speed for 2 rounds. |
-| Shatter Window | 100% Melee | 1 Focus | Spend Break for +12 power. Foe can act. |
-| Snare Rune | 65% Magic | 1 Focus | Trap the foe's next action through next round. |
-| Soothing Light | 45% Magic | 1 Focus | Heal weakest ally for 7 + 50% Magic. |
-| Star Collapse | 235% Magic | 7 Mana | +4 Break. Weaken 7 for 2 rounds. |
-| Sunfall Arc | 52% Max HP | 7 HP | +3 Break. |
-| Twin Thrust | 70% Melee | 2 Focus | Ignores armor. +1 Break. |
-| Venom Burst | 95% Magic | 1 Focus | Consume Poison for +3 power per point. |
-| Wardlight | 125% Magic | 4 Mana | Heal weakest ally for 15 + 50% Magic. Gain Resolve. |
-| Wildfire | 110% Magic | 1 Focus | Spread half of existing Burn to 2 neighbors. |
+| Aether Dart | Magic | 3 Mana | Ignores armor. |
+| Aftershock | Melee | 1 Focus | +8 power during Break recovery. |
+| Blood Nail | Max HP | 4 HP | Direct kill restores 6 HP. |
+| Briar Grasp | Magic | 1 Focus | Poison 4 for 3 rounds. |
+| Call the Play | Melee | 1 Focus | Next secondary character acts immediately. |
+| Chain Lightning | Magic | 1 Focus | Expose. Arcs to 2 more marked foes if already Exposed. |
+| Cinder Fan | Magic | 4 Mana | Burn the target. Splash up to 3 foes. |
+| Crosscut Finish | Melee | 1 Focus | Consume an ally's mark for +12 power and +3 Break. |
+| Crosscut Signal | Melee | 1 Focus | Expose and mark for an ally through next round. |
+| Cut the Signal | Melee | 2 Focus | Replace a queued special with a normal attack. |
+| Draw the Sign | Melee | 1 Focus | Redirect the target's special to yourself. |
+| Dusk Step | Melee | 1 Focus | Move a pending action to the end of the round. |
+| Echo Cast | Magic | 2 Focus | Repeat last skill at 70% damage without tactics. |
+| Fault Sweep | Melee | 1 Focus | Hit 3 foes. Half Break on neighbors. |
+| Focus Relay | Magic | 1 Focus | Pass 1 Focus to a secondary character. |
+| Gather Storm | Magic | 1 Focus | Release a spell before next round's actions. |
+| Hearth Spark | Magic | 1 Focus | Burn 2 for 2 rounds. |
+| Hold Fast | Melee | 1 Focus | Guard this round. |
+| Icebreaker | Magic | 1 Focus | Chill, Freeze, then Shatter for +2 Break. |
+| Last Light | Melee | 1 Focus | Act last. +8 power after all foes act. |
+| Low Cut | Melee | 1 Focus | +2 Break. |
+| Mirror Mark | Magic | 2 Focus | Expose 7 for 2 rounds. |
+| Rally Cut | Melee | 1 Focus | +7 power after a secondary character hits this foe this round. |
+| Rallying Blow | Melee | 2 Focus | Haste 6 for 2 rounds. |
+| Reserve Force | Melee | 1 Focus | +9 power on your first hit next round. |
+| Riptide | Magic | 1 Focus | -4 Speed for 2 rounds. |
+| Shatter Window | Melee | 1 Focus | Spend Break for +12 power. Foe can act. |
+| Snare Rune | Magic | 1 Focus | Trap the foe's next action through next round. |
+| Soothing Light | Magic | 1 Focus | Heal the weakest ally. Magic increases healing. |
+| Star Collapse | Magic | 7 Mana | +4 Break. Weaken 7 for 2 rounds. |
+| Sunfall Arc | Max HP | 7 HP | +3 Break. |
+| Twin Thrust | Melee | 2 Focus | Ignores armor. +1 Break. |
+| Venom Burst | Magic | 1 Focus | Consume Poison for +3 power per point. |
+| Wardlight | Magic | 4 Mana | Heal the weakest ally and gain Resolve. |
+| Wildfire | Magic | 1 Focus | Spread half of existing Burn to 2 neighbors. |

@@ -196,13 +196,13 @@ namespace Glasswake
             row.Name.text = ally.Name;
             row.Name.color = active ? Gold : ally.Health > 0 ? Cream : Rose;
             int maximum = ally.MaxHealth();
-            row.Vitals.text = $"{ally.Health}/{maximum} HP" +
+            row.Vitals.text = $"{ally.Health} of {maximum} HP" +
                 (ally.MaxMana > 0 ? $"   {ally.Mana} MP" : "") +
                 (ally.MaxFocus > 0 ? $"   {battle.Focus(ally)} Focus" : "");
             string order = battle.Resolving ? null : battle.PlannedAction(ally);
             string state = threatened ? "Special incoming" : battle.StateText(ally);
             if (ally.Health <= 0) state = "Fallen";
-            else if (order != null) state = threatened ? order + " / Special incoming" : order;
+            else if (order != null) state = threatened ? order + "  ·  Special incoming" : order;
             row.State.text = order != null ? state : $"Lv. {ally.Level}" + (state.Length > 0 ? " · " + state : "");
             row.State.color = threatened ? Rose : Muted;
             row.Health.rectTransform.sizeDelta = new Vector2(115 * Mathf.Clamp01(ally.Health / (float)maximum), 4);

@@ -98,7 +98,7 @@ namespace Glasswake
                 bool valid=turnOrder[0].Marker.name==name && combatLog.text==report &&
                     string.IsNullOrEmpty(report)==false;
                 for(int i=0;i<run.Active.Count;i++)
-                    valid &= battleParty[i].Vitals.text.StartsWith(run.Active[i].Health+"/"+run.Active[i].MaxHealth()+" HP");
+                    valid &= battleParty[i].Vitals.text.StartsWith(run.Active[i].Health+" of "+run.Active[i].MaxHealth()+" HP");
                 for(int i=0;i<battle.Enemies.Length;i++)
                     valid &= targetHealth[i].text.StartsWith(battle.Enemies[i].Health+" HP");
                 if(actionImpact.Damage>0)
@@ -180,6 +180,10 @@ namespace Glasswake
                 Open(Phase.Draft);
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, "concise.png");
+                var cardsText = GetComponentsInChildren<Text>().Select(t => t.text).ToArray();
+                AcceptanceAssert(cardsText.All(t => !t.Contains("/")) &&
+                    cardsText.Any(t => t.Contains("15 base damage") && t.Contains("Costs 4 HP")) &&
+                    cardsText.Any(t => t.Contains("Stronger with Max HP")), "Reward damage or resource preview");
                 AcceptanceClick("Stats");
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, "recruit-stats.png");
@@ -274,7 +278,7 @@ namespace Glasswake
                 RefreshOffers(true);
                 AcceptanceAssert(offers.Length == 4 && !stock.Intersect(offers).Any() && run.Gold == beforeRefresh - refreshFee, "Camp refresh");
                 AcceptanceClick("Choose a vow");
-                AcceptanceClick("Fury   /   +15% damage");
+                AcceptanceClick("Fury  ·  +15% damage");
                 AcceptanceAssert((run.journey.vows & 1) != 0 && run.Leader.Stats().damagePercent == 15, "Vow failed");
                 var dummy = new FoeDefinition { name="Test", art="slime", health=999, speed=-20, attack="Nudge" };
                 var solo = new Expedition(catalog);
@@ -506,6 +510,10 @@ namespace Glasswake
                 targets[7].onClick.Invoke();
                 AcceptanceClick("Skills");
                 var labels = rulesOverlay.GetComponentsInChildren<Text>();
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "skill-preview.png");
+                AcceptanceAssert(labels.All(t => !t.text.Contains("/")) &&
+                    labels.Any(t => t.text.Contains("16 base damage") && t.text.Contains("Costs 1 Focus")), "Skill preview");
                 string shown = labels.Single(label => label.text.StartsWith("Target:")).text;
                 bool identified = shown.Contains("#8") && shown.Contains(foe.name);
                 AcceptanceClick("Aether Dart");
@@ -1518,9 +1526,9 @@ namespace Glasswake
             var entrant = catalog.rewards.First(entry => entry.Recruit && run.CanRecruit(entry) && run.Find(entry) == null);
             offers = new[] { entrant };
             Open(Phase.Draft);
-            AcceptanceAssert(GetComponentsInChildren<Text>().Any(label => label.text.StartsWith("Lv. 3   /")) &&
+            AcceptanceAssert(GetComponentsInChildren<Text>().Any(label => label.text.StartsWith("Lv. 3  ·")) &&
                 GetComponentsInChildren<Text>().Any(label => label.text.Contains("Lv. 2 → 3")) &&
-                GetComponentsInChildren<Text>().Any(label => label.text.Contains("Lv. 2   ·   15/19 XP")),
+                GetComponentsInChildren<Text>().Any(label => label.text.Contains("Lv. 2   ·   15 of 19 XP")),
                 "The reward screen missed the recruit's matching level or the individual XP readouts.");
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, $"{seed}-individual-xp.png");

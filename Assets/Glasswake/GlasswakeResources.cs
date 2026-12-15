@@ -127,7 +127,7 @@ namespace Glasswake
                 marker.gameObject.SetActive(false);
                 foreach (var entry in mapSupplies)
                     if (entry.Site == site && entry.Marker != null) entry.Marker.SetActive(false);
-                fieldNotice = mana > 0 ? $"Blue bottle   /   Party recovered {mana} Mana." : $"Green bottle   /   Party recovered {health} HP.";
+                fieldNotice = mana > 0 ? $"Blue bottle  ·  Party recovered {mana} Mana." : $"Green bottle  ·  Party recovered {health} HP.";
                 sounds.Recovery();
                 if (noticeView != null) Destroy(noticeView);
                 DrawNotice(364, 654, 552);
@@ -149,7 +149,7 @@ namespace Glasswake
         }
 
         private UnityEngine.UI.Text fieldVitals;
-        private string FieldVitals(PartyMember member) => $"{member.Health}/{member.MaxHealth()} HP" +
-            (member.MaxMana > 0 ? $"  /  {member.Mana}/{member.MaxMana} Mana" : "");
+        private string FieldVitals(PartyMember member) => $"{member.Health} of {member.MaxHealth()} HP" +
+            (member.MaxMana > 0 ? $"  ·  {member.Mana} of {member.MaxMana} Mana" : "");
     }
 }

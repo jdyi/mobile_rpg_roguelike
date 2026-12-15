@@ -107,7 +107,7 @@ namespace Glasswake
                 9 => run.journey.eggHatch == 0,
                 _ => true
             };
-            ui.Label($"{run.Gold} gold   /   {hero.MaxHealth()} Max HP   /   {Mathf.CeilToInt(remaining)} seconds left",
+            ui.Label($"{run.Gold} gold  ·  {hero.MaxHealth()} Max HP  ·  {Mathf.CeilToInt(remaining)} seconds left",
                 65, 381, 850, 39, 19, Mint, TextAnchor.MiddleCenter, parent: panel);
             ui.Action("Leave", 70, 470, 380, 64, CloseBattleHelp, parent: panel);
             ui.Action(eligible ? "Accept" : "Unavailable", 530, 470, 380, 64, () =>
@@ -154,7 +154,7 @@ namespace Glasswake
         {
             var panel = Modal("Waystone workshop");
             int price = 35 + 20 * run.journey.services;
-            ui.Label($"{run.Gold} gold    /    Next service {price} gold", 40, 75, 885, 40, 21, Gold, parent: panel);
+            ui.Label($"{run.Gold} gold  ·  Next service {price} gold", 40, 75, 885, 40, 21, Gold, parent: panel);
             for (int i = 0; i < run.Active.Count; i++)
             {
                 var ally = run.Active[i];
@@ -175,7 +175,7 @@ namespace Glasswake
             Service(0, "Max HP +15", () => { member.inherited.health += 15; member.Health += member.Health > 0 ? 15 : 0; });
             Service(1, "Magic +4", () => member.inherited.magic += 4);
             Service(2, "Melee +4", () => member.inherited.melee += 4);
-            Service(3, member.Weapons.Any() ? member.Weapons.First().name + "  /  +5 " + member.AttackType : "Equip a weapon to temper", () => Temper(member), member.Weapons.Any());
+            Service(3, member.Weapons.Any() ? member.Weapons.First().name + "  ·  +5 " + member.AttackType : "Equip a weapon to temper", () => Temper(member), member.Weapons.Any());
             var skills = member.Skills.ToArray();
             int selected = 0;
             var next = ui.Action("Select skill", 40, 378, 440, 64, () => {}, parent: panel);

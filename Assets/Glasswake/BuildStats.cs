@@ -71,9 +71,8 @@ namespace Glasswake
         [NonSerialized] public TeamTactic Team;
         [NonSerialized] public DelayedTactic Delayed;
         public int BreakDamage => hits + 1 + pressure;
-        public string ScalingText => DescribeScaling(scaling);
-        public string DescribeScaling(int coefficient) => (hits > 1 ? hits + "x " : "") + coefficient + "% " + (Resource == CombatResource.HP ? "of " : "") + ScalingStat + (power == 0 ? "" : " + " + power) + "  /  " + cost + " " + Resource +
-            (extraTargets > 0 ? "  /  Splash +" + extraTargets : "");
+        public string CostText => cost == 0 ? "Free" : $"Costs {cost} {Resource}";
+        public string GrowthText => "Stronger with " + ScalingStat;
 
         public void Validate(string id)
         {

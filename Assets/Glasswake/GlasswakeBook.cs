@@ -26,7 +26,7 @@ namespace Glasswake
             if (run.OwnedEquipment.Contains(item)) return;
             run.Apply(item, member);
             run.journey.discoveries.Add(item.name);
-            report += "  /  " + item.name;
+            report += "  ·  " + item.name;
         }
 
         private void SettleDiscoveries(FoeDefinition[] foes)
@@ -41,7 +41,7 @@ namespace Glasswake
             {
                 journal.eggHatch = 0;
                 run.Leader.inherited.magic += 8;
-                report += "  /  Prism egg hatched! Magic +8";
+                report += "  ·  Prism egg hatched! Magic +8";
             }
             run.CheckEvolutions(Grant);
             RememberDiscoveries();
@@ -71,8 +71,8 @@ namespace Glasswake
                 .GroupBy(item => item.build).OrderByDescending(group => group.Count()).Take(2)
                 .Select(group => catalog.FindBuild(group.Key).name);
             var path = string.Join(" + ", builds);
-            if (run.Active.Any(member => member.Character.fusionOnly)) path = "Rainbow Slime / " + path;
-            roster.history.Insert(0, $"{(victory ? "Victory" : "Defeat")}  /  {run.Leader.Name} Lv. {run.Leader.Level}  /  {run.BattlesWon} wins  /  {path}");
+            if (run.Active.Any(member => member.Character.fusionOnly)) path = "Rainbow Slime  ·  " + path;
+            roster.history.Insert(0, $"{(victory ? "Victory" : "Defeat")}  ·  {run.Leader.Name} Lv. {run.Leader.Level}  ·  {run.BattlesWon} wins  ·  {path}");
             if (roster.history.Count > 50) roster.history.RemoveAt(roster.history.Count - 1);
         }
 
@@ -98,8 +98,8 @@ namespace Glasswake
             }
             ui.Picture("item_brightstone", 149, 170, 190, 184, panel);
             ui.Picture("item_heart_seed", 633, 170, 190, 184, panel);
-            ui.Action("Fury   /   +15% damage", 45, 365, 400, 67, () => Commit(true), true, panel);
-            ui.Action("Shelter   /   +12 Max HP", 535, 365, 400, 67, () => Commit(false), true, panel);
+            ui.Action("Fury  ·  +15% damage", 45, 365, 400, 67, () => Commit(true), true, panel);
+            ui.Action("Shelter  ·  +12 Max HP", 535, 365, 400, 67, () => Commit(false), true, panel);
             ui.Action("Decide later", 348, 485, 284, 54, CloseBattleHelp, parent: panel);
         }
 
@@ -118,7 +118,7 @@ namespace Glasswake
                 {
                     bool known = item == catalog.starter || roster.found.Contains(item.name) || unlocked.Contains(item.id);
                     string hint = item.Recruit ? (item.requirement ?? item.family) : item.exclusive ? "Explore gates and secrets" : catalog.FindBuild(item.build)?.name ?? item.SlotLabel;
-                    rows.Add((item.art, known ? item.name + "   /   " + (item.Equipment ? item.ItemSummary : item.detail) : "???   /   " + hint, known));
+                    rows.Add((item.art, known ? item.name + "  ·  " + (item.Equipment ? item.ItemSummary : item.detail) : "???  ·  " + hint, known));
                 }
             }
             else if (tab == 2)
@@ -127,7 +127,7 @@ namespace Glasswake
                 foreach (var foe in wave.encounters.Concat(wave.encounters.Select(foe => foe.AsMimic())).Concat(wave.specials.Select(site => site.foe)).Append(wave.boss).Append(wave.alternate))
                 {
                     bool known = roster.found.Contains(foe.name);
-                    rows.Add((foe.art, wave.region + "   /   " + (known ? foe.name + "   " + foe.special : "???"), known));
+                    rows.Add((foe.art, wave.region + "  ·  " + (known ? foe.name + "   " + foe.special : "???"), known));
                 }
             }
             else if (tab == 3)
@@ -135,13 +135,13 @@ namespace Glasswake
                 for (int i = 0; i < Secrets.Length; i++)
                 {
                     bool known = roster.found.Contains(Secrets[i]);
-                    rows.Add(("house_key", (known ? Secrets[i] : "???") + "   /   " + Hints[i], known));
+                    rows.Add(("house_key", (known ? Secrets[i] : "???") + "  ·  " + Hints[i], known));
                 }
             }
             else
             {
-                rows.Add(("house_key", $"Best hit {roster.peakDamage}    /    Longest chain {roster.longestChain} jumps    /    Turns stolen in one run {roster.thefts}    /    Max HP {roster.recordHp}", true));
-                rows.AddRange(roster.history.Select(line => ("item_lesson_stone", line, true)));
+                rows.Add(("house_key", $"Best hit {roster.peakDamage}  ·  Longest chain {roster.longestChain} jumps  ·  Turns stolen in one run {roster.thefts}  ·  Max HP {roster.recordHp}", true));
+                rows.AddRange(roster.history.Select(line => ("item_lesson_stone", line.Replace(" / ", " · "), true)));
             }
             const int count = 6;
             int pages = Math.Max(1, (rows.Count + count - 1) / count);
@@ -154,7 +154,7 @@ namespace Glasswake
                 y += 58;
             }
             ui.Action("Previous", 32, 515, 160, 48, () => ShowBook(tab, page - 1), parent: panel).interactable = page > 0;
-            ui.Label($"{page + 1} / {pages}", 196, 515, 120, 48, 18, Cream, TextAnchor.MiddleCenter, parent: panel);
+            ui.Label($"{page + 1} of {pages}", 196, 515, 120, 48, 18, Cream, TextAnchor.MiddleCenter, parent: panel);
             ui.Action("Next", 320, 515, 160, 48, () => ShowBook(tab, page + 1), parent: panel).interactable = page + 1 < pages;
             ui.Action("Close", 760, 515, 185, 48, CloseBattleHelp, true, panel);
         }

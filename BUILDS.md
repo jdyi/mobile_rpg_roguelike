@@ -19,7 +19,7 @@ Each party member can equip two weapons, one piece of equipment per body part, a
 | Green Renewal | Root Cellar + Renewal Seed | Mend or Bulwark | Trade burst for health every round. Break and Guard keep you alive while Regen works. |
 | Glassblade Crit | Hawk Talon + Hawk Oath | Volley or Sunfall Arc | Crit skills hit hard and help fund the next turn, but this party is fragile. |
 | Evasive Riposte | Miststep Wrap + Miststep Charm | Rally or Bulwark | Dodge normal attacks to counter and build Focus. Still Guard boss specials. |
-| Tempo Duelist | First Light Rapier + Swift Standard | Dusk Step / Rallying Blow | Gain Haste first. Delay a foe before it acts to replace its turn with a weapon attack. Cinder Clock enables the same theft on burning targets. Bosses resist consecutive steals. |
+| Tempo Duelist | First Light Rapier + Swift Standard | Dusk Step, Rallying Blow | Gain Haste first. Delay a foe before it acts to replace its turn with a weapon attack. Cinder Clock enables the same theft on burning targets. Bosses resist consecutive steals. |
 | Finisher | Vulture Blade + Vulture Mark | Cleave, Pierce or Sunfall Arc | Have one fighter weaken a foe and let your finisher remove it before it can act. |
 | Armor Piercer | Gate-Splitter + Gate-Splitter Pin | Pierce or Twin Thrust | Use hard skills against high Armor and leave the target exposed for others. |
 | Flurry Breaker | Duet Blades + Duet Token | Volley or Twin Thrust | Use multi-hit skills to trigger boosts and quickly wear down stability. |

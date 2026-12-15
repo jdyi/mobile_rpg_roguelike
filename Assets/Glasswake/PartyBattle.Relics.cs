@@ -56,9 +56,9 @@ namespace Glasswake
             if (!Enraged(foe)) return "";
             return foe.Definition.specialPattern switch
             {
-                "roots" => "Deep roots / Guard against Focus drain",
-                "oath" => "Mirror stance / Vary your skills",
-                "eclipse" => "Darkening sky / Break to stop rising power",
+                "roots" => "Deep roots  ·  Guard against Focus drain",
+                "oath" => "Mirror stance  ·  Vary your skills",
+                "eclipse" => "Darkening sky  ·  Break to stop rising power",
                 _ => ""
             };
         }

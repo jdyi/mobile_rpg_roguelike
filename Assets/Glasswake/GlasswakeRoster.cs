@@ -95,7 +95,7 @@ namespace Glasswake
             if (earned.Length == 0)
             {
                 ui.Label($"Expeditions finished   {roster.expeditions}", 277, y + 17, 420, 48, 20, Cream);
-                ui.Label($"{catalog.Leaders.Count(LeaderUnlocked)} / {catalog.Leaders.Count()} unlocked",
+                ui.Label($"{catalog.Leaders.Count(LeaderUnlocked)} of {catalog.Leaders.Count()} unlocked",
                     710, y + 17, 282, 48, 19, Mint, TextAnchor.MiddleRight);
                 return;
             }
@@ -115,8 +115,8 @@ namespace Glasswake
             int score = Math.Min(roster.best[(int)hero.UnlockMilestone], hero.unlockCount);
             ui.Picture("lock_roster", 440, 100, 100, 106, panel);
             ui.Label(hero.requirement + " in one expedition", 30, 224, 920, 58, 27, Cream, TextAnchor.MiddleCenter, true, panel);
-            ui.Label($"Best    {score} / {hero.unlockCount}", 30, 290, 920, 46, 22, Mint, TextAnchor.MiddleCenter, parent: panel);
-            ui.Label($"Expeditions finished    {Math.Min(roster.expeditions, hero.unlockRuns)} / {hero.unlockRuns}",
+            ui.Label($"Best    {score} of {hero.unlockCount}", 30, 290, 920, 46, 22, Mint, TextAnchor.MiddleCenter, parent: panel);
+            ui.Label($"Expeditions finished    {Math.Min(roster.expeditions, hero.unlockRuns)} of {hero.unlockRuns}",
                 30, 358, 920, 48, 21, Cream, TextAnchor.MiddleCenter, parent: panel);
             ui.Action("Back", 340, 476, 300, 58, CloseBattleHelp, true, panel);
         }
@@ -135,7 +135,7 @@ namespace Glasswake
             var leaders = catalog.Leaders.ToArray();
             if (!LeaderUnlocked(selectedLeader)) selectedLeader = catalog.starter;
             var selected = selectedLeader;
-            Header("NEW EXPEDITION", "Choose your lead", $"{leaders.Count(LeaderUnlocked)} / {leaders.Length} unlocked");
+            Header("NEW EXPEDITION", "Choose your lead", $"{leaders.Count(LeaderUnlocked)} of {leaders.Length} unlocked");
             ui.Frame(32, 111, 474, 512, Gold, Panel);
             ui.Box(48, 126, 442, 135, Ink);
             ui.Picture(selected.art, 55, 128, 126, 130);
@@ -143,7 +143,7 @@ namespace Glasswake
             var stats = preview.Stats();
             ui.Label(preview.Name, 191, 137, 296, 40, 30, Cream, bold: true);
             ui.Label(preview.BaseSkill.name, 193, 182, 290, 28, 20, Gold);
-            ui.Label(preview.BaseSkill.ScalingText, 193, 212, 290, 40, 16, Mint);
+            ui.Label(preview.SkillPreview(preview.BaseSkill), 193, 212, 290, 40, 16, Mint);
             string[] names = { "Max HP", "Mana", "Focus", "Melee", "Magic", "Armor", "Speed", "Accuracy",
                 "Crit", "Dodge", "Damage", "Life steal", "Regen", "Luck" };
             int[] values = { preview.MaxHealth(), preview.MaxMana, preview.MaxFocus, stats.melee, stats.magic,
@@ -155,9 +155,9 @@ namespace Glasswake
                 ui.Label(names[n], left + 9, top, 125, 30, 18, Muted);
                 ui.Label(values[n].ToString() + (n >= 8 && n <= 11 ? "%" : ""), left + 130, top, 72, 30, 18, Cream, TextAnchor.MiddleRight, true);
             }
-            ui.Label(selected.detail, 54, 502, 433, 42, 17, Cream);
-            string trait = selected == catalog.starter ? selected.OpeningLesson?.name + "  /  " + selected.OpeningLesson?.teaches.ScalingText :
-                catalog.FindBuild(selected.affinity).name + "  /  " + selected.bond.Changes() + "\n" + selected.BondEffect;
+            ui.Label(preview.SkillEffect(preview.BaseSkill, selected.detail), 54, 502, 433, 42, 17, Cream);
+            string trait = selected == catalog.starter ? selected.OpeningLesson.name + "   " + preview.SkillPreview(selected.OpeningLesson.teaches) :
+                catalog.FindBuild(selected.affinity).name + "  ·  " + selected.bond.Changes() + "\n" + selected.BondEffect;
             ui.Label(trait ?? "", 54, 547, 433, 64, 16, Mint, bold: true);
             for (int i = 0; i < leaders.Length; i++)
             {

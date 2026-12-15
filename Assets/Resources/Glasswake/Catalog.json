@@ -1784,7 +1784,7 @@
       "iconStyle": "sunseed",
       "wornArt": "lesson",
       "tier": 1,
-      "detail": "Heal weakest ally for 7 + 50% Magic.",
+      "detail": "Heal the weakest ally. Magic increases healing.",
       "teaches": {
         "name": "Soothing Light",
         "damage": "Magic",
@@ -1948,7 +1948,7 @@
       "iconStyle": "mirror",
       "wornArt": "lesson",
       "tier": 4,
-      "detail": "Heal weakest ally for 15 + 50% Magic. Gain Resolve.",
+      "detail": "Heal the weakest ally and gain Resolve.",
       "teaches": {
         "name": "Wardlight",
         "damage": "Magic",
@@ -2259,7 +2259,7 @@
       "iconStyle": "cinder",
       "tier": 2,
       "price": 18,
-      "detail": "Skills vs. Burn gain +5 power + 50% Magic.",
+      "detail": "Skills gain 5 power against burning foes, plus half your Magic.",
       "stats": {
         "magic": 2
       },
@@ -3252,7 +3252,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Pools HP. Keeps 2/3 power, armor and speed.",
+      "detail": "Pools HP. Keeps two thirds of power, armor and speed.",
       "stats": {},
       "mana": 10,
       "signature": {
@@ -4390,7 +4390,7 @@
       "family": "Survival",
       "name": "Escort Guard",
       "plan": "Guard when an enemy marks a fragile ally. Intercept its special, then stack Ward or a counter.",
-      "skills": "Guard / Hold Fast",
+      "skills": "Guard, Hold Fast",
       "lesson": "grit",
       "starterGear": "escort_shield"
     },
@@ -4399,7 +4399,7 @@
       "family": "Initiative",
       "name": "Handoff Captain",
       "plan": "Pull a secondary character ahead of a threat. Set up their best turn with Break or Focus.",
-      "skills": "Call the Play / Guard",
+      "skills": "Call the Play, Guard",
       "lesson": "call_the_play",
       "starterGear": "handoff_standard"
     },
@@ -4408,7 +4408,7 @@
       "family": "Initiative",
       "name": "Last Light",
       "plan": "Let enemies act before you. Plan your defenses around the risk and land a stronger closing blow.",
-      "skills": "Last Light / Guard",
+      "skills": "Last Light, Guard",
       "lesson": "last_light",
       "starterGear": "gloaming_edge"
     },
@@ -4417,7 +4417,7 @@
       "family": "Initiative",
       "name": "Signal Cutter",
       "plan": "Act before a telegraphed special to turn it into an ordinary attack. Expose the target to help the party Break it.",
-      "skills": "Cut the Signal / Mark",
+      "skills": "Cut the Signal, Mark",
       "lesson": "cut_the_signal",
       "starterGear": "silence_pin"
     },
@@ -4435,7 +4435,7 @@
       "family": "Elements",
       "name": "Cinder Mage",
       "plan": "Spread Burn. Wickkeeper Seal adds skill damage against burning foes. Flashover Sigil chains kills through weakened enemies.",
-      "skills": "Hearth Spark / Wildfire",
+      "skills": "Hearth Spark, Wildfire",
       "lesson": "spark",
       "starterGear": "fire_rod",
       "followUpLesson": "wildfire"
@@ -4445,7 +4445,7 @@
       "family": "Elements",
       "name": "Spore Alchemist",
       "plan": "Grow Poison with Briar Grasp. Choose whether to keep its damage ticking or cash out with Venom Burst.",
-      "skills": "Briar Grasp / Venom Burst",
+      "skills": "Briar Grasp, Venom Burst",
       "lesson": "briarhand",
       "followUpLesson": "venom_burst",
       "starterGear": "poison_wand"
@@ -4455,7 +4455,7 @@
       "family": "Elements",
       "name": "Winter Controller",
       "plan": "Chill to slow a threat. Freeze it with Icebreaker and choose when to shatter the ice for damage and Break.",
-      "skills": "Riptide / Icebreaker",
+      "skills": "Riptide, Icebreaker",
       "lesson": "riptide",
       "followUpLesson": "icebreaker",
       "starterGear": "frost_rod"
@@ -4465,7 +4465,7 @@
       "family": "Elements",
       "name": "Mark and Shatter",
       "plan": "Expose enemies across the formation, then chain lightning through the marked group.",
-      "skills": "Chain Lightning / Mirror Mark",
+      "skills": "Chain Lightning, Mirror Mark",
       "lesson": "chain_lightning",
       "followUpLesson": "mirror_mark",
       "starterGear": "mark_mirror"
@@ -4493,7 +4493,7 @@
       "family": "Survival",
       "name": "Barrier Bastion",
       "plan": "At full health, your excess healing becomes Ward. Protect a wounded ally, then keep healing after it recovers.",
-      "skills": "Soothing Light / Wardlight",
+      "skills": "Soothing Light, Wardlight",
       "lesson": "soothe",
       "followUpLesson": "wardlight",
       "starterGear": "overflow_charm"
@@ -4503,7 +4503,7 @@
       "family": "Party coordination",
       "name": "Focus Relay",
       "plan": "Keep a secondary character casting by passing Focus during your own attack.",
-      "skills": "Focus Relay / Guard",
+      "skills": "Focus Relay, Guard",
       "lesson": "focus_relay",
       "starterGear": "relay_charm"
     },
@@ -4512,7 +4512,7 @@
       "family": "Party coordination",
       "name": "Decoy Duelist",
       "plan": "Read a special, then take its target off a vulnerable ally before the foe acts.",
-      "skills": "Draw the Sign / Guard",
+      "skills": "Draw the Sign, Guard",
       "lesson": "draw_the_sign",
       "starterGear": "decoy_pin"
     },
@@ -4521,7 +4521,7 @@
       "family": "Delayed effects",
       "name": "Storm Caller",
       "plan": "Trade damage now for a charged hit before next round's actions.",
-      "skills": "Gather Storm / Guard",
+      "skills": "Gather Storm, Guard",
       "lesson": "gather_storm",
       "starterGear": "storm_coil"
     },
@@ -4530,7 +4530,7 @@
       "family": "Party coordination",
       "name": "Crosscut Partners",
       "plan": "Prime one target then use a different character to cash out the combo before it expires.",
-      "skills": "Crosscut Signal / Crosscut Finish",
+      "skills": "Crosscut Signal, Crosscut Finish",
       "lesson": "crosscut_signal",
       "starterGear": "crosscut_pact",
       "followUpLesson": "crosscut_finish"
@@ -4540,7 +4540,7 @@
       "family": "Delayed effects",
       "name": "Snare Setter",
       "plan": "Prime a trap on the enemy you want to rush into its own defeat or Break.",
-      "skills": "Snare Rune / Guard",
+      "skills": "Snare Rune, Guard",
       "lesson": "snare_rune",
       "starterGear": "snare_knot"
     },
@@ -4549,7 +4549,7 @@
       "family": "Initiative",
       "name": "Tempo Duelist",
       "plan": "Use First Light Rapier to gain Haste, then steal pending turns with Dusk Step. Cinder Clock also enables theft against burning foes.",
-      "skills": "Dusk Step / Rallying Blow",
+      "skills": "Dusk Step, Rallying Blow",
       "lesson": "dusk_step",
       "starterGear": "tempo_blade"
     },
@@ -4558,7 +4558,7 @@
       "family": "Break",
       "name": "Break Finisher",
       "plan": "Once a foe Breaks, decide whether to keep its lost turn or spend it for a finishing blow.",
-      "skills": "Shatter Window / Low Cut",
+      "skills": "Shatter Window, Low Cut",
       "lesson": "shatter_window",
       "starterGear": "execute_blade"
     },
@@ -4567,7 +4567,7 @@
       "family": "Break",
       "name": "Recovery Hunter",
       "plan": "Let a foe lose its turn to Break, then punish it while it recovers and before its next action.",
-      "skills": "Aftershock / Twin Thrust",
+      "skills": "Aftershock, Twin Thrust",
       "lesson": "aftershock",
       "starterGear": "aftershock_badge"
     },
@@ -4576,7 +4576,7 @@
       "family": "Break",
       "name": "Fault Sweeper",
       "plan": "Aim into a cluster to pressure three Break meters. Multi-hit gear makes the splash drain more Break.",
-      "skills": "Fault Sweep / Twin Thrust",
+      "skills": "Fault Sweep, Twin Thrust",
       "lesson": "fault_sweep",
       "starterGear": "flurry_token"
     },
@@ -4585,7 +4585,7 @@
       "family": "Delayed effects",
       "name": "Echo Caster",
       "plan": "Plan one useful skill this round and replay its main hit, status or healing next round.",
-      "skills": "Echo Cast / Any skill",
+      "skills": "Echo Cast, Any skill",
       "lesson": "echo_cast",
       "starterGear": "echo_glass"
     },
@@ -4594,7 +4594,7 @@
       "family": "Party coordination",
       "name": "Secondary Commander",
       "plan": "Send a secondary character first, then focus your later attack on the same target.",
-      "skills": "Rally Cut / Guard",
+      "skills": "Rally Cut, Guard",
       "lesson": "rally_cut",
       "starterGear": "secondary_flag"
     },
@@ -4603,7 +4603,7 @@
       "family": "Delayed effects",
       "name": "Reserve Striker",
       "plan": "Choose a light hit now to bank power for the next round, then spend it on a priority target.",
-      "skills": "Reserve Force / Any hit",
+      "skills": "Reserve Force, Any hit",
       "lesson": "reserve_force",
       "starterGear": "reserve_buckle"
     },
@@ -4612,7 +4612,7 @@
       "name": "Blood Nail Vitalist",
       "family": "Survival",
       "plan": "Grow Max HP to strengthen Blood Nail. Recover between casts and teach repeat lessons to its wielder.",
-      "skills": "Blood Nail / Guard",
+      "skills": "Blood Nail, Guard",
       "lesson": "blood_nail",
       "starterGear": "marrow_vest"
     },

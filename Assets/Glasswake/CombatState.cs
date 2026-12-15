@@ -112,7 +112,7 @@ namespace Glasswake
         public string Summary(bool showBreak = true)
         {
             var parts = new List<string>();
-            if (showBreak && MaxStability > 0) parts.Add(Broken ? "BROKEN" : "Break " + Stability + "/" + MaxStability);
+            if (showBreak && MaxStability > 0) parts.Add(Broken ? "BROKEN" : "Break " + Stability + " of " + MaxStability);
             if (Barrier > 0) parts.Add("Ward " + Barrier);
             parts.AddRange(statuses.Keys.OrderBy(x => x).Select(x => x.ToString()));
             return string.Join("  ", parts);

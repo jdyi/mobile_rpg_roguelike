@@ -48,11 +48,11 @@ namespace Glasswake
         public string WornArt => string.IsNullOrEmpty(wornArt) ? art : wornArt;
         public BuildStats Modifiers => stats + new BuildStats { health = health, melee = power, armor = armor };
         public const int AttackScaling = 60;
-        public string WeaponScaling => $"{AttackScaling}% {WeaponType} per hit";
+        public string WeaponScaling => $"Stronger with {WeaponType}";
         public string StatLine => Relic ? "Party  " + aura.Changes("") : Modifiers.Changes("");
-        public string ItemSummary => string.Join("   /   ", new[] { Weapon ? WeaponScaling : null, StatLine, detail }
+        public string ItemSummary => string.Join("  ·  ", new[] { Weapon ? WeaponScaling : null, StatLine, detail }
             .Where(part => !string.IsNullOrEmpty(part)));
-        public string ActivationText => string.Join(" / ", (effects ?? Array.Empty<GearEffectDefinition>())
+        public string ActivationText => string.Join("  ·  ", (effects ?? Array.Empty<GearEffectDefinition>())
             .Where(effect => effect.cost > 0).Select(effect => $"{effect.Trigger} costs {effect.cost} {effect.Resource}"));
 
         internal RosterMilestone UnlockMilestone => Enum.Parse<RosterMilestone>(unlock);
@@ -247,12 +247,34 @@ namespace Glasswake
         internal int BonusHealth => inherited.health + Gear.Values.Sum(item => item.Modifiers.health);
         internal void Upgrade(SkillDefinition skill) => bonusRanks[skill.name] = bonusRanks.GetValueOrDefault(skill.name) + 1;
         internal BuildStats inherited;
-        public string UpgradePreview(SkillDefinition skill)
+        // Preview the combined hit before the target's defense and situational effects.
+        private int BaseDamage(SkillDefinition skill, int coefficient)
         {
             int power = skill.Resource == CombatResource.HP ? MaxHealth() : Power(skill.Type);
-            int next = Mathf.RoundToInt(skill.scaling * (1 + .2f * SkillRank(skill)));
-            int Hit(int scale) => DamageRules.Scale(power, scale * skill.hits, skill.power, Stats().damagePercent);
-            return $"Base damage {Hit(Scaling(skill))} to {Hit(next)}";
+            return DamageRules.Scale(power, coefficient * skill.hits, skill.power, Stats().damagePercent);
+        }
+
+        private int NextScaling(SkillDefinition skill) =>
+            Mathf.RoundToInt(skill.scaling * (1 + .2f * SkillRank(skill)));
+
+        public string SkillPreview(SkillDefinition skill, bool learning = false)
+        {
+            if (skill.Delayed == DelayedTactic.Echo) return $"Repeat last skill   {skill.CostText}";
+            int damage = BaseDamage(skill, learning ? NextScaling(skill) : Scaling(skill));
+            return $"{damage} base damage   {skill.CostText}";
+        }
+
+        public string SkillEffect(SkillDefinition skill, string text)
+        {
+            if (skill.healing <= 0) return text;
+            int amount = skill.healing + Power(skill.Type) / 2;
+            return $"Heal the weakest ally for up to {amount} HP." + (skill.status == "Resolve" ? " Gain Resolve." : "");
+        }
+
+        public string UpgradePreview(SkillDefinition skill)
+        {
+            if (SkillRank(skill) == 0 || skill.Delayed == DelayedTactic.Echo) return SkillPreview(skill, true);
+            return $"Base damage {BaseDamage(skill, Scaling(skill))} to {BaseDamage(skill, NextScaling(skill))}";
         }
         internal int extraMana, extraFocus;
         internal readonly Dictionary<string, int> bonusRanks = new();
