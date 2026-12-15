@@ -115,8 +115,116 @@ namespace Glasswake
             }
         }
 
+        private IEnumerator ReviewSoundStage(string output, Action<string> record)
+        {
+            saveExpedition = false;
+            roster = new RosterProgress();
+            BeginRun();
+            foreach (string id in new[] { "pip", "blue_slime", "red_slime" }) run.Apply(run.Entry(id));
+            Open(Phase.Menu);
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, "menu.png");
+            foreach (string stage in new[] { "Hungry chest", "Sunken vault", "Monster nest" })
+            {
+                run.journey.challenge = stage;
+                run.journey.dungeon = stage == "Sunken vault" ? 3 : 1;
+                StartChallengeFight();
+                int count = stage == "Monster nest" ? 8 : 3;
+                foreach (bool resume in new[] { false, true })
+                {
+                    if (resume) RestoreExpedition(JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(checkpoint)));
+                    float held = remaining;
+                    yield return new WaitForSecondsRealtime(.25f);
+                    yield return new WaitForEndOfFrame();
+                    AcceptanceAssert(battle.Enemies.Length == count && ManualEncounter && !autoBattle && held == remaining, stage);
+                    var boxes = new List<Rect>();
+                    foreach (var enemy in battle.Enemies)
+                    {
+                        var figure = figures[enemy];
+                        var box = new Rect(figure.Home, figure.Frame.sizeDelta);
+                        AcceptanceAssert(!boxes.Any(other => other.Overlaps(box)), stage + " overlap");
+                        boxes.Add(box);
+                        figure.Sprite.GetComponent<Button>().onClick.Invoke();
+                        AcceptanceAssert(selectedTarget == enemy, stage + " target");
+                    }
+                    if (resume) AcceptanceCapture(output, stage + ".png");
+                    foreach (var enemy in battle.Enemies) enemy.Health = 1;
+                    battle.BeginRound();
+                    AcceptanceAssert(!battle.Enemies.Any(battle.Enraged) && !battle.CanFinish, stage + " boss rules");
+                }
+                record("PASS | " + stage + " | distinct targets, manual rules, timer, restore");
+            }
+            run.journey.dungeon = 0;
+            StartBattle(new[] { run.CurrentWave.boss }, true);
+            var bossEnemy = battle.Enemies.Single();
+            bossEnemy.Health = 1;
+            battle.BeginRound();
+            AcceptanceAssert(battle.Enraged(bossEnemy) && figures[bossEnemy].Frame.sizeDelta.x == 270, "Solo boss");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, "boss.png");
+            record("PASS | solo boss size and enrage");
+            foreach (var clip in Resources.LoadAll<AudioClip>("Glasswake/Sfx"))
+                AcceptanceAssert(clip.loadState == AudioDataLoadState.Loaded && clip.channels == 1 && clip.frequency == 44100, clip.name);
+            var probe = FindFirstObjectByType<AudioListener>().gameObject.AddComponent<AcceptanceAudioProbe>();
+            var mix = new BattleSounds(gameObject.AddComponent<AudioSource>(), 3);
+            foreach (string effect in new[] { "slash", "claw", "ward", "heal", "cleave", "miss" })
+            {
+                var pose = effect == "ward" ? MotionPose.Guard : effect == "heal" || effect == "cleave" ? MotionPose.Skill : MotionPose.Attack;
+                mix.Windup(pose, effect == "claw", 1);
+                yield return new WaitForSecondsRealtime(.14f);
+                mix.Impact(new BattleImpact(pose, effect, critical: effect == "cleave"), effect == "claw", 1);
+                yield return new WaitForSecondsRealtime(.36f);
+            }
+            foreach (string element in new[] { "Burn", "Chill", "Poison", "Lightning" })
+            {
+                mix.Windup(MotionPose.Skill, false, 1);
+                yield return new WaitForSecondsRealtime(.16f);
+                mix.Impact(new BattleImpact(MotionPose.Skill, "pierce", sound: element), false, 1);
+                yield return new WaitForSecondsRealtime(.45f);
+            }
+            mix.Impact(new BattleImpact(MotionPose.Skill, "cleave", chainTargets: new EnemySlot[7], breaks: 1), false, 1);
+            yield return new WaitForSecondsRealtime(.55f);
+            mix.Reward(true);
+            yield return new WaitForSecondsRealtime(1.1f);
+            for (int i = 0; i < 12; i++)
+            {
+                mix.Impact(new BattleImpact(MotionPose.Skill, "slash", recovery: 2, hits: 2, counterDamage: 1,
+                    chainTargets: new EnemySlot[7], stoleTurn: true, breaks: 1), false, 3);
+                yield return new WaitForSecondsRealtime(.15f);
+            }
+            mix.Unlock();
+            yield return new WaitForSecondsRealtime(1.8f);
+            mix.Release();
+            yield return new WaitForSecondsRealtime(.18f);
+            int length = probe.Length;
+            var silent = new BattleSounds(gameObject.AddComponent<AudioSource>(), 0);
+            silent.Gate();
+            silent.Reward();
+            yield return new WaitForSecondsRealtime(.3f);
+            int end = probe.Length;
+            AcceptanceAssert(end > length, "Audio capture stalled");
+            for (int i = length; i < end; i++)
+                if (Mathf.Abs(probe.Data[i]) > .0001f) throw new InvalidOperationException("SFX mute leaked");
+            record("PASS | mute");
+
+            var bytes = new byte[length * sizeof(float)];
+            Buffer.BlockCopy(probe.Data, 0, bytes, 0, bytes.Length);
+            File.WriteAllBytes(Path.Combine(output, "mix.f32"), bytes);
+            float peak = 0;
+            for (int i = 0; i < length; i++) peak = Mathf.Max(peak, Mathf.Abs(probe.Data[i]));
+            record($"MIX | {length} samples at {AudioSettings.outputSampleRate} Hz | peak {peak}");
+            AcceptanceAssert(peak > .05f && peak < .98f, "Missing audio or clipping");
+            record("PASS | Unity listener output at full volume, normal and dense 3x cascades");
+        }
+
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "sound-stage")
+            {
+                yield return ReviewSoundStage(output, record);
+                Application.Quit(0);
+                yield break;
+            }
             if (planId == "leader-trials")
             {
                 saveExpedition = false;
@@ -2098,6 +2206,19 @@ namespace Glasswake
                 File.WriteAllBytes(Path.Combine(output, filename), frame.EncodeToPNG());
             else Debug.Log("Glasswake acceptance | Window frame unavailable | " + filename);
             Destroy(frame);
+        }
+    }
+
+    public sealed class AcceptanceAudioProbe : MonoBehaviour
+    {
+        public readonly float[] Data = new float[48000 * 40];
+        public volatile int Length;
+
+        private void OnAudioFilterRead(float[] data, int channels)
+        {
+            int count = Math.Min(Data.Length - Length, data.Length);
+            Array.Copy(data, 0, Data, Length, count);
+            Length += count;
         }
     }
 }

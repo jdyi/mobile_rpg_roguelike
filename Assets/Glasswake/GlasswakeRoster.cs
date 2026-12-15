@@ -84,6 +84,7 @@ namespace Glasswake
                     if (!roster.found.Contains(hero.name)) roster.found.Add(hero.name);
                 rosterDirty = true;
                 if (run.EarnedLeaders.Length > 0) sounds.Unlock();
+                else sounds.Result(victory);
             }
             Open(victory ? Phase.Victory : Phase.Defeat);
         }

@@ -477,6 +477,7 @@ namespace Glasswake
             transitionAt = Time.unscaledTime + OmenDuration;
             Open(Phase.Omen);
             if (special != null) sounds.Haunting();
+            else sounds.Gate();
         }
 
         private void ResetEncounter(bool retreat = false)
@@ -593,6 +594,12 @@ namespace Glasswake
             ui.Box(685, 400, 486, 2, Rule);
             ui.Action("Save and return to main menu", 685, 432, 486, 59, ReturnToMainMenu);
             ui.Label("Continue expedition picks up here.", 685, 507, 486, 40, 17, Muted);
+            Button volume = null;
+            volume = ui.Action(sounds.Label, 685, 552, 486, 48, () =>
+            {
+                sounds.CycleVolume();
+                volume.GetComponentInChildren<Text>().text = sounds.Label;
+            });
             DrawNotice(348, 617, 584);
         }
 
@@ -1325,7 +1332,8 @@ namespace Glasswake
 
         private void StartBattle(FoeDefinition[] foes, bool isBoss) => BeginBattle(foes, isBoss, null);
 
-        private bool ManualEncounter => boss || specialFight != null || run.journey.dungeon > 0;
+        private bool BossEncounter => boss || specialFight != null;
+        private bool ManualEncounter => BossEncounter || run.journey.dungeon > 0;
 
         private void BeginBattle(FoeDefinition[] foes, bool isBoss, FieldEncounter special)
         {
@@ -1342,7 +1350,7 @@ namespace Glasswake
             int pressure = run.Pressure(boss ? 0 : remaining);
             if (special != null) pressure = Mathf.Max(1, pressure);
             SaveCheckpoint(Phase.Battle, foes, seed);
-            battle = new PartyBattle(run, new System.Random(seed), foes, ManualEncounter, pressure);
+            battle = new PartyBattle(run, new System.Random(seed), foes, BossEncounter, pressure);
             selectedTarget = battle.Enemies.FirstOrDefault();
             nextAutoOrder = Time.unscaledTime + .3f;
             nextManualOrder = 0;
@@ -1350,7 +1358,7 @@ namespace Glasswake
             actionStarted = 0;
             impactPresented = true;
             responseAt = 0;
-            report = run.journey.dungeon > 0 ? $"{run.journey.challenge}  ·  {run.journey.dungeon} fights left" : ManualEncounter ? foes[0].arrival : "Monsters block the road.";
+            report = run.journey.dungeon > 0 ? $"{run.journey.challenge}  ·  {run.journey.dungeon} {(run.journey.dungeon == 1 ? "fight" : "fights")} left" : ManualEncounter ? foes[0].arrival : "Monsters block the road.";
             Open(Phase.Battle);
         }
 
@@ -1360,13 +1368,14 @@ namespace Glasswake
             figures.Clear();
 
             bool grid = battle.Enemies.Length > 4;
+            bool solo = BossEncounter && battle.Enemies.Length == 1;
             DrawStandards();
             for (int i = 0; i < battle.Enemies.Length; i++)
             {
                 var enemy = battle.Enemies[i];
-                float size = ManualEncounter ? 270 : grid ? 110 : 126;
-                float x = ManualEncounter ? 228 : grid ? 85 + 145 * (i % 4) + 29 * (i / 4) : 135 + 142 * i;
-                float y = ManualEncounter ? 180 : grid ? 190 + 132 * (i / 4) : 233 + 39 * (i % 2);
+                float size = solo ? 270 : grid ? 110 : 126;
+                float x = solo ? 228 : grid ? 85 + 145 * (i % 4) + 29 * (i / 4) : 135 + 142 * i;
+                float y = solo ? 180 : grid ? 190 + 132 * (i / 4) : 233 + 39 * (i % 2);
                 var frame = ui.RectAt(enemy.Definition.name + " sprite", x, y, size, size);
                 var castShadow=DrawCastShadow(size,size,frame);
                 ui.Glow(size*.18f,size-7,size*.64f,14,new Color(.10f,.08f,.13f,.88f),frame);
@@ -1435,6 +1444,7 @@ namespace Glasswake
         private void ChooseTarget(EnemySlot target)
         {
             if (battle.Resolving || target.Health <= 0) return;
+            if (selectedTarget != target) sounds.Tick();
             selectedTarget = target;
             RefreshBattle();
         }
@@ -1453,7 +1463,9 @@ namespace Glasswake
 
         private void Submit(Order order, EnemySlot target, SkillDefinition skill = null)
         {
+            bool manual = !autoBattle && (ManualEncounter || battle.Selecting?.Automatic == false);
             if (!battle.Submit(order, target, skill)) return;
+            if (manual) sounds.Tick();
             nextManualOrder = Time.unscaledTime + .12f;
             responseAt = Time.unscaledTime + .16f;
             RefreshBattle();
@@ -1462,6 +1474,7 @@ namespace Glasswake
         private void UndoOrder()
         {
             if (!battle.Undo(out var target)) return;
+            sounds.Tick();
             if (target != null) selectedTarget = target;
             nextManualOrder = 0;
             RefreshBattle();
@@ -1483,6 +1496,7 @@ namespace Glasswake
                 if (battle.PreviewNext(out lastActor, out windupPose, out facingTarget))
                 {
                     actionStarted = Time.unscaledTime;
+                    sounds.Windup(windupPose, lastActor is EnemySlot, battleSpeed);
                     responseAt = actionStarted + ActionDuration;
                     lastTarget = null;
                     actionImpact = default;
@@ -1671,7 +1685,7 @@ namespace Glasswake
                     run.journey.longestChain = Math.Max(run.journey.longestChain, actionImpact.ChainHits);
                     if (actionImpact.StoleTurn) run.journey.thefts++;
                 }
-                sounds.Impact(actionImpact);
+                sounds.Impact(actionImpact, lastActor is EnemySlot, battleSpeed);
                 RefreshBattle();
             }
             int frame = progress < .12f ? 0 : !impactPresented ? 1 : progress < RecoveryBeat ? 2 : 3;
@@ -2054,7 +2068,7 @@ namespace Glasswake
                 if (!offers.Contains(sword)) offers[0] = sword;
             }
             paidRefreshes = 0;
-            sounds.Reward();
+            sounds.Reward(run.Active.Zip(battleStartingLevels, (member, before) => member.Level > before).Any(gained => gained));
             Open(Phase.Draft);
         }
 
@@ -2177,6 +2191,7 @@ namespace Glasswake
             if (next.Length == 0) return;
             run.Gold -= price;
             paidRefreshes++;
+            sounds.Refresh();
             if (lessons) campLessonOffers = next;
             else offers = next;
             Open(phase);
@@ -2287,6 +2302,7 @@ namespace Glasswake
                 if (phase != Phase.Camp || campPurchases.Contains(reward) || run.Gold < reward.ShopPrice || !run.Acquire(reward)) return;
                 campPurchases.Add(reward);
                 run.Gold -= reward.ShopPrice;
+                sounds.Choose(reward);
                 Open(Phase.Camp);
                 AskAssignment(reward);
                 return;
@@ -2296,6 +2312,7 @@ namespace Glasswake
             if (reward.fusionOnly)
             {
                 if (!offers.Contains(reward) || run.FuseSlimes() == null) return;
+                sounds.Choose(reward);
                 fieldNotice = "Rainbow Slime joined. Spare equipment is in the pack.";
                 FinishDraft();
                 return;
@@ -2314,6 +2331,7 @@ namespace Glasswake
             }
             if (reward.Recruit && run.Find(reward) == null) autoBattle = false;
             fieldNotice = run.Apply(reward);
+            sounds.Choose(reward);
             FinishDraft();
         }
 
@@ -2365,6 +2383,7 @@ namespace Glasswake
                 ui.Action("Keep in pack", 851, 525, 204, 47, () =>
                 {
                     if (!run.Acquire(reward)) return;
+                    sounds.Choose(reward);
                     fieldNotice = reward.name + " stored in the pack.";
                     FinishDraft();
                 }, parent: parent);
@@ -2394,6 +2413,7 @@ namespace Glasswake
                 pendingEquip = (member, reward.slot);
                 fieldNotice = member.Name + (reward.Item ? " is carrying " : " equipped ") + reward.name + ".";
             }
+            sounds.Choose(reward);
             if (draft) FinishDraft();
             else Open(phase);
         }
@@ -2434,6 +2454,7 @@ namespace Glasswake
                 ui.Action($"Replace {leaving.Name} (Lv. {leaving.Level} · Rank {leaving.Rank})", 244, 283 + (slot - 1) * 64, 790, 49, () =>
                 {
                     if (run.ReplaceRecruit(reward, leaving) == null) return;
+                    sounds.Choose(reward);
                     if (gearRecipient == leaving) gearRecipient = run.Leader;
                     autoBattle = false;
                     fieldNotice = reward.name.Split(',')[0] + " joined as a secondary character.";

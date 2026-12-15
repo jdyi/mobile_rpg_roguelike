@@ -11,7 +11,7 @@ namespace Glasswake
     public readonly struct BattleImpact
     {
         public readonly MotionPose Pose;
-        public readonly string Effect;
+        public readonly string Effect, Sound;
         public readonly int Damage;
         public readonly PartyMember Healed;
         public readonly int Recovery;
@@ -24,10 +24,11 @@ namespace Glasswake
         public readonly PartyMember[] Affected;
 
         public BattleImpact(MotionPose pose, string effect, int damage = 0, PartyMember healed = null, int recovery = 0,
-            int counterDamage = 0, int hits = 1, PartyMember[] affected = null, EnemySlot[] chainTargets = null, bool stoleTurn = false, bool critical = false, int breaks = 0)
+            int counterDamage = 0, int hits = 1, PartyMember[] affected = null, EnemySlot[] chainTargets = null, bool stoleTurn = false, bool critical = false, int breaks = 0, string sound = null)
         {
             Pose = pose;
             Effect = effect;
+            Sound = sound;
             Damage = damage;
             Healed = healed;
             Recovery = recovery;
@@ -103,7 +104,7 @@ namespace Glasswake
         private readonly Dictionary<PartyMember, Turn> previousOrders = new();
         public bool CanRepeat => Selecting != null && previousOrders.TryGetValue(Selecting, out var order) &&
             (order.Order != Order.Skill || CanUse(Selecting, order.Skill));
-        public bool CanFinish => !boss && Selecting != null && Round > 1 &&
+        public bool CanFinish => !boss && run.journey.dungeon == 0 && Selecting != null && Round > 1 &&
             Enemies.Where(e => e.Health > 0).Sum(e => e.Health + e.State.Barrier) <=
             run.Active.Where(m => m.Health > 0 && !Planned(m).HasValue).Sum(m => Math.Max(1, m.Power(m.AttackType) / 3));
 
@@ -484,7 +485,7 @@ namespace Glasswake
             if (member != null) member.Health = health + regain;
             else turn.Enemy.Health = health + regain;
             impact = new BattleImpact(damage > 0 ? MotionPose.Hit : MotionPose.Guard,
-                damage > 0 ? "omen" : "heal", damage, member, regain);
+                damage > 0 ? "omen" : "heal", damage, member, regain, sound: burn > 0 ? "Burn" : "Poison");
             string tick = burn > 0 && poison > 0 ? "burn and poison" : burn > 0 ? "burn" : "poison";
             return (damage > 0 ? name + " takes " + damage + " from " + tick + "." : name + " regenerates.") +
                 (regain > 0 ? " +" + regain + " HP." : "");
@@ -773,7 +774,15 @@ namespace Glasswake
             }
             string effect = skill?.effect ?? (type == DamageType.Magic ? "pierce" : "slash");
             impact = new BattleImpact(skill != null ? MotionPose.Skill : MotionPose.Attack, effect, damage, healed, recovered, hits: hits,
-                chainTargets: gear.ChainTargets?.ToArray(), stoleTurn: gear.StoleTurn, critical: critical, breaks: gear.Breaks);
+                chainTargets: gear.ChainTargets?.ToArray(), stoleTurn: gear.StoleTurn, critical: critical, breaks: gear.Breaks,
+                sound: skill?.Element switch
+                {
+                    ElementTactic.ChainMarked => "Lightning",
+                    ElementTactic.DetonatePoison => "Poison",
+                    ElementTactic.SpreadBurn => "Burn",
+                    ElementTactic.Shatter => "Chill",
+                    _ => skill?.status
+                });
             string action = command != null ? " uses " + command.name + (replaying ? " (" + skill.name + ")" : "") + " for "
                 : hits == 2 ? " strikes twice for " : " hits for ";
             var damageTypes = weaponHits.Select(hit => hit.Type).Distinct().ToArray();
