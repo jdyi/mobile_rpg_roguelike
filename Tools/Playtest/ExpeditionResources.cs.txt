@@ -23,28 +23,28 @@ check(roster.Skip(1).All(hero => !fresh.CanRecruit(hero)), "Locked leaders enter
 for (int seed = 0; seed < 120; seed++)
     check(Glasswake.RewardDraft.Roll(fresh, new System.Random(seed), 6).Where(item => item.Recruit).All(fresh.CanRecruit),
         "A locked reward was rolled");
-check(roster.Skip(1).All(hero => hero.unlockRuns >= 2 && hero.unlockCount > 0 && hero.unlockWithCount > 0) &&
-    roster.Skip(1).Select(hero => string.Join("/", new[] { hero.unlock, hero.unlockWith }.OrderBy(x => x))).Distinct().Count() == 10,
+check(roster.Skip(1).All(hero => hero.unlockRuns >= 2 && hero.unlockCount > 0) &&
+    roster.Skip(1).Select(hero => hero.unlock).Distinct().Count() == 10,
     "Unlock goals need multiple expeditions and varied challenge pairs");
 var rosterType = typeof(Glasswake.Expedition).Assembly.GetType("Glasswake.RosterProgress", throwOnError: true);
 var settle = rosterType.GetMethod("Complete");
 var progress = Activator.CreateInstance(rosterType, nonPublic: true);
 int requiredMeasures = Enum.GetValues(typeof(Glasswake.RosterMilestone)).Length;
-var saturated = Enumerable.Repeat(100, requiredMeasures).ToArray();
+var saturated = Enumerable.Repeat(999, requiredMeasures).ToArray();
 Func<string, int[], string[]> applyResults = (id, metrics) =>
-    (string[])settle.Invoke(progress, new object[] { catalog, id, metrics, catalog.starter.id });
+    (string[])settle.Invoke(progress, new object[] { catalog, id, metrics });
 check(applyResults("first", saturated).Length == 0, "A strong first expedition bypassed the roster gate");
 check(applyResults("first", saturated).Length == 0 && (int)rosterType.GetField("expeditions").GetValue(progress) == 1,
     "The same results counted twice");
 progress = UnityEngine.JsonUtility.FromJson(UnityEngine.JsonUtility.ToJson(progress), rosterType);
 var earnedAfterSecond = applyResults("second", new int[requiredMeasures]);
-check(earnedAfterSecond.Contains("lancer") && earnedAfterSecond.Length == 1,
+check(earnedAfterSecond.Contains("lancer") && earnedAfterSecond.Length == 10,
     "The second finish did not evaluate the saved profile and its two-expedition goals");
 progress = Activator.CreateInstance(rosterType, nonPublic: true);
 var battleOnly = new int[requiredMeasures];
-battleOnly[(int)Glasswake.RosterMilestone.Battle] = 16;
+battleOnly[(int)Glasswake.RosterMilestone.Break] = 11;
 applyResults("first", battleOnly);
-check(!applyResults("second", battleOnly).Contains("lancer"), "Iona unlocked without the gate requirement");
+check(!applyResults("second", battleOnly).Contains("lancer"), "Iona unlocked from partial runs");
 
 var frozenUnlocks = new System.Collections.Generic.HashSet<string>();
 var frozenRun = new Glasswake.Expedition(catalog, unlocked: frozenUnlocks);

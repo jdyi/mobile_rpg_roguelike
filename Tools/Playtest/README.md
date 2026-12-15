@@ -145,7 +145,7 @@ The 600 runs covered 11,431 fights. The eight main strategies from Untracked thr
 
 ### Leader trials balance pass
 
-Run the packaged player with plan `leader-trials` for lock previews, all ten sequential rewards, duplicate settlement, incorrect leaders, missed goals, roster serialization, recruit eligibility, tracked draft draws and removing affinity gear. The tests inject milestone totals for each trial. They do not play ten full campaigns. The editor comparison also checks Iona, Sable and Mira in combat.
+Run the packaged player with plan `leader-trials` for lock previews, all ten independent achievements in reverse order, simultaneous unlocks, duplicate settlement, missed goals, roster serialization, recruit eligibility, tracked draft draws and removing affinity gear. The tests inject single-run scores for each achievement. They do not play ten full campaigns. The editor comparison also checks Iona, Sable and Mira in combat.
 
 The same 600 plans and seeds now cover 12,124 fights. Across 2,233 late ordinary fights in the main eight plans, medians were four rounds and 12 commands. The comparison uses a fresh roster. It measures the equipment changes separately from unlocked heroes.
 

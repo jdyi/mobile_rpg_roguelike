@@ -47,9 +47,9 @@ namespace Glasswake
             var text = new System.Collections.Generic.List<string>(6);
             void Append(string name, int value, bool percent = false)
             {
-                if (value != 0) text.Add(name + " " + value.ToString("+0;-0") + (percent ? "%" : ""));
+                if (value != 0) text.Add(value.ToString("+0;-0") + (percent ? "%" : "") + " " + name);
             }
-            Append("HP", health); Append("Melee", melee); Append("Magic", magic); Append("Damage", damagePercent, true);
+            Append("Max HP", health); Append("Melee", melee); Append("Magic", magic); Append("Damage", damagePercent, true);
             Append("Armor", armor); Append("Speed", speed); Append("Accuracy", accuracy); Append("Luck", luck);
             Append("Crit", crit, true); Append("Dodge", dodge, true); Append("Regen", regen); Append("Leech", lifeSteal, true);
             return text.Count == 0 ? empty : string.Join("  ·  ", text);
@@ -72,7 +72,7 @@ namespace Glasswake
         [NonSerialized] public DelayedTactic Delayed;
         public int BreakDamage => hits + 1 + pressure;
         public string ScalingText => DescribeScaling(scaling);
-        public string DescribeScaling(int coefficient) => ScalingStat + " " + coefficient + "%" + (power == 0 ? "" : " + " + power) + "  /  " + cost + " " + Resource +
+        public string DescribeScaling(int coefficient) => (hits > 1 ? hits + "x " : "") + coefficient + "% " + (Resource == CombatResource.HP ? "of " : "") + ScalingStat + (power == 0 ? "" : " + " + power) + "  /  " + cost + " " + Resource +
             (extraTargets > 0 ? "  /  Splash +" + extraTargets : "");
 
         public void Validate(string id)

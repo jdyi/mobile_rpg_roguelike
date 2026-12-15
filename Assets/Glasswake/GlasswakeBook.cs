@@ -117,8 +117,8 @@ namespace Glasswake
                 foreach (var item in catalog.AllRewards.Where(x => tab == 0 ? x.Recruit : x.Equipment).OrderBy(x => x.name))
                 {
                     bool known = item == catalog.starter || roster.found.Contains(item.name) || unlocked.Contains(item.id);
-                    string hint = item.Recruit ? item.family : item.exclusive ? "Explore gates and secrets" : catalog.FindBuild(item.build)?.name ?? item.SlotLabel;
-                    rows.Add((item.art, known ? item.name + "   /   " + item.detail : "???   /   " + hint, known));
+                    string hint = item.Recruit ? (item.requirement ?? item.family) : item.exclusive ? "Explore gates and secrets" : catalog.FindBuild(item.build)?.name ?? item.SlotLabel;
+                    rows.Add((item.art, known ? item.name + "   /   " + (item.Equipment ? item.ItemSummary : item.detail) : "???   /   " + hint, known));
                 }
             }
             else if (tab == 2)

@@ -131,24 +131,24 @@ namespace Glasswake
                 AcceptanceCapture(output, "trial.png");
                 CloseBattleHelp();
                 var heroes = catalog.Leaders.ToArray();
-                var all = Enumerable.Repeat(99, roster.counts.Length).ToArray();
-                AcceptanceAssert(roster.Complete(catalog, "first", all, heroes[0].id).Length == 0, "First run");
+                var empty = new int[roster.best.Length];
+                var multi = new RosterProgress();
+                var all = Enumerable.Repeat(999, empty.Length).ToArray();
+                AcceptanceAssert(multi.Complete(catalog, "first", all).Length == 0 &&
+                    multi.Complete(catalog, "second", empty).Length == 10, "Stored achievements");
+                AcceptanceAssert(roster.Complete(catalog, "first", empty).Length == 0, "First run");
                 var before = new Expedition(catalog, unlocked: unlocked);
-                for (int index = 1; index < heroes.Length; index++)
+                for (int index = heroes.Length - 1; index >= 1; index--)
                 {
                     var hero = heroes[index];
-                    string lead = heroes[index - 1].id;
                     AcceptanceAssert(!before.CanRecruit(hero), "Early recruit " + hero.id);
-                    if (index > 1)
-                    {
-                        AcceptanceAssert(roster.Complete(catalog, "wrong" + index, all, heroes[0].id).Length == 0, "Wrong leader");
-                        var shortRun = (int[])all.Clone();
-                        shortRun[(int)hero.UnlockCompanion] = hero.unlockWithCount - 1;
-                        AcceptanceAssert(roster.Complete(catalog, "short" + index, shortRun, lead).Length == 0, "Incomplete trial");
-                    }
-                    var result = roster.Complete(catalog, "earn" + index, all, lead);
+                    var scores = new int[empty.Length];
+                    scores[(int)hero.UnlockMilestone] = hero.unlockCount - 1;
+                    AcceptanceAssert(roster.Complete(catalog, "short" + index, scores).Length == 0, "Incomplete achievement");
+                    scores[(int)hero.UnlockMilestone]++;
+                    var result = roster.Complete(catalog, "earn" + index, scores);
                     AcceptanceAssert(result.SequenceEqual(new[]{hero.id}) &&
-                        roster.Complete(catalog, "earn" + index, all, hero.id).Length == 0, "Multiple awards");
+                        roster.Complete(catalog, "earn" + index, all).Length == 0, "Multiple awards");
                     roster = JsonUtility.FromJson<RosterProgress>(JsonUtility.ToJson(roster));
                     unlocked.UnionWith(roster.characters);
                     AcceptanceAssert(!before.CanRecruit(hero), "Changed active party");
@@ -174,7 +174,31 @@ namespace Glasswake
                 Open(Phase.Roster);
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, "all.png");
-                record("PASS | Sequential unlocks, saved roster, leader, reward draft and build affinity for all ten heroes");
+                selectedLeader = catalog.starter;
+                BeginRun();
+                offers = new[] { run.Entry("lancer"), run.Entry("heart_seed"), run.Entry("blood_nail"), run.Entry("tempo_blade") };
+                Open(Phase.Draft);
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "concise.png");
+                AcceptanceClick("Stats");
+                yield return new WaitForEndOfFrame();
+                AcceptanceCapture(output, "recruit-stats.png");
+                CloseBattleHelp();
+                var testRun = new Expedition(catalog);
+                var enemy = new FoeDefinition { name = "Test", health = 999, stability = 1, speed = -50, attack = "Hit" };
+                for (int n = 0; n < 12; n++)
+                {
+                    var match = new PartyBattle(testRun, new System.Random(n), new[]{enemy}, false);
+                    match.Submit(Order.Skill, match.Enemies[0], testRun.Leader.BaseSkill);
+                    while (match.ResolveNext(out _,out _,out _,out _)) {}
+                }
+                AcceptanceAssert(testRun.journey.breaks == 12, "Break achievement progress");
+                run = Expedition.Restore(catalog, JsonUtility.FromJson<ExpeditionData>(JsonUtility.ToJson(testRun.Capture())));
+                roster = new RosterProgress { expeditions = 1 };
+                unlocked.Clear();
+                CompleteExpedition(false);
+                AcceptanceAssert(run.EarnedLeaders.Contains("lancer") && !run.CanRecruit(run.Entry("lancer")), "Break achievement settlement");
+                record("PASS | Independent achievements, saved roster, leader, reward draft and build affinity for all ten heroes");
                 Application.Quit(0);
                 yield break;
             }

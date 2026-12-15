@@ -10,7 +10,7 @@ namespace Glasswake
     public sealed class RewardDefinition
     {
         public string id, name, category, family, art, detail, slot, skill;
-        public string gearFamily, wornArt, build, unlock, unlockWith, openingLesson;
+        public string gearFamily, wornArt, build, unlock, requirement, openingLesson;
         public GearEffectDefinition[] effects;
         public BuildStats stats, aura, secondary, bond;
         public int rosterOrder;
@@ -24,7 +24,7 @@ namespace Glasswake
         };
         public SkillDefinition teaches, signature;
         [NonSerialized] public RewardDefinition OpeningLesson;
-        public int tier, health, power, armor, price, speed, accuracy, mana, unlockCount, unlockWithCount, unlockRuns;
+        public int tier, health, power, armor, price, speed, accuracy, mana, unlockCount, unlockRuns;
         public bool fusionOnly, exclusive, cursed;
         public bool extendedStrike, portraitIdle, fixedPose, sourcePose, directionalSourcePose, noFocus;
         public int headgearDrop;
@@ -47,11 +47,15 @@ namespace Glasswake
         public int ShopPrice => price > 0 || !Lesson ? price : tier switch { 1 => 10, 2 => 18, 3 => 27, 4 => 37, _ => 48 };
         public string WornArt => string.IsNullOrEmpty(wornArt) ? art : wornArt;
         public BuildStats Modifiers => stats + new BuildStats { health = health, melee = power, armor = armor };
+        public const int AttackScaling = 60;
+        public string WeaponScaling => $"{AttackScaling}% {WeaponType} per hit";
+        public string StatLine => Relic ? "Party  " + aura.Changes("") : Modifiers.Changes("");
+        public string ItemSummary => string.Join("   /   ", new[] { Weapon ? WeaponScaling : null, StatLine, detail }
+            .Where(part => !string.IsNullOrEmpty(part)));
         public string ActivationText => string.Join(" / ", (effects ?? Array.Empty<GearEffectDefinition>())
             .Where(effect => effect.cost > 0).Select(effect => $"{effect.Trigger} costs {effect.cost} {effect.Resource}"));
 
         internal RosterMilestone UnlockMilestone => Enum.Parse<RosterMilestone>(unlock);
-        internal RosterMilestone UnlockCompanion => Enum.Parse<RosterMilestone>(unlockWith);
     }
 
     [Serializable]
@@ -190,9 +194,8 @@ namespace Glasswake
                 if (entry.Recruit && (entry.mana < 0 || entry.noFocus && entry.mana < 2))
                     throw new InvalidOperationException("Invalid resource pools for " + entry.id);
                 if (!string.IsNullOrEmpty(entry.unlock) && (!entry.Recruit || entry.unlockRuns < 2 ||
-                    entry.unlockCount < 1 || entry.unlockWithCount < 1 || entry.unlock == entry.unlockWith ||
-                    !Enum.IsDefined(typeof(RosterMilestone), entry.unlock) || string.IsNullOrEmpty(entry.unlockWith) ||
-                    !Enum.IsDefined(typeof(RosterMilestone), entry.unlockWith)))
+                    entry.unlockCount < 1 || string.IsNullOrWhiteSpace(entry.requirement) ||
+                    !Enum.IsDefined(typeof(RosterMilestone), entry.unlock)))
                     throw new InvalidOperationException("Invalid character unlock for " + entry.id);
                 if (string.IsNullOrEmpty(entry.signature?.name)) entry.signature = null;
                 if (entry.signature != null)

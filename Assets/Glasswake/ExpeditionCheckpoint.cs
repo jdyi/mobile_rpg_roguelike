@@ -29,6 +29,7 @@ namespace Glasswake
     [Serializable]
     internal sealed class Journey
     {
+        public int breaks, healing, criticals, counters, fullGates, poisoned, frozen;
         public bool alternate;
         public List<string> tempered = new();
         public int vows;

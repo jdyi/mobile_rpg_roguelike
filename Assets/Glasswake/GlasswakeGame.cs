@@ -1597,7 +1597,7 @@ namespace Glasswake
                 };
                 ui.Label(affordable ? essentials : essentials + "  ·  " + costHint, 283, 4, 467, 27, 15,
                     affordable ? Mint : Rose, TextAnchor.MiddleRight, parent: card);
-                ui.Label(lesson?.detail ?? RecruitDetail(member.Character), 12, 31, 730, 27, 15, Muted, parent: card);
+                ui.Label(lesson?.detail ?? member.Character.detail, 12, 31, 730, 27, 15, Muted, parent: card);
             }
             int bottom = height - 60;
             if (page > 0) ui.Action("Previous", 26, bottom, 134, 44, () => ShowSkillList(member, choose, page - 1), parent: panel);
@@ -2014,6 +2014,8 @@ namespace Glasswake
             var foes = battle.Enemies.Select(x => x.Definition).ToArray();
             bool fallen = run.Active.Any(member => member.Health <= 0);
             battleStartingLevels = run.Active.Select(member => member.Level).ToArray();
+            if (boss && run.Active.Count(member => member.Health > 0) == Expedition.PartyLimit)
+                run.journey.fullGates++;
             run.Award(foes, ManualEncounter, out int xp, out battleGold);
             report = "+" + xp + " XP per character";
             if (!ManualEncounter)
@@ -2212,6 +2214,11 @@ namespace Glasswake
                 ui.Label(tag, x + 14, y + 11, 262, 28, 16, reward.tier == 1 ? Muted : rarity, bold: true);
                 ui.Box(x + 14, y + 47, 262, 113, Ink);
                 ui.Picture(reward.art, x + 96, y + 48, 98, 110);
+                if (reward.Recruit && !reward.fusionOnly)
+                {
+                    var candidate = new PartyMember(reward, run.Leader.Level);
+                    ui.Action("Stats", x + 195, y + 53, 77, 40, () => ShowMemberStats(candidate));
+                }
                 var tracked = run.TrackedBuild;
                 bool trackedMatch = tracked != null && (reward.Equipment && !duplicate && reward.build == tracked.id ||
                     reward.Recruit && reward.affinity == tracked.id || reward.Lesson && (reward.id == tracked.lesson || reward.id == tracked.followUpLesson));
@@ -2227,19 +2234,21 @@ namespace Glasswake
                 ui.Label(reward.name, x + 14, y + 166, 262, 53, 22, Cream, bold: true);
                 string comparison = reward.fusionOnly ? $"Lv. {run.FusionLevel}   /   {reward.signature.name}"
                     : reward.Recruit ? $"Lv. {run.Leader.Level}   /   {reward.signature?.name ?? reward.skill}" : reward.Lesson ? reward.teaches.ScalingText
-                    : duplicate ? "Already in the pack" : string.IsNullOrEmpty(reward.ActivationText) ? reward.SlotLabel : reward.ActivationText;
+                    : duplicate ? "Already owned" : reward.Weapon ? reward.WeaponScaling : "";
                 ui.Label(comparison, x + 14, y + 219, 262, 28, 14, Muted);
                 if (duplicate && !shop) GoldAmount("+" + Mathf.Max(1, reward.price / 2), x + 14, y + 245, 120);
                 string stats = reward.fusionOnly ? "Moss + Cinder + Tide"
                     : reward.Lesson ? "Break " + reward.teaches.BreakDamage : duplicate || reward.Recruit ? ""
-                    : reward.Relic ? "Team  " + reward.aura.Changes() : reward.Modifiers.Changes("");
-                if (stats.Length > 0) ui.Label(stats, x + 14, y + 244, 262, 35, 14, Mint);
-                else if (reward.Recruit && reward.signature != null)
-                    ui.Label(reward.signature.ScalingText, x + 14, y + 244, 262, 35, 14, Mint);
+                    : reward.StatLine;
+                bool plain = reward.Equipment && !duplicate && !reward.Weapon;
+                if (stats.Length > 0) ui.Label(stats, x + 14, y + (plain ? 215 : 244), 262, 40, stats.Length > 24 ? 15 : 19, Mint, bold: true);
+                else if (reward.Recruit)
+                    ui.Label(new PartyMember(reward, run.Leader.Level).BaseSkill.ScalingText, x + 14, y + 244, 262, 35, 14, Mint);
                 if (reward.Equipment && !duplicate && !run.Active.Any(ally => ally.CanEquip(reward)))
                     ui.Label("Pack only with this party", x + 14, y + 269, 262, 21, 14, Gold);
-                string detail = reward.Recruit ? RecruitDetail(reward) : reward.detail;
-                var description = ui.Label(detail, x + 14, y + 291, 262, 54, 18, Cream, TextAnchor.UpperLeft);
+                string detail = reward.detail;
+                int top = plain && run.Active.Any(ally => ally.CanEquip(reward)) ? (stats.Length > 0 ? 261 : 216) : 286;
+                var description = ui.Label(detail, x + 14, y + top, 262, 346 - top, 18, Cream, TextAnchor.UpperLeft);
                 description.resizeTextForBestFit = true;
                 description.resizeTextMinSize = 15;
                 description.resizeTextMaxSize = 18;
@@ -2257,16 +2266,6 @@ namespace Glasswake
                 }
             }
         }
-
-        private static string RecruitDetail(RewardDefinition reward) => reward.signature != null ? reward.detail : reward.skill switch
-        {
-            "Mend" => "Heals the weakest ally and damages the foe.",
-            "Bulwark" => "Hits and Guards the user for the round.",
-            "Pierce" => "Ignores armor and takes extra Break.",
-            "Volley" => "Two hits chip away at the foe's Break gauge.",
-            "Cleave" => "A heavy hit that also damages up to two nearby foes.",
-            _ => reward.detail
-        };
 
         private void ChooseReward(RewardDefinition reward, bool shop)
         {
@@ -2565,10 +2564,12 @@ namespace Glasswake
                 ui.Picture(reward.art, x + 10, y + 15, 68, 74);
                 ui.Label(reward.name, x + 84, y + 6, 363, 30, 20, Cream, bold: true);
                 var wearer = run.Members.FirstOrDefault(member => member.Gear.ContainsValue(reward));
-                string source = lessons ? reward.teaches.ScalingText : reward.SlotLabel +
+                string source = lessons ? reward.teaches.ScalingText : (reward.Weapon ? reward.WeaponScaling : reward.SlotLabel) +
                     (browsingPack && wearer != null ? "   ·   " + wearer.Name : "");
                 ui.Label(source, x + 84, y + 35, 357, 25, 16, Mint);
-                ui.Label(reward.detail, x + 84, y + 65, 480, 35, 15, Muted, TextAnchor.UpperLeft);
+                string summary = lessons ? reward.detail : string.Join("   /   ", new[] { reward.StatLine, reward.detail }
+                    .Where(value => !string.IsNullOrEmpty(value)));
+                ui.Label(summary, x + 84, y + 61, 480, 43, 15, Cream, TextAnchor.UpperLeft);
                 string action = lessons ? (gearRecipient.SkillRank(reward.teaches) > 0 ? "Rank up" : "Teach") : !browsingPack ? "Remove" : items ? "Carry" : "Equip";
                 var button = ui.Action(action, x + 448, y + 13, 126, 43, () =>
                 {
@@ -2647,14 +2648,15 @@ namespace Glasswake
             ui.Action("Close", 995, 612, 177, 43, CloseBattleHelp, true, parent);
         }
 
-        private void ShowStats()
+        private void ShowStats() => ShowMemberStats(gearRecipient);
+
+        private void ShowMemberStats(PartyMember member)
         {
             CloseBattleHelp();
             var scrim = ui.Box(0, 0, 1280, 720, new Color(.07f, .06f, .10f, .88f));
             scrim.raycastTarget = true;
             rulesOverlay = scrim.gameObject;
             var parent = scrim.transform;
-            var member = gearRecipient;
             var stats = member.Stats();
             ui.Frame(268, 106, 744, 510, Gold, Panel, parent);
             ui.Label(member.Name + "'s stats", 298, 125, 670, 56, 35, Cream, bold: true, parent: parent);
@@ -2667,7 +2669,12 @@ namespace Glasswake
                 ui.Label(names[i], x, y, 175, 35, 18, Cream, parent: parent);
                 ui.Label(values[i], x + 184, y, 129, 35, 18, Mint, parent: parent);
             }
-            ui.Label("Basic attack: " + member.AttackType + "  /  Party Luck: " + run.Luck, 298, 475, 670, 37, 18, Mint, parent: parent);
+            ui.Label($"{member.MaxMana} Mana    {member.MaxFocus} Focus    /    {member.BaseSkill.name}    {member.BaseSkill.ScalingText}",
+                298, 460, 670, 40, 17, Mint, parent: parent);
+            var hero = member.Character;
+            if (!string.IsNullOrEmpty(hero.affinity))
+                ui.Label(catalog.FindBuild(hero.affinity).name + " gear   " + hero.bond.Changes() + "\n" + hero.BondEffect,
+                    298, 511, 520, 77, 16, Cream, parent: parent);
             ui.Action("Close", 830, 548, 148, 44, CloseBattleHelp, true, parent);
         }
 

@@ -400,6 +400,8 @@ namespace Glasswake
             return false;
         }
 
+        private readonly HashSet<EnemySlot> poisoned = new(), frozen = new();
+
         public bool ResolveNext(out object actor, out object target, out string message, out BattleImpact impact)
         {
             Acting = null;
@@ -416,6 +418,14 @@ namespace Glasswake
                 {
                     actor = Acting = turn.Member;
                     message = turn.ChargeRelease ? ReleaseCharge(turn.Member, out target, out impact) : ResolveMember(turn, out target, out impact);
+                    var journal = run.journey;
+                    journal.breaks += impact.Breaks;
+                    if (impact.Critical) journal.criticals++;
+                    foreach (var enemy in Enemies)
+                    {
+                        if (enemy.State.Strength(CombatStatus.Poison) > 0 && poisoned.Add(enemy)) journal.poisoned++;
+                        if (enemy.State.Strength(CombatStatus.Frozen) > 0 && frozen.Add(enemy)) journal.frozen++;
+                    }
                     return true;
                 }
                 if (turn.Enemy != null && turn.Enemy.Health > 0)
@@ -428,6 +438,7 @@ namespace Glasswake
                         recoveringFoes.Remove(turn.Enemy);
                         message = ResolveEnemy(turn.Enemy, out target, out impact);
                     }
+                    if (impact.CounterDamage > 0) run.journey.counters++;
                     enemyActionsSpent.Add(turn.Enemy);
                     return true;
                 }
@@ -640,6 +651,7 @@ namespace Glasswake
                 healed = HealingRecipient();
                 int potentialHealing = skill.healing + power / 2;
                 recovered = Recover(healed, potentialHealing);
+                run.journey.healing += recovered;
                 GrantWard(healed, Math.Min(gear.OverflowWard, potentialHealing - recovered), gear);
                 if (member.Character.id == "healer" && member.BondActive && potentialHealing > recovered)
                     foreach (var ally in run.Active)
@@ -690,7 +702,7 @@ namespace Glasswake
                 {
                     var hit = weaponHits[strike];
                     int weaponPower = Math.Max(1, (hit.Type == DamageType.Magic ? stats.magic : stats.melee) - weakened);
-                    int rawStrike = DamageRules.Scale(weaponPower, 60, hit.Bonus + (strike == 0 ? gear.Power : 0), stats.damagePercent);
+                    int rawStrike = DamageRules.Scale(weaponPower, RewardDefinition.AttackScaling, hit.Bonus + (strike == 0 ? gear.Power : 0), stats.damagePercent);
                     rawStrike *= member.Has("lonely") ? 3 : 1;
                     if (hit.Type == DamageType.Melee && member.Has("glass")) rawStrike *= 3;
                     rawDamage += rawStrike;

@@ -37,23 +37,23 @@ Each party member can equip two weapons, one piece of equipment per body part, a
 
 Workshop prices begin at 35 gold and rise by 20 per service. Tempering travels with the first weapon. Character training stays with that character. Visit the workshop from the field menu or camp.
 
-## Leader trials and secondary characters
+## Character achievements
 
-Select a lock to preview the next hero, required leader, goals and equipment bonus. The first trial counts totals across completed expeditions. Finish with Ren after at least two runs. For later trials, complete both objectives in a single run led by the previous hero. Defeat still counts unless the goal requires victory. Already unlocked heroes stay available.
+Meet each goal in a single expedition with any leader. Your best results count from the first run. Unlocks start after two completed expeditions. You can earn multiple heroes at once.
 
-| Earn | Lead with | Goals | Equip one piece from | Bonus |
-| --- | --- | --- | --- | --- |
-| Iona | Ren | 16 battles won and 2 gates cleared across at least 2 expeditions | Stancebreaker | +5 Melee and +3 Speed. Breaking a foe grants 4 Ward to each living ally, including Iona. |
-| Sable | Iona | Rest at 1 cottage and collect 2 green bottles | Barrier Bastion | +5 Magic and +2 Regen. Excess healing grants each other ally up to 6 Ward. |
-| Orrin | Sable | Collect 2 green and 2 blue bottles | Mark and Shatter | +15% Crit and +3 Speed |
-| Tern | Orrin | Clear 1 gate and rest at 2 cottages | Iron Counterguard | +3 Armor and +4 Melee |
-| Lio | Tern | Open 2 cottage chests and win 1 special encounter | Focus Relay | +5 Speed and +2 Regen |
-| Mira | Lio | Win 1 special encounter and collect 3 blue bottles | Spore Alchemist | +6 Magic and +3 Speed. Traps gain 3 power per point of Poison when triggered. |
-| Vesper | Mira | Win 2 special encounters and 9 battles | Last Light | +6 Melee and +10% Crit |
-| Naia | Vesper | Collect 4 blue bottles and win the expedition | Echo Caster | +8 Magic and +2 Armor |
-| Sorrel | Naia | Open 3 cottage chests and rest at 3 cottages | Winter Controller | +6 Magic and +4 Speed |
-| Aster | Sorrel | Win the expedition and defeat 3 special encounters | Blood Nail Vitalist | +30 Max HP and +3 Regen |
+| Hero | Achievement | Matching build | Bonus |
+| --- | --- | --- | --- |
+| Iona | Break foes 12 times | Stancebreaker | +5 Melee and +3 Speed. Breaking a foe grants 4 Ward to each living ally, including Iona. |
+| Sable | Restore 150 HP with skills | Barrier Bastion | +5 Magic and +2 Regen. Excess healing grants each other ally up to 6 Ward. |
+| Orrin | Land 15 critical hits | Mark and Shatter | +15% Crit and +3 Speed |
+| Tern | Counter 8 attacks | Iron Counterguard | +3 Armor and +4 Melee |
+| Lio | Beat 3 gate bosses with 4 survivors | Focus Relay | +5 Speed and +2 Regen |
+| Mira | Poison 8 different foes | Spore Alchemist | +6 Magic and +3 Speed. Traps gain 3 power per point of Poison when triggered. |
+| Vesper | Steal 5 turns | Last Light | +6 Melee and +10% Crit |
+| Naia | Chain Flashover to 5 more foes | Echo Caster | +8 Magic and +2 Armor |
+| Sorrel | Freeze 5 different foes | Winter Controller | +6 Magic and +4 Speed |
+| Aster | Win with 2 curses equipped | Blood Nail Vitalist | +30 Max HP and +3 Regen |
 
-At most one hero joins the roster at results. From the next expedition, that hero can lead or appear in reward drafts once their tier is available. Tracking their build gives eligible heroes a 60% chance at the first card with room in the party, or 22% with a full party. Ordinary draft rolls can also offer them. Equipping a matching piece activates the bonus once, in either role. The bonus follows the wearer and turns off when their last matching piece comes off.
+From the next expedition, each unlocked hero can lead or appear in reward drafts once their tier is available. Tracking their build gives eligible heroes a 60% chance at the first card with room in the party, or 22% with a full party. Ordinary draft rolls can also offer them. Equipping a matching piece activates the bonus once, in either role. The bonus follows the wearer and turns off when their last matching piece comes off.
 
 **Combat routes.** Give Iona Faultline Cleaver and aim Low Cut at a foe about to act. The cleaver hits a neighbor for 60% and Iona protects the party if she breaks the target. Sable can use Moonmend before an incoming area attack to spread Ward. Mira can lay a trap and let a poisoned foe act before consuming the Poison.
