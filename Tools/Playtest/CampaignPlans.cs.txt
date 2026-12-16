@@ -101,7 +101,7 @@ namespace Glasswake
             new("bulwark", "leech", "guard", "Ren uses", "recovers", "counters for"),
             new("signal", "interrupt", "break", "Cut the Signal", "interrupted", "breaks!", "Low Cut"),
             new("fault", "break", "crit", "Low Cut", "breaks!", "completes Crosscut"),
-            new("relay", "focus", "regen", "Focus Relay", "gains", "charged spell hits"),
+            new("relay", "focus", "regen", "Focus Relay", "gains", "storm hits"),
             new("reserve", "desperate", "poison", "Reserve Force", "banks 9", "Detonates")
         };
 

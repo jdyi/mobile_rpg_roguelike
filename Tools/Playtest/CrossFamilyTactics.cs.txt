@@ -44,7 +44,7 @@ order(battle, null, 0);
 order(battle, null, 0);
 var release = step(battle);
 verify("Delayed effects + Party coordination | Crosscut Exposed strengthens the charge before either normal action",
-    release.Item1 == run.Ren && release.Item3.Contains("charged spell") &&
+    release.Item1 == run.Ren && release.Item3.Contains("storm hits") &&
     release.Item4 == 10 + run.Ren.Power(Glasswake.DamageType.Magic) / 2);
 
 run = newExpedition();
@@ -165,6 +165,8 @@ run.Apply(item("crosscut_signal"));
 run.Apply(item("aftershock"));
 run.Apply(item("crosscut_finish"), run.Active[1]);
 run.Apply(item("break_axe"), run.Active[1]);
+// Iona gains Speed from her weapon bond. Keep the mark setter ahead of her.
+run.Apply(item("step_charm"));
 battle = new Glasswake.PartyBattle(run, new System.Random(4), new[] { foe("Shell", -25, 10) }, false);
 order(battle, "crosscut_signal", 0);
 order(battle, "crosscut_finish", 0);

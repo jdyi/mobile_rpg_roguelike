@@ -89,6 +89,17 @@ check(!step(battle).Item3.Contains("completes Crosscut") && !step(battle).Item3.
 
 foreach (var build in catalog.builds.Where(guide => guide.family == "Party coordination"))
 {
+    if (build.Fusion)
+    {
+        var fusion = new Glasswake.Expedition(catalog);
+        foreach (string id in build.ingredients) fusion.Apply(reward(id));
+        check(!fusion.CanFuseSlimes, "Fusion should require level 10");
+        foreach (var slime in fusion.Active.Skip(1))
+            while (slime.Level < 10) slime.GainExperience(slime.NextLevel);
+        check(fusion.CanFuseSlimes && fusion.FuseSlimes()?.Character.id == build.fusionResult,
+            "Level 10 slimes did not fuse");
+        continue;
+    }
     for (int seed = 0; seed < 96; seed++)
     {
         var run = new Glasswake.Expedition(catalog) { TrackedBuild = build };

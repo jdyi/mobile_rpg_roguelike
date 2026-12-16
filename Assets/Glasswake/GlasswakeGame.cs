@@ -1475,10 +1475,10 @@ namespace Glasswake
             if (living.Length > 0) ChooseTarget(living[(Array.IndexOf(living, selectedTarget) + 1) % living.Length]);
         }
 
-        private void Submit(Order order, EnemySlot target, SkillDefinition skill = null)
+        private void Submit(Order order, EnemySlot target, SkillDefinition skill = null, PartyMember patient = null)
         {
             bool manual = !autoBattle && (ManualEncounter || battle.Selecting?.Automatic == false);
-            if (!battle.Submit(order, target, skill)) return;
+            if (!battle.Submit(order, target, skill, patient)) return;
             if (manual) sounds.Tick();
             nextManualOrder = Time.unscaledTime + .12f;
             responseAt = Time.unscaledTime + .16f;
@@ -1574,6 +1574,33 @@ namespace Glasswake
             ui.Action("Back to battle", 795, 547, 198, 45, CloseBattleHelp, true, parent);
         }
 
+        private void ChoosePatient(PartyMember caster, SkillDefinition skill, int page)
+        {
+            var scrim = ui.Box(0, 0, 1280, 720, new Color(.07f, .06f, .10f, .88f));
+            scrim.raycastTarget = true;
+            rulesOverlay = scrim.gameObject;
+            int height = 146 + 67 * run.Active.Count;
+            var panel = InsetPanel(349, (FieldHeight - height) / 2, 582, height, scrim.transform, Mint);
+            ui.Label(skill.name + "   Choose an ally", 25, 12, 534, 46, 25, Cream, bold: true, parent: panel);
+            int row = 0;
+            foreach (var ally in run.Active)
+            {
+                bool alive = ally.Health > 0;
+                var button = ui.Action("", 25, 66 + row++ * 67, 532, 57, () =>
+                {
+                    if (rulesOverlay != scrim.gameObject || battle.Selecting != caster || ally.Health <= 0) return;
+                    CloseBattleHelp();
+                    Submit(Order.Skill, selectedTarget, skill, ally);
+                }, parent: panel);
+                button.name = "Heal " + ally.Name;
+                button.interactable = alive;
+                ui.Label(ally.Name, 18, 4, 250, 49, 21, alive ? Cream : Muted, bold: true, parent: button.transform);
+                string hp = alive ? $"{ally.Health} of {ally.MaxHealth()} HP" : "Fallen";
+                ui.Label(hp, 267, 4, 247, 49, 20, alive ? Mint : Muted, TextAnchor.MiddleRight, parent: button.transform);
+            }
+            ui.Action("Back to skills", 25, height - 65, 220, 45, () => ShowSkillList(caster, true, page), parent: panel);
+        }
+
         private void ShowSkillList(PartyMember member, bool choose, int page = 0)
         {
             if (member == null) return;
@@ -1610,7 +1637,9 @@ namespace Glasswake
                         if (rulesOverlay != parent.gameObject || battle.Selecting != member) return;
                         EnsureTarget();
                         CloseBattleHelp();
-                        Submit(Order.Skill, selectedTarget, skill);
+                        if (battle.TargetsAlly(member, skill) && run.Active.Count(ally => ally.Health > 0) > 1)
+                            ChoosePatient(member, skill, page);
+                        else Submit(Order.Skill, selectedTarget, skill);
                     }, panel);
                     use.name = skill.name;
                     use.interactable = affordable;
@@ -1628,8 +1657,11 @@ namespace Glasswake
                 ui.Label(affordable ? essentials : essentials + "  ·  " + costHint, 283, 4, 467, 27, 15,
                     affordable ? Mint : Rose, TextAnchor.MiddleRight, parent: card);
                 string effect = member.SkillEffect(skill, lesson?.detail ?? member.Character.detail);
-                ui.Label(effect, 12, 31, 545, 28, 15, Muted, parent: card);
-                ui.Label(skill.GrowthText, 558, 31, 190, 28, 15, Mint, TextAnchor.MiddleRight, parent: card);
+                var effectLabel = ui.Label(effect, 12, 31, 545, 28, 15, Muted, parent: card);
+                effectLabel.resizeTextForBestFit = true;
+                effectLabel.resizeTextMinSize = 12;
+                effectLabel.resizeTextMaxSize = 15;
+                ui.Label(skill.Delayed == DelayedTactic.Echo ? "" : skill.GrowthText, 558, 31, 190, 28, 15, Mint, TextAnchor.MiddleRight, parent: card);
             }
             int bottom = height - 60;
             if (page > 0) ui.Action("Previous", 26, bottom, 134, 44, () => ShowSkillList(member, choose, page - 1), parent: panel);
@@ -2022,13 +2054,14 @@ namespace Glasswake
         {
             var upcoming = battle.UpcomingTurns();
             var active = battle.Resolving ? lastActor : null;
-            if (active != null && impactPresented) upcoming = upcoming.Prepend(active);
+            if (active != null && (impactPresented || upcoming.FirstOrDefault() != active))
+                upcoming = upcoming.Prepend(active);
             int index = 0;
             foreach (var unit in upcoming.Take(turnOrder.Count))
             {
                 var (marker, portrait, team) = turnOrder[index++];
                 marker.gameObject.SetActive(true);
-                bool acting = unit == active;
+                bool acting = index == 1 && unit == active;
                 var ally = unit as PartyMember;
                 var enemy = unit as EnemySlot;
                 portrait.sprite = ui.SpriteFor(ally != null ? ally.Character.art : enemy.Definition.art);
@@ -2245,8 +2278,11 @@ namespace Glasswake
                 string category = reward.fusionOnly ? "Slime fusion" : reward.Recruit ? "Secondary character" :
                     reward.Lesson ? "Skill" : build?.name ?? reward.SlotLabel;
                 string tag = reward.cursed ? "CURSED  ·  " + category :
-                    reward.tier == 1 ? category : TierName(reward.tier) + "  ·  " + category;
-                ui.Label(tag, x + 14, y + 11, 262, 28, 16, reward.tier == 1 ? Muted : rarity, bold: true);
+                    reward.tier == 1 || reward.Lesson ? category : TierName(reward.tier) + "  ·  " + category;
+                var categoryLabel = ui.Label(tag, x + 14, y + 11, 262, 28, 16, reward.tier == 1 ? Muted : rarity, bold: true);
+                categoryLabel.resizeTextForBestFit = true;
+                categoryLabel.resizeTextMinSize = 12;
+                categoryLabel.resizeTextMaxSize = 16;
                 ui.Box(x + 14, y + 47, 262, 113, Ink);
                 ui.Picture(reward.art, x + 96, y + 48, 98, 110);
                 if (reward.Recruit && !reward.fusionOnly)
@@ -2257,39 +2293,53 @@ namespace Glasswake
                 var tracked = run.TrackedBuild;
                 bool trackedMatch = tracked != null && (reward.Equipment && !duplicate && reward.build == tracked.id ||
                     reward.Recruit && reward.affinity == tracked.id || reward.Lesson && (reward.id == tracked.lesson || reward.id == tracked.followUpLesson));
-                string partner = RewardDraft.Pairing(run, reward);
+                string partner = reward.Lesson ? null : RewardDraft.Pairing(run, reward);
                 string hint = partner != null ? "Pairs with " + partner : trackedMatch ? "Build match" : null;
                 if (reward.Recruit && !string.IsNullOrEmpty(reward.affinity))
                     hint = catalog.FindBuild(reward.affinity).name + " gear";
-                if (hint != null)
+                if (hint != null && !reward.Lesson)
                 {
                     ui.Box(x + 18, y + 132, 254, 24, Panel);
                     ui.Label(hint, x + 22, y + 132, 246, 24, 15, Mint, TextAnchor.MiddleCenter, true);
                 }
-                ui.Label(reward.name, x + 14, y + 166, 262, 53, 22, Cream, bold: true);
+                var title = ui.Label(reward.name, x + 14, y + 164, 262, 50, 22, Cream, bold: true);
+                title.resizeTextForBestFit = true;
+                title.resizeTextMinSize = 17;
+                title.resizeTextMaxSize = 22;
                 var reader = reward.Lesson ? run.Active.FirstOrDefault(m => m.CanLearn(reward)) ?? run.Leader : null;
                 string comparison = reward.fusionOnly ? $"Lv. {run.FusionLevel}  ·  {reward.signature.name}"
-                    : reward.Recruit ? $"Lv. {run.Leader.Level}  ·  {reward.signature?.name ?? reward.skill}" : reward.Lesson ? reader.Name + "   " + reader.SkillPreview(reward.teaches, true)
+                    : reward.Recruit ? $"Lv. {run.Leader.Level}  ·  {reward.signature?.name ?? reward.skill}" : reward.Lesson ? reward.teaches.CostText + "."
                     : duplicate ? "Already owned" : reward.Weapon ? reward.WeaponScaling : "";
-                var comparisonLabel = ui.Label(comparison, x + 14, y + 217, 262, 30, 15, Muted);
+                var comparisonLabel = ui.Label(comparison, x + 14, y + 212, 262, 28, 17, reward.Lesson ? Mint : Muted);
                 comparisonLabel.resizeTextForBestFit = true;
                 comparisonLabel.resizeTextMinSize = 13;
-                comparisonLabel.resizeTextMaxSize = 15;
+                comparisonLabel.resizeTextMaxSize = reward.Lesson ? 17 : 15;
                 if (duplicate && !shop) GoldAmount("+" + Mathf.Max(1, reward.price / 2), x + 14, y + 245, 120);
                 string stats = reward.fusionOnly ? "Moss + Cinder + Tide"
-                    : reward.Lesson ? reward.teaches.GrowthText + "   Break " + reward.teaches.BreakDamage : duplicate || reward.Recruit ? ""
+                    : reward.Lesson || duplicate || reward.Recruit ? ""
                     : reward.StatLine;
-                bool plain = reward.Equipment && !duplicate && !reward.Weapon;
-                if (stats.Length > 0) ui.Label(stats, x + 14, y + (plain ? 215 : 244), 262, 40, reward.Lesson || stats.Length > 24 ? 15 : 19, Mint, bold: true);
+                int top = comparison.Length == 0 ? 215 : 243;
+                if (stats.Length > 0)
+                {
+                    var line = ui.Label(stats, x + 14, y + top, 262, 30, 18, Mint, bold: true);
+                    line.resizeTextForBestFit = true;
+                    line.resizeTextMinSize = 13;
+                    line.resizeTextMaxSize = 18;
+                    top += 33;
+                }
                 else if (reward.Recruit)
                 {
                     var recruit = new PartyMember(reward, run.Leader.Level);
-                    ui.Label(recruit.SkillPreview(recruit.BaseSkill), x + 14, y + 244, 262, 35, 15, Mint);
+                    ui.Label(recruit.SkillPreview(recruit.BaseSkill), x + 14, y + top, 262, 30, 15, Mint);
+                    top += 33;
                 }
                 if (reward.Equipment && !duplicate && !run.Active.Any(ally => ally.CanEquip(reward)))
-                    ui.Label("Pack only with this party", x + 14, y + 269, 262, 21, 14, Gold);
-                string detail = reward.Lesson ? reader.SkillEffect(reward.teaches, reward.detail) : reward.detail;
-                int top = plain && run.Active.Any(ally => ally.CanEquip(reward)) ? (stats.Length > 0 ? 261 : 216) : 286;
+                {
+                    ui.Label("Pack only with this party", x + 14, y + top, 262, 21, 14, Gold);
+                    top += 22;
+                }
+                if (duplicate && !shop) top += 40;
+                string detail = reward.Lesson ? reader.LessonEffect(reward) : reward.detail;
                 var description = ui.Label(detail, x + 14, y + top, 262, 346 - top, 18, Cream, TextAnchor.UpperLeft);
                 description.resizeTextForBestFit = true;
                 description.resizeTextMinSize = 15;

@@ -44,7 +44,7 @@ namespace Glasswake
             {
                 case DelayedTactic.Charge:
                     charges[member] = (enemy, Round + 1, 8 + member.Power(DamageType.Magic) / 2 + gear.ChargePower);
-                    gear.Notes.Add(member.Name + " charges a spell for the next round.");
+                    gear.Notes.Add(member.Name + " will hit again with storm magic next round.");
                     break;
                 case DelayedTactic.SetTrap when enemy.Health > 0:
                     traps[enemy] = (member, Round + 1, 7 + member.Power(DamageType.Magic) / 2, gear.TrapPressure);
@@ -69,8 +69,8 @@ namespace Glasswake
             var enemy = charge.Target.Health > 0 ? charge.Target : Enemies.First(foe => foe.Health > 0);
             target = enemy;
             int damage = DelayedDamage(enemy, charge.Power);
-            impact = new BattleImpact(MotionPose.Skill, "omen", damage);
-            return member.Name + "'s charged spell hits " + enemy.Definition.name + " for " + damage + ".";
+            impact = new BattleImpact(MotionPose.Skill, "omen", damage, sound: "Lightning");
+            return member.Name + "'s storm hits " + enemy.Definition.name + " for " + damage + ".";
         }
 
         private string SpringTrap(EnemySlot enemy, out int damage)

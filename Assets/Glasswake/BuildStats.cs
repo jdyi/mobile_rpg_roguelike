@@ -70,7 +70,8 @@ namespace Glasswake
         [NonSerialized] public BreakTactic Break;
         [NonSerialized] public TeamTactic Team;
         [NonSerialized] public DelayedTactic Delayed;
-        public int BreakDamage => hits + 1 + pressure;
+        public int BreakDamage => healing > 0 || Delayed == DelayedTactic.Echo ? 0 : hits + 1 + pressure;
+        public int HealAmount(int magic, int percent) => healing + Mathf.RoundToInt(magic * percent / 100f);
         public string CostText => cost == 0 ? "Free" : $"Costs {cost} {Resource}";
         public string GrowthText => "Stronger with " + ScalingStat;
 

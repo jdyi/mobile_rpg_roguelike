@@ -214,9 +214,9 @@ battle = new Glasswake.PartyBattle(run, new System.Random(6), single, false);
 order(battle, "wardlight", 0);
 battle.Submit(Glasswake.Order.Attack, battle.Enemies[0]);
 var protectedHeal = move(battle);
-verify("Wardlight and Bloodward restore an ally then protect that ally using the caster's lifesteal",
+verify("Wardlight heals an ally without stealing HP or triggering Bloodward",
     protectedHeal.Item4.Healed == ally && protectedHeal.Item4.Recovery > 0 &&
-    run.Ren.Health > 28 && battle.StateText(ally).Contains("Ward"));
+    run.Ren.Health == 28 && protectedHeal.Item4.Damage == 0 && !battle.StateText(ally).Contains("Ward"));
 
 run = expedition(new[] { "mirror_mark", "mark_ring", "spark" });
 battle = new Glasswake.PartyBattle(run, new System.Random(6), single, false);

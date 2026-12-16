@@ -321,8 +321,208 @@ namespace Glasswake
             record("PASS | Unity listener output at full volume, normal and dense 3x cascades");
         }
 
+        // Capture the live four-card draft and copy those same pixels onto printable sheets.
+        private IEnumerator ReviewRewards(string output, Action<string> record)
+        {
+            saveExpedition = false;
+            roster = new RosterProgress();
+            selectedLeader = catalog.starter;
+            BeginRun();
+            var ids = new HashSet<string>();
+            int page = 0, sheet = 0;
+            var index = new List<string> { "Sheet\tRow\tColumn\tScreen\tCategory\tID\tName\tEffect" };
+            var groups = catalog.rewards.GroupBy(item => item.category)
+                .OrderBy(group => group.First().Equipment ? 0 : group.First().Lesson ? 1 : 2);
+            int clipped = 0;
+            foreach (var group in groups)
+            {
+                var items = group.OrderBy(item => item.fusionOnly).ThenBy(item => item.name, StringComparer.Ordinal).ToArray();
+                for (int start = 0; start < items.Length; start += 16)
+                {
+                    string file = $"{++sheet:00}-{group.Key}";
+                    int rows = Math.Min(4, (items.Length - start + 3) / 4);
+                    Texture2D atlas = null;
+                    for (int row = 0; row < rows; row++)
+                    {
+                        offers = items.Skip(start + row * 4).Take(4).ToArray();
+                        if (offers.Any(item => item.fusionOnly))
+                        {
+                            foreach (string id in catalog.FindBuild("slime_fusion").ingredients) run.Apply(run.Entry(id));
+                            foreach (var member in run.Active)
+                                while (member.Level < 10) member.GainExperience(member.NextLevel);
+                            AcceptanceAssert(run.CanFuseSlimes, "Fusion review party");
+                        }
+                        report = $"Reward review    {file}    Row {row + 1}";
+                        Open(Phase.Draft);
+                        yield return null;
+                        yield return new WaitForEndOfFrame();
+                        var frame = ScreenCapture.CaptureScreenshotAsTexture();
+                        AcceptanceAssert(frame && frame.width * 9 == frame.height * 16, "Use a 16 by 9 player");
+                        float scale = frame.width / 1280f;
+                        int height = Mathf.RoundToInt(420 * scale);
+                        if (!atlas)
+                        {
+                            atlas = new Texture2D(frame.width, height * rows, TextureFormat.RGB24, false);
+                            atlas.SetPixels(Enumerable.Repeat(Ink, atlas.width * atlas.height).ToArray());
+                        }
+                        string screen = $"Screen-{++page:00}.png";
+                        File.WriteAllBytes(Path.Combine(output, screen), frame.EncodeToPNG());
+                        atlas.SetPixels(0, (rows - row - 1) * height, frame.width, height,
+                            frame.GetPixels(0, Mathf.RoundToInt(106 * scale), frame.width, height));
+                        Destroy(frame);
+                        var labels = GetComponentsInChildren<Text>().Where(t => t.gameObject.activeInHierarchy).ToArray();
+                        foreach (var label in labels)
+                        {
+                            if (string.IsNullOrWhiteSpace(label.text)) continue;
+                            int visible = label.cachedTextGenerator.characterCountVisible;
+                            if (visible < label.text.TrimEnd().Length)
+                            {
+                                record($"CLIP | {screen} | {visible} of {label.text.Length} | {label.text}");
+                                clipped++;
+                            }
+                        }
+                        for (int i = 0; i < offers.Length; i++)
+                        {
+                            var item = offers[i];
+                            string effect = item.Lesson ? run.Leader.LessonEffect(item) : item.ItemSummary;
+                            AcceptanceAssert(ids.Add(item.id) && labels.Any(t => t.text == item.name), "Missing " + item.id);
+                            if (item.Lesson)
+                                AcceptanceAssert(labels.Any(t => t.text == effect) && labels.Any(t => t.text == item.teaches.CostText + "."),
+                                    "Lesson details " + item.id);
+                            index.Add($"{file}\t{row+1}\t{i+1}\t{screen}\t{item.category}\t{item.id}\t{item.name}\t{effect}");
+                        }
+                    }
+                    atlas.Apply();
+                    File.WriteAllBytes(Path.Combine(output, file + ".png"), atlas.EncodeToPNG());
+                    Destroy(atlas);
+                }
+            }
+            File.WriteAllLines(Path.Combine(output, "Index.tsv"), index);
+            AcceptanceAssert(ids.Count == catalog.rewards.Length, "Incomplete reward capture");
+            record($"REVIEW | {ids.Count} rewards, {sheet} sheets, {page} drafts, {clipped} clipped labels");
+            AcceptanceAssert(clipped == 0, "Truncated text");
+            record("PASS | all reward cards");
+        }
+
+        private IEnumerator ReviewSupportSkills(string output, Action<string> record)
+        {
+            saveExpedition = false;
+            roster = new RosterProgress();
+            selectedLeader = catalog.starter;
+            BeginRun();
+            run.Apply(run.Entry("pip"));
+            run.Apply(run.Entry("soothe"));
+            run.Apply(run.Entry("grit"));
+            var caster = run.Leader;
+            var ally = run.Active[1];
+            caster.Health = 2;
+            ally.Health = 5;
+            var enemy = new FoeDefinition { name = "Dummy", art = run.CurrentWave.encounters[0].art,
+                attack = "Jab", speed = -30, health = 500, stability = 80, power = 3 };
+            StartBattle(new[] { enemy }, false);
+            yield return new WaitForSecondsRealtime(.4f);
+            AcceptanceClick("Skills");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, "skills.png");
+            AcceptanceClick("Soothing Light");
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, "patient.png");
+            AcceptanceClick("Heal " + ally.Name);
+            AcceptanceAssert(battle.PlannedAction(caster).Contains(ally.Name), "Wrong queued patient");
+            UndoOrder();
+            ShowSkillList(caster, true);
+            AcceptanceClick("Soothing Light");
+            AcceptanceClick("Heal " + ally.Name);
+            int mana = caster.Mana;
+            var foe = battle.Enemies[0];
+            int hp = foe.Health, stability = battle.BreakLeft(foe);
+            battle.Submit(Order.Guard, null);
+            BattleImpact result;
+            object who, recipient;
+            do
+            {
+                AcceptanceAssert(battle.ResolveNext(out who, out recipient, out _, out result), "Missing heal");
+            } while (who != caster || result.Effect != "heal");
+            int amount = 10 + Mathf.RoundToInt(caster.Power(DamageType.Magic) * 1.1f);
+            AcceptanceAssert(recipient == ally && result.Healed == ally && result.Damage == 0 &&
+                ally.Health == Math.Min(ally.MaxHealth(), 5 + amount) && caster.Mana == mana - 5 &&
+                hp == foe.Health && stability == battle.BreakLeft(foe), "Targeted healing");
+            record($"PASS | chose {ally.Name} over lower-HP Ren, undo and recast, 5 Mana, {result.Recovery} HP, no enemy damage or Break");
+
+            foreach (var reward in catalog.rewards.Where(r => (r.Lesson ? r.teaches : r.signature)?.healing > 0))
+            {
+                var demo = new Expedition(catalog, unlocked: new[] { reward.id });
+                demo.Apply(reward);
+                var member = reward.Recruit ? demo.Active.Last() : demo.Leader;
+                var skill = reward.Lesson ? reward.teaches : member.BaseSkill;
+                demo.Apply(demo.Entry("overflow_charm"), member);
+                var test = new PartyBattle(demo, new System.Random(11), new[] { enemy }, false);
+                var dummy = test.Enemies.Single();
+                int start = dummy.Health, meter = test.BreakLeft(dummy);
+                while (test.Selecting != null)
+                    AcceptanceAssert(test.Selecting == member ? test.Submit(Order.Skill, null, skill, member) :
+                        test.Submit(Order.Guard, null), "Could not queue " + skill.name);
+                do
+                {
+                    AcceptanceAssert(test.ResolveNext(out who, out recipient, out _, out result), "Missing " + skill.name);
+                } while (who != member);
+                AcceptanceAssert(result.Healed == member && result.Damage == 0 && result.Hits == 0 &&
+                    skill.BreakDamage == 0 && test.BreakLeft(dummy) == meter && dummy.Health == start &&
+                    !member.SkillPreview(skill).Contains("damage") && !member.UpgradePreview(skill).Contains("damage") &&
+                    (skill.status != "Resolve" || test.StateText(member).Contains("Resolve")), "Heal leaked an attack " + skill.name);
+                record("PASS | " + skill.name + " | " + test.StateText(member));
+            }
+            var solo = new Expedition(catalog);
+            solo.Apply(solo.Entry("grit"));
+            solo.Apply(solo.Entry("counter_seal"));
+            enemy.speed = 22;
+            var fight = new PartyBattle(solo, new System.Random(7), new[] { enemy }, false);
+            int focus = fight.Focus(solo.Leader);
+            fight.Submit(Order.Skill, fight.Enemies[0], solo.Entry("grit").teaches);
+            AcceptanceAssert(fight.ResolveNext(out who, out _, out _, out result) && who == solo.Leader && result.Damage > 0 &&
+                fight.Focus(solo.Leader) == focus-1, "Hold Fast opening hit");
+            AcceptanceAssert(fight.ResolveNext(out _, out _, out _, out result) && result.CounterDamage > 0, "Hold Fast guard");
+            record("PASS | Hold Fast spends 1 Focus, hits early and triggers the Guard counter");
+            var storm = new Expedition(catalog);
+            storm.Apply(storm.Entry("gather_storm"));
+            var duel = new PartyBattle(storm, new System.Random(6), new[] { enemy }, false);
+            duel.Submit(Order.Skill, duel.Enemies[0], storm.Entry("gather_storm").teaches);
+            while (duel.ResolveNext(out _, out _, out _, out _)) { }
+            duel.BeginRound();
+            duel.Submit(Order.Guard, null);
+            AcceptanceAssert(duel.ResolveNext(out who, out _, out _, out result) && who == storm.Leader &&
+                result.Sound == "Lightning" && result.Damage > 0, "Storm follow-up");
+            record("PASS | storm magic hits again on the next turn");
+            var healer = new Expedition(catalog);
+            healer.Apply(healer.Entry("soothe"));
+            healer.Apply(healer.Entry("soothe"));
+            var ranked = healer.Entry("soothe").teaches;
+            var ren = healer.Leader;
+            ren.Health = 1;
+            enemy.speed = -25;
+            var practice = new PartyBattle(healer, new System.Random(5), new[] { enemy }, false);
+            int forecast = 10 + Mathf.RoundToInt(ren.Power(DamageType.Magic) * 1.32f);
+            AcceptanceAssert(ren.SkillPreview(ranked).Contains(forecast + " HP") &&
+                ren.LessonEffect(healer.Entry("soothe")).Contains("154%"), "Ranked heal preview");
+            AcceptanceAssert(practice.Submit(Order.Skill, null, ranked, ren) &&
+                practice.ResolveNext(out _, out _, out _, out result) && result.Recovery == forecast, "Ranked healing amount");
+            record("PASS | ranked heal displays 132% now and 154% for the next rank");
+        }
+
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "support-skills")
+            {
+                yield return ReviewSupportSkills(output, record);
+                Application.Quit(0);
+                yield break;
+            }
+            if (planId == "reward-gallery")
+            {
+                yield return ReviewRewards(output, record);
+                Application.Quit(0);
+                yield break;
+            }
             if (planId == "music")
             {
                 yield return ReviewMusic(output, record);
@@ -401,8 +601,8 @@ namespace Glasswake
                 var cardsText = GetComponentsInChildren<Text>().Select(t => t.text).ToArray();
                 AcceptanceAssert(cardsText.Contains("Item") && cardsText.Contains("Skill") &&
                     cardsText.All(t => !t.Contains("Common") && !t.Contains("/")) &&
-                    cardsText.Any(t => t.Contains("15 base damage") && t.Contains("Costs 4 HP")) &&
-                    cardsText.Any(t => t.Contains("Stronger with Max HP")), "Reward damage or resource preview");
+                    cardsText.Contains("Costs 4 HP.") &&
+                    cardsText.Any(t => t.Contains("37% of your Max HP")), "Reward damage or resource preview");
                 AcceptanceClick("Stats");
                 yield return new WaitForEndOfFrame();
                 AcceptanceCapture(output, "recruit-stats.png");

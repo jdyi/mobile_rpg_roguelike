@@ -49,7 +49,15 @@ namespace Glasswake
         public BuildStats Modifiers => stats + new BuildStats { health = health, melee = power, armor = armor };
         public const int AttackScaling = 60;
         public string WeaponScaling => $"Stronger with {WeaponType}";
-        public string StatLine => Relic ? "Party  " + aura.Changes("") : Modifiers.Changes("");
+        public string StatLine
+        {
+            get
+            {
+                if (!Relic) return Modifiers.Changes("");
+                string changes = aura.Changes("");
+                return changes.Length == 0 ? "" : "Party  " + changes;
+            }
+        }
         public string ItemSummary => string.Join("  ·  ", new[] { Weapon ? WeaponScaling : null, StatLine, detail }
             .Where(part => !string.IsNullOrEmpty(part)));
         public string ActivationText => string.Join("  ·  ", (effects ?? Array.Empty<GearEffectDefinition>())
@@ -260,20 +268,39 @@ namespace Glasswake
         public string SkillPreview(SkillDefinition skill, bool learning = false)
         {
             if (skill.Delayed == DelayedTactic.Echo) return $"Repeat last skill   {skill.CostText}";
-            int damage = BaseDamage(skill, learning ? NextScaling(skill) : Scaling(skill));
-            return $"{damage} base damage   {skill.CostText}";
+            int scale = learning ? NextScaling(skill) : Scaling(skill);
+            if (skill.healing > 0) return $"Heal up to {skill.HealAmount(Power(skill.Type), scale)} HP   {skill.CostText}";
+            return $"{BaseDamage(skill, scale)} base damage   {skill.CostText}";
         }
 
         public string SkillEffect(SkillDefinition skill, string text)
         {
             if (skill.healing <= 0) return text;
-            int amount = skill.healing + Power(skill.Type) / 2;
-            return $"Heal the weakest ally for up to {amount} HP." + (skill.status == "Resolve" ? " Gain Resolve." : "");
+            return "Heal one ally." + (skill.status == "Resolve" ? " You gain Resolve." : "");
+        }
+
+        public string LessonEffect(RewardDefinition lesson)
+        {
+            var skill = lesson.teaches;
+            if (skill.Delayed == DelayedTactic.Echo) return lesson.detail;
+            int scaling = NextScaling(skill);
+            if (skill.healing > 0)
+                return $"Heals the chosen ally for up to {skill.healing} HP plus {scaling}% of your Magic." +
+                    (skill.status == "Resolve" ? " You gain Resolve." : "");
+            string amount = $"{scaling * skill.hits}% of your {skill.ScalingStat}";
+            if (skill.power > 0) amount += $" plus {skill.power}";
+            string hit = skill.hits > 1 ? $"Hits {skill.hits} times for {amount} in total." : $"Deals {amount} as damage.";
+            return (hit + " " + lesson.detail).TrimEnd();
         }
 
         public string UpgradePreview(SkillDefinition skill)
         {
             if (SkillRank(skill) == 0 || skill.Delayed == DelayedTactic.Echo) return SkillPreview(skill, true);
+            if (skill.healing > 0)
+            {
+                int magic = Power(skill.Type);
+                return $"Healing {skill.HealAmount(magic, Scaling(skill))} to {skill.HealAmount(magic, NextScaling(skill))} HP";
+            }
             return $"Base damage {BaseDamage(skill, Scaling(skill))} to {BaseDamage(skill, NextScaling(skill))}";
         }
         internal int extraMana, extraFocus;

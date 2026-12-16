@@ -80,7 +80,7 @@ namespace Glasswake
     {
         private sealed class Turn
         {
-            public PartyMember Member;
+            public PartyMember Member, Patient;
             public EnemySlot Enemy, Target;
             public Order Order;
             public SkillDefinition Skill;
@@ -123,7 +123,7 @@ namespace Glasswake
                 var target = prior.Target;
                 if (target != null && target.Health <= 0)
                     target = Enemies.Where(enemy => enemy.Health > 0).OrderBy(enemy => enemy.Health).FirstOrDefault();
-                if (!Submit(prior.Order, target, prior.Skill)) break;
+                if (!Submit(prior.Order, target, prior.Skill, prior.Patient?.Health > 0 ? prior.Patient : null)) break;
             }
         }
 
@@ -204,6 +204,8 @@ namespace Glasswake
             var turn = orders.Find(entry => entry.Member == member);
             if (turn == null) return null;
             string action = turn.Skill?.name ?? turn.Order.ToString();
+            if (turn.Patient != null) return action + " on " + turn.Patient.Name;
+            if (turn.Skill != null && TargetsAlly(member, turn.Skill)) return action;
             return turn.Target == null || Enemies.Length == 1 ? action : $"{action} #{turn.Target.FormationIndex + 1}";
         }
 
@@ -248,7 +250,7 @@ namespace Glasswake
         public IEnumerable<object> UpcomingTurns()
         {
             if (Resolving)
-                return pending.Where(turn => (turn.Member?.Health ?? turn.Enemy.Health) > 0)
+                return pending.Where(turn => !turn.ChargeRelease && (turn.Member?.Health ?? turn.Enemy.Health) > 0)
                     .Select(turn => (object)turn.Member ?? turn.Enemy);
             return run.Active.Where(x => x.Health > 0).Cast<object>().Concat(Enemies.Where(x => x.Health > 0))
                 .OrderByDescending(Initiative);
@@ -260,7 +262,7 @@ namespace Glasswake
             {
                 var command = orders.Find(turn => turn.Member == member);
                 if (command?.Skill?.Tactic == TurnTactic.ActLast) return int.MinValue;
-                return Speed(member.Speed(), states[member]) + initiativeRolls[member] + (command?.Order == Order.Guard ? 50 : 0);
+                return Speed(member.Speed(), states[member]) + initiativeRolls[member] + (command?.Order == Order.Guard || command?.Skill?.guard == true ? 50 : 0);
             }
             var enemy = (EnemySlot)unit;
             return Speed(enemy.Speed, enemy.State) + initiativeRolls[enemy];
@@ -268,7 +270,7 @@ namespace Glasswake
 
         public bool Submit(Order order, EnemySlot target) => Submit(order, target, null);
 
-        public bool Submit(Order order, EnemySlot target, SkillDefinition skill)
+        public bool Submit(Order order, EnemySlot target, SkillDefinition skill, PartyMember patient = null)
         {
             var member = Selecting;
             if (member == null) return false;
@@ -277,8 +279,12 @@ namespace Glasswake
                 skill ??= member.BaseSkill;
                 if (!CanUse(member, skill) || !member.Skills.Contains(skill)) return false;
             }
+            if (target == null && order == Order.Skill && TargetsAlly(member, skill))
+                target = Enemies.FirstOrDefault(enemy => enemy.Health > 0);
             if (order != Order.Guard && (target == null || target.Health <= 0 || !Enemies.Contains(target))) return false;
-            orders.Add(new Turn { Member = member, Order = order, Target = target, Skill = skill });
+            if (patient != null && (order != Order.Skill || !TargetsAlly(member, skill) ||
+                patient.Health <= 0 || !run.Active.Contains(patient))) return false;
+            orders.Add(new Turn { Member = member, Order = order, Target = target, Skill = skill, Patient = patient });
             selecting++;
             SkipFallen();
             if (selecting == run.Active.Count)
@@ -393,7 +399,7 @@ namespace Glasswake
                 if (turn.Member != null && !turn.StatusTick && !turn.ChargeRelease)
                 {
                     var skill = pose == MotionPose.Skill ? EchoProfile(turn.Member, turn.Skill) : null;
-                    facingTarget = skill?.healing > 0 ? HealingRecipient() :
+                    facingTarget = skill?.healing > 0 ? HealingRecipient(turn) :
                         turn.Target?.Health > 0 ? turn.Target : turn.Target == null ? null : Enemies.First(e => e.Health > 0);
                 }
                 return true;
@@ -498,6 +504,9 @@ namespace Glasswake
             foreach (var effect in item.effects ?? Array.Empty<GearEffectDefinition>())
             {
                 if (effect.Trigger != trigger) continue;
+                // A heal can trigger the caster's skill bonuses, never an on-hit effect or its cost.
+                if (trigger == GearTrigger.Skill && enemy == null && effect.Kind is not
+                    (GearEffect.OverflowWard or GearEffect.SelfStatus or GearEffect.Barrier or GearEffect.EchoFocus)) continue;
                 if (effect.cost > 0)
                 {
                     if (!CanPay(member, effect.Resource, effect.cost)) continue;
@@ -578,7 +587,10 @@ namespace Glasswake
             }
         }
 
-        private PartyMember HealingRecipient() => run.Active.Where(x => x.Health > 0)
+        public bool TargetsAlly(PartyMember member, SkillDefinition skill) => EchoProfile(member, skill)?.healing > 0;
+
+        private PartyMember HealingRecipient(Turn turn) => turn.Patient?.Health > 0 ? turn.Patient :
+            run.Active.Where(x => x.Health > 0)
             .OrderBy(x => x.Health / (float)x.MaxHealth()).First();
 
         private int Recover(PartyMember member, int amount)
@@ -639,6 +651,26 @@ namespace Glasswake
                 return member.Name + " misses " + foe.name + ".";
             }
             var gear = new GearResolution { Hits = hits, StartedHasted = state.Strength(CombatStatus.Haste) > 0 };
+            if (skill?.healing > 0)
+            {
+                ApplyGear(member, GearTrigger.Skill, gear);
+                healed = HealingRecipient(turn);
+                target = healed;
+                int amount = skill.HealAmount(power, member.Scaling(skill));
+                recovered = Recover(healed, amount);
+                run.journey.healing += recovered;
+                int excess = (healed.Has("hollow") ? amount / 4 : amount) - recovered;
+                GrantWard(healed, Math.Min(gear.OverflowWard, excess), gear);
+                if (member.Character.id == "healer" && member.BondActive && excess > 0)
+                    foreach (var ally in run.Active)
+                        if (ally.Health > 0 && ally != healed) GrantWard(ally, Math.Min(6, excess), gear);
+                if (skill.status == "Resolve" && state.Apply(CombatStatus.Resolve, skill.strength, skill.rounds, Round))
+                    gear.Notes.Add(member.Name + " gains Resolve.");
+                ResolveDelayedStrike(member, command, skill, enemy, gear);
+                impact = new BattleImpact(MotionPose.Skill, "heal", healed: healed, recovery: recovered, hits: 0);
+                string castName = replaying ? $"{command.name} ({skill.name})" : skill.name;
+                return $"{member.Name} uses {castName} to heal {healed.Name} for {recovered} HP." + Notes(gear);
+            }
             int initialBurn = enemy.State.Strength(CombatStatus.Burn);
             ApplyGear(member, GearTrigger.Strike, gear, enemy);
             ApplyGear(member, skill != null ? GearTrigger.Skill : GearTrigger.Attack, gear, enemy);
@@ -646,17 +678,6 @@ namespace Glasswake
             {
                 guarded.Add(member);
                 ApplyGear(member, GearTrigger.Guard, gear);
-            }
-            if (skill?.healing > 0)
-            {
-                healed = HealingRecipient();
-                int potentialHealing = skill.healing + power / 2;
-                recovered = Recover(healed, potentialHealing);
-                run.journey.healing += recovered;
-                GrantWard(healed, Math.Min(gear.OverflowWard, potentialHealing - recovered), gear);
-                if (member.Character.id == "healer" && member.BondActive && potentialHealing > recovered)
-                    foreach (var ally in run.Active)
-                        if (ally.Health > 0 && ally != healed) GrantWard(ally, Math.Min(6, potentialHealing - recovered), gear);
             }
             var element = command?.Element ?? ElementTactic.None;
             int elementalSetup = PrepareElementStrike(element, enemy, gear);
@@ -765,12 +786,8 @@ namespace Glasswake
             }
             if (gear.Recovery > 0)
             {
-                if (healed == null || healed == member)
-                {
-                    healed = member;
-                    recovered += gear.Recovery;
-                }
-                else gear.Notes.Add(member.Name + " restores " + gear.Recovery + " HP.");
+                healed = member;
+                recovered = gear.Recovery;
             }
             string effect = skill?.effect ?? (type == DamageType.Magic ? "pierce" : "slash");
             impact = new BattleImpact(skill != null ? MotionPose.Skill : MotionPose.Attack, effect, damage, healed, recovered, hits: hits,
@@ -847,11 +864,17 @@ namespace Glasswake
                     .OrderByDescending(foe => foe.Health).FirstOrDefault();
                 if (delay != null && victim != null) return (Order.Skill, victim, delay);
             }
-            var skill = member.Skills.Where(option => CanUse(member, option))
+            if (needsHeal)
+            {
+                var heal = member.Skills.Where(option => CanUse(member, option) && TargetsAlly(member, option))
+                    .OrderByDescending(option => EchoProfile(member, option).healing).FirstOrDefault();
+                if (heal != null) return (Order.Skill, target, heal);
+            }
+            var skill = member.Skills.Where(option => CanUse(member, option) && !TargetsAlly(member, option))
                 .OrderByDescending(option => DamageRules.Scale(option.Resource == CombatResource.HP ? member.MaxHealth()
                     : option.Type == DamageType.Magic ? stats.magic : stats.melee,
                     member.Scaling(option) * option.hits, option.power, stats.damagePercent) + option.pressure * 2 +
-                    (needsHeal ? option.healing * 2 : 0) + (Enemies.Count(enemy => enemy.Health > 0) > 2 ? option.splash / 8 : 0) -
+                    (Enemies.Count(enemy => enemy.Health > 0) > 2 ? option.splash / 8 : 0) -
                     option.cost * 2).FirstOrDefault();
             return skill == null ? (Order.Attack, target, null) : (Order.Skill, target, skill);
         }

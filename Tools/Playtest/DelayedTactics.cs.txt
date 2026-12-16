@@ -24,13 +24,13 @@ storm.Apply(reward("storm_coil"));
 var battle = new Glasswake.PartyBattle(storm, new System.Random(10), new[] { foe("Shell", 90), foe("Wing", 90) }, false);
 battle.Enemies[0].Health = 1;
 battle.Submit(Glasswake.Order.Skill, battle.Enemies[0], reward("gather_storm").teaches);
-check(step(battle).Item3.Contains("charges a spell") && battle.StateText(storm.Ren).Contains("Charging"),
+check(step(battle).Item3.Contains("storm magic next round") && battle.StateText(storm.Ren).Contains("Charging"),
     "Gather Storm did not form a charge");
 next(battle);
 battle.Submit(Glasswake.Order.Guard, null);
 check(battle.UpcomingTurns().Count(actor => actor == storm.Ren) == 1, "Charge duplicated Ren in the turn preview");
 var release = step(battle);
-check(release.Item2 == battle.Enemies[1] && release.Item3.Contains("charged spell") &&
+check(release.Item2 == battle.Enemies[1] && release.Item3.Contains("storm hits") &&
     release.Item4 == 13 + storm.Ren.Power(Glasswake.DamageType.Magic) / 2 &&
     !battle.StateText(storm.Ren).Contains("Charging"), "Storm Coil did not strengthen the single retargeted charge");
 check(step(battle).Item3.Contains("guards"), "The charge consumed Ren's normal order");

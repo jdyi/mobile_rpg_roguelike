@@ -33,9 +33,10 @@ namespace Glasswake
             }
             const string blue = "84DFFF", gold = "FFCA70", red = "FF9983", green = "9CE69F", violet = "D8B2FF";
             Add("Ward", "Absorbs damage before you lose HP. Each point blocks 1 damage.", blue);
+            Add("Recovering", "After Break makes an enemy skip a turn, it is recovering until it acts again.", gold);
             Add("Break", "Hits drain this meter. At zero, the foe takes extra damage and skips its next action.", gold, "Broken", "Breaks", "Breaking");
-            Add("Guard", "Restore 1 Focus and take about a quarter of normal damage this round.", blue, "Guarding");
-            Add("Focus", "Spend it on skills. Guard restores 1. Start each battle with fresh Focus.", gold);
+            Add("Guard", "Take about a quarter of normal damage this round. The Guard command also restores 1 Focus.", blue, "Guarding");
+            Add("Focus", "Spend it on skills. The Guard command restores 1. Start each battle with fresh Focus.", gold);
             Add("Mana", "Powers spells. Mana carries between battles. Recover it with blue bottles or rest.", blue);
             Add("Burn", "Take fire damage each round. The number is the damage per round.", red, "Burning", "Burns");
             Add("Poison", "Take damage each round. Venom Burst consumes Poison for extra power.", green, "Poisoned", "Poisons");

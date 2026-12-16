@@ -113,7 +113,7 @@ Func<string, int[]> discharge = id =>
     next(board);
     submit(board, "guard");
     var first = resolve(board);
-    return new[] { initial, first.Item2.Contains("charged spell") ? first.Item3.Damage : 0 };
+    return new[] { initial, first.Item2.Contains("storm hits") ? first.Item3.Damage : 0 };
 };
 var storm = discharge("gather_storm");
 var direct = discharge("base");

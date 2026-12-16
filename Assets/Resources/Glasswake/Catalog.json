@@ -51,7 +51,7 @@
       "wornArt": "lesson",
       "category": "Skill",
       "tier": 1,
-      "detail": "Direct kill restores 6 HP.",
+      "detail": "Heal 6 HP if this hit kills the enemy.",
       "teaches": {
         "name": "Blood Nail",
         "damage": "Melee",
@@ -70,7 +70,7 @@
       "gearFamily": "approved18_",
       "family": "Vanguard",
       "art": "lio",
-      "detail": "Guard and pass 1 Focus to a secondary character.",
+      "detail": "Strike, Guard and give a secondary character 1 Focus.",
       "skill": "Roadguard Relay",
       "tier": 3,
       "unlock": "FullGate",
@@ -110,7 +110,7 @@
       "family": "Mystic",
       "art": "mira",
       "extendedStrike": true,
-      "detail": "Poison 3 for 2 rounds. Trap triggers before the foe acts.",
+      "detail": "Poison for 3 per round. Trap hits before the enemy acts.",
       "skill": "Thicket Snare",
       "tier": 3,
       "unlock": "Poison",
@@ -155,7 +155,7 @@
       "wornArt": "circlet",
       "tier": 2,
       "price": 18,
-      "detail": "Skills spend 1 Mana for Burn 2 for 2 rounds.",
+      "detail": "Damaging skills spend 1 extra Mana to Burn for 2 per round for 2 rounds.",
       "effects": [
         {
           "trigger": "Skill",
@@ -179,7 +179,7 @@
       "wornArt": "shield",
       "tier": 2,
       "price": 18,
-      "detail": "Guard spends 1 Focus for 8 Ward.",
+      "detail": "When you Guard, spend 1 Focus to gain 8 Ward.",
       "effects": [
         {
           "trigger": "Guard",
@@ -201,7 +201,7 @@
       "wornArt": "relic",
       "tier": 2,
       "price": 18,
-      "detail": "Attacks spend 3 HP for +7 power.",
+      "detail": "Basic attacks spend 3 HP for 7 extra power.",
       "effects": [
         {
           "trigger": "Attack",
@@ -219,7 +219,7 @@
       "art": "item_twin",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "+7 power after a secondary character hits this foe this round.",
+      "detail": "Gain 7 power if a secondary character hit this enemy first this round.",
       "teaches": {
         "name": "Rally Cut",
         "damage": "Melee",
@@ -237,7 +237,7 @@
       "art": "item_rout",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Redirect the target's special to yourself.",
+      "detail": "Make this enemy aim its upcoming special at you.",
       "teaches": {
         "name": "Draw the Sign",
         "damage": "Melee",
@@ -255,7 +255,7 @@
       "art": "item_clearmind",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Pass 1 Focus to a secondary character.",
+      "detail": "Give a secondary character 1 Focus.",
       "teaches": {
         "name": "Focus Relay",
         "damage": "Magic",
@@ -273,7 +273,7 @@
       "art": "item_mirror_mark",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Expose and mark for an ally through next round.",
+      "detail": "Expose the enemy and mark it for an ally until next round ends.",
       "teaches": {
         "name": "Crosscut Signal",
         "damage": "Melee",
@@ -294,7 +294,7 @@
       "art": "item_low_cut",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Consume an ally's mark for +12 power and +3 Break.",
+      "detail": "Use an ally's Crosscut mark for 12 extra power and 3 extra Break.",
       "teaches": {
         "name": "Crosscut Finish",
         "damage": "Melee",
@@ -312,7 +312,7 @@
       "art": "item_spark",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Release a spell before next round's actions.",
+      "detail": "Storm magic hits again next turn for 8 plus half your Magic.",
       "teaches": {
         "name": "Gather Storm",
         "damage": "Magic",
@@ -330,7 +330,7 @@
       "art": "item_briarhand",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Trap the foe's next action through next round.",
+      "detail": "Trap the enemy until next round ends. It takes 7 plus half your Magic before acting.",
       "teaches": {
         "name": "Snare Rune",
         "damage": "Magic",
@@ -348,7 +348,7 @@
       "art": "item_chronicle",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Repeat last skill at 70% damage without tactics.",
+      "detail": "Repeat last round's skill at 70% damage or full healing. Otherwise deal 100% of your Magic.",
       "teaches": {
         "name": "Echo Cast",
         "damage": "Magic",
@@ -366,7 +366,7 @@
       "art": "item_rout",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "+9 power on your first hit next round.",
+      "detail": "Your first strike next round gains 9 power.",
       "teaches": {
         "name": "Reserve Force",
         "damage": "Melee",
@@ -388,7 +388,7 @@
       "wornArt": "shield",
       "tier": 2,
       "price": 18,
-      "detail": "Rally Cut follow-up +4 power.",
+      "detail": "Rally Cut gains 4 more power after a secondary character hits the same enemy.",
       "build": "secondary",
       "stats": {
         "armor": 1
@@ -412,7 +412,7 @@
       "wornArt": "circlet",
       "tier": 2,
       "price": 18,
-      "detail": "+5 Ward on redirect with Draw the Sign.",
+      "detail": "Gain 5 Ward when Draw the Sign redirects a special to you.",
       "build": "cleanse",
       "stats": {
         "speed": 2
@@ -436,7 +436,7 @@
       "wornArt": "relic",
       "tier": 2,
       "price": 18,
-      "detail": "Focus Relay passes +1 Focus.",
+      "detail": "Focus Relay gives the recipient 1 extra Focus.",
       "build": "focus",
       "stats": {
         "magic": 1
@@ -460,7 +460,7 @@
       "wornArt": "circlet",
       "tier": 2,
       "price": 18,
-      "detail": "+5 Ward on Crosscut activation.",
+      "detail": "Gain 5 Ward when Crosscut Finish uses an ally's mark.",
       "build": "crit",
       "stats": {
         "crit": 3
@@ -484,7 +484,7 @@
       "wornArt": "circlet",
       "tier": 2,
       "price": 18,
-      "detail": "Charged spells +5 power.",
+      "detail": "Your delayed storm hit gains 5 power.",
       "build": "regen",
       "stats": {
         "magic": 1
@@ -508,7 +508,7 @@
       "wornArt": "relic",
       "tier": 2,
       "price": 18,
-      "detail": "Traps deal 3 Break before foes act.",
+      "detail": "Your trap also deals 3 Break before the enemy acts.",
       "build": "dodge",
       "stats": {
         "magic": 1
@@ -532,7 +532,7 @@
       "wornArt": "circlet",
       "tier": 2,
       "price": 18,
-      "detail": "+1 Focus on Echo Cast repeat.",
+      "detail": "Gain 1 Focus when Echo Cast repeats a skill.",
       "build": "luck",
       "stats": {
         "magic": 1
@@ -556,7 +556,7 @@
       "wornArt": "shield",
       "tier": 2,
       "price": 18,
-      "detail": "+5 Ward when spending banked power.",
+      "detail": "Gain 5 Ward when you use the power saved by Reserve Force.",
       "build": "desperate",
       "stats": {
         "armor": 1
@@ -576,7 +576,7 @@
       "art": "item_low_cut",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Hit 3 foes. Half Break on neighbors.",
+      "detail": "Two nearby enemies take 35% damage and half the Break.",
       "teaches": {
         "name": "Fault Sweep",
         "damage": "Melee",
@@ -597,7 +597,7 @@
       "art": "item_sunfall_arc",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Spend Break for +12 power. Foe can act.",
+      "detail": "End the enemy's Break for 12 extra power. It can act again.",
       "teaches": {
         "name": "Shatter Window",
         "damage": "Melee",
@@ -615,7 +615,7 @@
       "art": "item_rout",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "+8 power during Break recovery.",
+      "detail": "Gain 8 power while the enemy is recovering from Break.",
       "teaches": {
         "name": "Aftershock",
         "damage": "Melee",
@@ -638,7 +638,7 @@
       "wornArt": "relic",
       "tier": 3,
       "price": 27,
-      "detail": "+6 Ward when spending Break.",
+      "detail": "Gain 6 Ward when Shatter Window ends an enemy's Break.",
       "build": "execute",
       "stats": {},
       "effects": [
@@ -660,7 +660,7 @@
       "wornArt": "sigil",
       "tier": 2,
       "price": 18,
-      "detail": "+4 power during Break recovery.",
+      "detail": "Your hits gain 4 power while the enemy is recovering from Break.",
       "build": "pierce",
       "stats": {},
       "effects": [
@@ -682,7 +682,7 @@
       "wornArt": "shield",
       "tier": 3,
       "price": 27,
-      "detail": "Leech grants an ally up to 6 matching Ward.",
+      "detail": "When you steal HP, give another ally the same amount of Ward, up to 6.",
       "build": "leech",
       "stats": {
         "armor": 1
@@ -706,7 +706,7 @@
       "wornArt": "sigil",
       "tier": 2,
       "price": 18,
-      "detail": "Up to 8 excess healing becomes Ward.",
+      "detail": "Your heals turn up to 8 excess HP into Ward for the healed ally.",
       "build": "ward",
       "stats": {
         "magic": 2
@@ -730,7 +730,7 @@
       "wornArt": "sigil",
       "tier": 2,
       "price": 18,
-      "detail": "Guard counters the first hit for up to 7 damage.",
+      "detail": "When you Guard, counter the first hit for up to 7 damage.",
       "build": "guard",
       "stats": {
         "armor": 1
@@ -754,7 +754,7 @@
       "wornArt": "shield",
       "tier": 2,
       "price": 18,
-      "detail": "Guard intercepts the first special aimed at an ally.",
+      "detail": "Guard to take the first special aimed at an ally.",
       "build": "intercept",
       "stats": {
         "armor": 2
@@ -778,7 +778,7 @@
       "wornArt": "relic",
       "tier": 3,
       "price": 27,
-      "detail": "Guard grants 4 Ward and one 5-power counter.",
+      "detail": "Guard to gain 4 Ward and counter the first hit with 5 power.",
       "build": "intercept",
       "stats": {
         "health": 2
@@ -803,7 +803,7 @@
       "art": "item_spark",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Spread half of existing Burn to 2 neighbors.",
+      "detail": "Burn the enemy. Spread half its previous Burn to 2 nearby enemies.",
       "teaches": {
         "name": "Wildfire",
         "damage": "Magic",
@@ -824,7 +824,7 @@
       "art": "item_riptide",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Chill, Freeze, then Shatter for +2 Break.",
+      "detail": "Chill the enemy. Freeze it on the next hit. Shatter it for 2 extra Break.",
       "teaches": {
         "name": "Icebreaker",
         "damage": "Magic",
@@ -845,7 +845,7 @@
       "art": "item_clearmind",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Expose. Arcs to 2 more marked foes if already Exposed.",
+      "detail": "Expose the enemy. If already Exposed, hit 2 more Exposed enemies for half damage.",
       "teaches": {
         "name": "Chain Lightning",
         "damage": "Magic",
@@ -866,7 +866,7 @@
       "art": "item_briarhand",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Consume Poison for +3 power per point.",
+      "detail": "Remove the enemy's Poison for 3 extra power per point.",
       "teaches": {
         "name": "Venom Burst",
         "damage": "Magic",
@@ -884,7 +884,7 @@
       "art": "item_rout",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Move a pending action to the end of the round.",
+      "detail": "Delay this enemy's upcoming action until the end of this round.",
       "teaches": {
         "name": "Dusk Step",
         "damage": "Melee",
@@ -903,7 +903,7 @@
       "art": "item_soothe",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Next secondary character acts immediately.",
+      "detail": "Move the next secondary character to the front of the turn order.",
       "teaches": {
         "name": "Call the Play",
         "damage": "Melee",
@@ -922,7 +922,7 @@
       "art": "item_low_cut",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Act last. +8 power after all foes act.",
+      "detail": "Act last. Gain 8 power if all enemies have acted.",
       "teaches": {
         "name": "Last Light",
         "damage": "Melee",
@@ -941,7 +941,7 @@
       "art": "item_twin",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Replace a queued special with a normal attack.",
+      "detail": "Turn this enemy's upcoming special into a basic attack.",
       "teaches": {
         "name": "Cut the Signal",
         "damage": "Melee",
@@ -964,7 +964,7 @@
       "wornArt": "sigil",
       "tier": 3,
       "price": 27,
-      "detail": "Skills delay burning foes until round end.",
+      "detail": "Hit a burning enemy with a skill to delay its turn until the end of this round.",
       "build": "tempo",
       "stats": {
         "speed": 2
@@ -988,7 +988,7 @@
       "wornArt": "relic",
       "tier": 2,
       "price": 18,
-      "detail": "Break lets the next secondary character act next.",
+      "detail": "When you Break an enemy, a secondary character acts next.",
       "build": "handoff",
       "stats": {
         "health": 3
@@ -1012,7 +1012,7 @@
       "wornArt": "sigil",
       "tier": 3,
       "price": 27,
-      "detail": "Start +1 Focus. Guard gives secondary characters 1 Focus.",
+      "detail": "Start with 1 extra Focus. Guard to give other secondary characters 1 Focus.",
       "build": "handoff",
       "stats": {},
       "effects": [
@@ -1039,7 +1039,7 @@
       "wornArt": "sword",
       "tier": 2,
       "price": 18,
-      "detail": "Skills +3 power after all foes act.",
+      "detail": "Skills gain 3 power after all enemies act.",
       "build": "closer",
       "stats": {
         "melee": 2
@@ -1063,7 +1063,7 @@
       "wornArt": "sigil",
       "tier": 3,
       "price": 27,
-      "detail": "Guard +4 Ward. Free attacks +3 power after foes act.",
+      "detail": "Guard grants 4 Ward. Basic attacks gain 3 power after all enemies act.",
       "build": "closer",
       "stats": {},
       "effects": [
@@ -1090,7 +1090,7 @@
       "wornArt": "sigil",
       "tier": 2,
       "price": 18,
-      "detail": "+5 Ward on interrupt.",
+      "detail": "Gain 5 Ward when you interrupt an enemy special.",
       "build": "interrupt",
       "stats": {
         "speed": 2
@@ -1114,7 +1114,7 @@
       "wornArt": "sword",
       "tier": 3,
       "price": 27,
-      "detail": "Skills +2 Break vs. Exposed.",
+      "detail": "Skills deal 2 extra Break to Exposed enemies.",
       "build": "interrupt",
       "stats": {
         "speed": 3
@@ -1138,7 +1138,7 @@
       "family": "Vanguard",
       "art": "iona18",
       "extendedStrike": true,
-      "detail": "Ignores armor. +3 Break.",
+      "detail": "Ignore armor and deal 3 extra Break.",
       "tier": 2,
       "health": 5,
       "power": 1,
@@ -1180,7 +1180,7 @@
       "fixedPose": true,
       "family": "Mystic",
       "art": "healer",
-      "detail": "Heal weakest ally. Gain Resolve.",
+      "detail": "Heal one ally. You gain Resolve.",
       "tier": 2,
       "health": 0,
       "power": 2,
@@ -1228,7 +1228,7 @@
       "fixedPose": true,
       "family": "Wild",
       "art": "archer",
-      "detail": "Expose with a multi-hit volley.",
+      "detail": "Each volley exposes the enemy for 2 rounds.",
       "tier": 2,
       "health": 2,
       "power": 3,
@@ -1273,7 +1273,7 @@
       "fixedPose": true,
       "family": "Vanguard",
       "art": "warden",
-      "detail": "Guard and weaken the target.",
+      "detail": "Strike and Guard. Weaken the enemy by 3 for 1 round.",
       "tier": 2,
       "health": 8,
       "power": 0,
@@ -1317,7 +1317,7 @@
       "fixedPose": true,
       "family": "Vanguard",
       "art": "duelist",
-      "detail": "Act last for +8 power after all foes act.",
+      "detail": "Act last. Gain 8 power if all enemies have acted.",
       "tier": 3,
       "health": 4,
       "power": 5,
@@ -1359,7 +1359,7 @@
       "fixedPose": true,
       "family": "Mystic",
       "art": "seer",
-      "detail": "Release a spell at the start of next round.",
+      "detail": "Storm magic hits again next turn for 8 plus half your Magic.",
       "tier": 3,
       "health": 6,
       "power": 3,
@@ -1404,7 +1404,7 @@
       "fixedPose": true,
       "family": "Wild",
       "art": "hunt",
-      "detail": "Chill, Freeze, then Shatter for +2 Break.",
+      "detail": "Chill, then Freeze. Shatter a Frozen enemy for 2 extra Break.",
       "tier": 3,
       "health": 7,
       "power": 6,
@@ -1450,7 +1450,7 @@
       "fixedPose": true,
       "family": "Vanguard",
       "art": "sentinel",
-      "detail": "Guard and intercept the target's special.",
+      "detail": "Strike and Guard. Draw this enemy's special to yourself.",
       "tier": 4,
       "health": 14,
       "power": 8,
@@ -1504,7 +1504,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Heals the weakest ally.",
+      "detail": "Heal an ally of your choice.",
       "stats": {
         "magic": 3
       },
@@ -1538,7 +1538,7 @@
       "speed": 5,
       "accuracy": 15,
       "price": 0,
-      "detail": "Weaken for 2 rounds. Extra Break.",
+      "detail": "Weaken the enemy by 3 for 2 rounds. Deal 1 extra Break.",
       "stats": {
         "magic": 2,
         "regen": 1
@@ -1562,7 +1562,7 @@
       "speed": 11,
       "accuracy": 15,
       "price": 0,
-      "detail": "Haste for 2 rounds.",
+      "detail": "Gain 4 Speed for 2 rounds.",
       "stats": {
         "luck": 9,
         "dodge": 6
@@ -1587,7 +1587,7 @@
       "speed": 4,
       "accuracy": 15,
       "price": 0,
-      "detail": "Guard this round.",
+      "detail": "Strike early and Guard this round without gaining Focus.",
       "stats": {
         "armor": 1
       }
@@ -1610,7 +1610,7 @@
       "speed": 8,
       "accuracy": 15,
       "price": 0,
-      "detail": "Poison 3 per round.",
+      "detail": "Poison the enemy for 3 damage per round for 2 rounds.",
       "stats": {
         "magic": 2
       },
@@ -1657,7 +1657,7 @@
       "speed": 9,
       "accuracy": 15,
       "price": 0,
-      "detail": "Chills the target.",
+      "detail": "Chill the enemy for 2 rounds, lowering Speed by 4.",
       "stats": {
         "magic": 4
       },
@@ -1681,7 +1681,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Ignores armor. +1 Break.",
+      "detail": "Ignore armor and deal 1 extra Break.",
       "stats": {
         "crit": 5
       }
@@ -1704,7 +1704,7 @@
       "speed": 12,
       "accuracy": 15,
       "price": 0,
-      "detail": "Gain Haste after hitting.",
+      "detail": "Gain 4 Speed for 2 rounds.",
       "stats": {
         "magic": 5,
         "luck": 12,
@@ -1720,7 +1720,7 @@
       "iconStyle": "ironleaf",
       "wornArt": "lesson",
       "tier": 1,
-      "detail": "+2 Break.",
+      "detail": "Deal 4 Break to the enemy.",
       "teaches": {
         "name": "Low Cut",
         "damage": "Melee",
@@ -1739,7 +1739,7 @@
       "iconStyle": "cinder",
       "wornArt": "lesson",
       "tier": 1,
-      "detail": "Burn 2 for 2 rounds.",
+      "detail": "Burn the enemy for 2 damage per round for 2 rounds.",
       "teaches": {
         "name": "Hearth Spark",
         "damage": "Magic",
@@ -1759,7 +1759,7 @@
       "family": "Magic",
       "art": "item_spark",
       "tier": 3,
-      "detail": "Burn the target. Splash up to 3 foes.",
+      "detail": "Burn the enemy for 2 rounds. Up to 3 others take 40% damage and half Burn.",
       "teaches": {
         "name": "Cinder Fan",
         "damage": "Magic",
@@ -1784,15 +1784,16 @@
       "iconStyle": "sunseed",
       "wornArt": "lesson",
       "tier": 1,
-      "detail": "Heal the weakest ally. Magic increases healing.",
+      "detail": "Heal an ally of your choice.",
       "teaches": {
         "name": "Soothing Light",
         "damage": "Magic",
-        "scaling": 45,
-        "cost": 1,
+        "scaling": 110,
+        "resource": "Mana",
+        "cost": 5,
         "hits": 1,
         "effect": "heal",
-        "healing": 7
+        "healing": 10
       }
     },
     {
@@ -1803,7 +1804,7 @@
       "iconStyle": "oathwood",
       "wornArt": "lesson",
       "tier": 1,
-      "detail": "Guard this round.",
+      "detail": "Strike early and Guard this round without gaining Focus.",
       "teaches": {
         "name": "Hold Fast",
         "damage": "Melee",
@@ -1822,7 +1823,7 @@
       "iconStyle": "rime",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "-4 Speed for 2 rounds.",
+      "detail": "Chill the enemy, reducing Speed by 4 for 2 rounds.",
       "teaches": {
         "name": "Riptide",
         "damage": "Magic",
@@ -1843,7 +1844,7 @@
       "iconStyle": "ironleaf",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Ignores armor. +1 Break.",
+      "detail": "Ignore armor and deal 4 Break.",
       "teaches": {
         "name": "Twin Thrust",
         "damage": "Melee",
@@ -1863,7 +1864,7 @@
       "iconStyle": "briar",
       "wornArt": "lesson",
       "tier": 2,
-      "detail": "Poison 4 for 3 rounds.",
+      "detail": "Poison the enemy for 4 damage per round for 3 rounds.",
       "teaches": {
         "name": "Briar Grasp",
         "damage": "Magic",
@@ -1884,7 +1885,7 @@
       "iconStyle": "mirror",
       "wornArt": "lesson",
       "tier": 3,
-      "detail": "Expose 7 for 2 rounds.",
+      "detail": "Expose the enemy for 2 rounds. Hits deal 7 extra damage.",
       "teaches": {
         "name": "Mirror Mark",
         "damage": "Magic",
@@ -1905,7 +1906,7 @@
       "iconStyle": "hourglass",
       "wornArt": "lesson",
       "tier": 3,
-      "detail": "Haste 6 for 2 rounds.",
+      "detail": "Gain 6 Speed for 2 rounds.",
       "teaches": {
         "name": "Rallying Blow",
         "damage": "Melee",
@@ -1926,7 +1927,7 @@
       "iconStyle": "solstice",
       "wornArt": "lesson",
       "tier": 4,
-      "detail": "+3 Break.",
+      "detail": "Deal 5 Break. Up to 3 nearby enemies take 55% damage.",
       "teaches": {
         "name": "Sunfall Arc",
         "damage": "Melee",
@@ -1948,7 +1949,7 @@
       "iconStyle": "mirror",
       "wornArt": "lesson",
       "tier": 4,
-      "detail": "Heal the weakest ally and gain Resolve.",
+      "detail": "Heal one ally. You gain Resolve.",
       "teaches": {
         "name": "Wardlight",
         "damage": "Magic",
@@ -1971,7 +1972,7 @@
       "iconStyle": "amethyst",
       "wornArt": "lesson",
       "tier": 5,
-      "detail": "+4 Break. Weaken 7 for 2 rounds.",
+      "detail": "Deal 6 Break. Weaken the enemy by 7 for 2 rounds.",
       "teaches": {
         "name": "Star Collapse",
         "damage": "Magic",
@@ -2189,7 +2190,7 @@
       "iconStyle": "bloodglass",
       "tier": 2,
       "price": 18,
-      "detail": "Skills leech up to 3 HP.",
+      "detail": "Steal up to 3 HP when your skill deals damage.",
       "stats": {
         "melee": 5,
         "lifeSteal": 14
@@ -2233,7 +2234,7 @@
       "iconStyle": "cinder",
       "tier": 2,
       "price": 18,
-      "detail": "+3 Burn damage per tick.",
+      "detail": "Your Burn deals 3 extra damage each round.",
       "stats": {
         "magic": 3
       },
@@ -2259,7 +2260,7 @@
       "iconStyle": "cinder",
       "tier": 2,
       "price": 18,
-      "detail": "Skills gain 5 power against burning foes, plus half your Magic.",
+      "detail": "Against burning enemies, skills gain 5 power plus half your Magic.",
       "stats": {
         "magic": 2
       },
@@ -2283,7 +2284,7 @@
       "iconStyle": "amethyst",
       "tier": 2,
       "price": 18,
-      "detail": "+3 Poison damage per tick.",
+      "detail": "Your Poison deals 3 extra damage each round.",
       "stats": {
         "magic": 2
       },
@@ -2309,7 +2310,7 @@
       "iconStyle": "briar",
       "tier": 2,
       "price": 18,
-      "detail": "Guard grants 5 Ward and Regen 2 for 2 rounds.",
+      "detail": "Guard to gain 5 Ward and heal 2 HP per round for 2 rounds.",
       "stats": {
         "health": 5
       },
@@ -2340,7 +2341,7 @@
       "iconStyle": "rime",
       "tier": 2,
       "price": 18,
-      "detail": "+3 Chill strength.",
+      "detail": "Your Chill lowers Speed by 3 more.",
       "stats": {
         "magic": 2
       },
@@ -2366,7 +2367,7 @@
       "iconStyle": "rime",
       "tier": 2,
       "price": 18,
-      "detail": "Skills +3 Break vs. Chill.",
+      "detail": "Skills deal 3 extra Break to Chilled enemies.",
       "stats": {
         "speed": 3
       },
@@ -2392,7 +2393,7 @@
       "iconStyle": "mirror",
       "tier": 2,
       "price": 18,
-      "detail": "Skills inflict Exposed 3 for 2 rounds.",
+      "detail": "Damaging skills expose enemies for 2 rounds. Hits deal 3 extra damage.",
       "stats": {
         "magic": 3
       },
@@ -2418,7 +2419,7 @@
       "iconStyle": "mirror",
       "tier": 3,
       "price": 27,
-      "detail": "Skills +6 damage vs. Exposed.",
+      "detail": "Skills gain 6 power against Exposed enemies.",
       "stats": {
         "melee": 2
       },
@@ -2444,7 +2445,7 @@
       "iconStyle": "faultline",
       "tier": 2,
       "price": 18,
-      "detail": "Skills +3 Break. Low Cut splashes 60% to 1 foe.",
+      "detail": "Skills deal 3 extra Break. Low Cut hits 1 more enemy for 60% damage.",
       "stats": {
         "melee": 6,
         "armor": 1
@@ -2469,7 +2470,7 @@
       "iconStyle": "faultline",
       "tier": 2,
       "price": 18,
-      "detail": "Break grants 1 Focus and 4 Ward.",
+      "detail": "Gain 1 Focus and 4 Ward when you Break an enemy.",
       "stats": {
         "speed": 2
       },
@@ -2498,7 +2499,7 @@
       "iconStyle": "oathwood",
       "tier": 2,
       "price": 18,
-      "detail": "+6 Ward on Guard.",
+      "detail": "Gain 6 Ward when you Guard.",
       "stats": {
         "armor": 2
       },
@@ -2522,7 +2523,7 @@
       "iconStyle": "bell",
       "tier": 2,
       "price": 18,
-      "detail": "Guard heals 4 HP. Skills +3 damage.",
+      "detail": "Guard to heal 4 HP. Skills gain 3 power.",
       "stats": {
         "melee": 2
       },
@@ -2551,7 +2552,7 @@
       "iconStyle": "mirror",
       "tier": 2,
       "price": 18,
-      "detail": "Start with 10 Ward. +2 per round.",
+      "detail": "Start with 10 Ward. Gain 2 Ward each round.",
       "stats": {
         "armor": 2
       },
@@ -2580,7 +2581,7 @@
       "iconStyle": "mirror",
       "tier": 3,
       "price": 27,
-      "detail": "+4 Ward on skill use and on Break.",
+      "detail": "Gain 4 Ward when you use a skill or Break an enemy.",
       "stats": {
         "health": 4
       },
@@ -2609,7 +2610,7 @@
       "iconStyle": "hourglass",
       "tier": 2,
       "price": 18,
-      "detail": "+1 starting Focus. Guard restores +1 Focus.",
+      "detail": "Start with 1 extra Focus. Guard restores 1 extra Focus.",
       "stats": {
         "speed": 2
       },
@@ -2638,7 +2639,7 @@
       "iconStyle": "amethyst",
       "tier": 2,
       "price": 18,
-      "detail": "+1 Focus on Break.",
+      "detail": "Gain 1 Focus when you Break an enemy.",
       "stats": {
         "magic": 3
       },
@@ -2662,7 +2663,7 @@
       "iconStyle": "rime",
       "tier": 2,
       "price": 18,
-      "detail": "Guard removes 2 ailments.",
+      "detail": "Guard to remove 2 harmful effects from yourself.",
       "stats": {
         "health": 4
       },
@@ -2686,7 +2687,7 @@
       "iconStyle": "bell",
       "tier": 2,
       "price": 18,
-      "detail": "Guard heals 3 HP and grants Resolve.",
+      "detail": "Guard to heal 3 HP and gain Resolve.",
       "stats": {
         "magic": 3
       },
@@ -2717,7 +2718,7 @@
       "iconStyle": "briar",
       "tier": 2,
       "price": 18,
-      "detail": "Guard grants Regen 3 for 2 rounds.",
+      "detail": "Guard to heal 3 HP per round for 2 rounds.",
       "stats": {
         "regen": 2,
         "health": 4
@@ -2763,7 +2764,7 @@
       "iconStyle": "ironleaf",
       "tier": 2,
       "price": 18,
-      "detail": "+1 Focus on critical hits.",
+      "detail": "Gain 1 Focus on a critical hit.",
       "stats": {
         "melee": 4,
         "crit": 16
@@ -2807,7 +2808,7 @@
       "iconStyle": "mirror",
       "tier": 2,
       "price": 18,
-      "detail": "Dodge counters for 5 Melee damage.",
+      "detail": "Dodge to counter with 5 Melee power.",
       "stats": {
         "dodge": 13
       },
@@ -2831,7 +2832,7 @@
       "iconStyle": "mirror",
       "tier": 2,
       "price": 18,
-      "detail": "+1 Focus on dodge.",
+      "detail": "Gain 1 Focus when you dodge.",
       "stats": {
         "dodge": 8
       },
@@ -2855,7 +2856,7 @@
       "iconStyle": "ironleaf",
       "tier": 2,
       "price": 18,
-      "detail": "Skills grant Haste 4. With Haste, Delay steals turns and Dusk Step splashes 75%.",
+      "detail": "Skills grant Haste. While Hasted, Delay steals turns and Dusk Step hits a second enemy for 75%.",
       "stats": {
         "speed": 6,
         "melee": 5
@@ -2906,7 +2907,7 @@
       "iconStyle": "bloodglass",
       "tier": 2,
       "price": 18,
-      "detail": "+6 power vs. foes below 50% HP.",
+      "detail": "Gain 6 power against enemies below half HP.",
       "stats": {
         "melee": 3
       },
@@ -2930,7 +2931,7 @@
       "iconStyle": "bloodglass",
       "tier": 2,
       "price": 18,
-      "detail": "Skills +4 damage vs. foes below 50% HP.",
+      "detail": "Skills gain 4 power against enemies below half HP.",
       "stats": {
         "crit": 5
       },
@@ -2954,7 +2955,7 @@
       "iconStyle": "ironleaf",
       "tier": 2,
       "price": 18,
-      "detail": "Skills ignore 4 Armor.",
+      "detail": "Skills ignore 4 enemy Armor.",
       "stats": {
         "melee": 3
       },
@@ -2978,7 +2979,7 @@
       "iconStyle": "faultline",
       "tier": 3,
       "price": 27,
-      "detail": "Skills inflict Exposed 2 for 2 rounds.",
+      "detail": "Damaging skills expose enemies for 2 rounds. Hits deal 2 extra damage.",
       "stats": {
         "melee": 2
       },
@@ -3004,7 +3005,7 @@
       "iconStyle": "ironleaf",
       "tier": 2,
       "price": 18,
-      "detail": "Multi-hit skills +6 damage.",
+      "detail": "Multi-hit skills gain 6 power.",
       "stats": {
         "melee": 2
       },
@@ -3028,7 +3029,7 @@
       "iconStyle": "hourglass",
       "tier": 2,
       "price": 18,
-      "detail": "Multi-hit skills +2 Break.",
+      "detail": "Multi-hit skills deal 2 extra Break.",
       "stats": {
         "crit": 6
       },
@@ -3113,7 +3114,7 @@
       "iconStyle": "sunseed",
       "tier": 3,
       "price": 27,
-      "detail": "Guard gives other secondary characters 1 Focus.",
+      "detail": "Guard to give other secondary characters 1 Focus each.",
       "stats": {
         "armor": 1
       },
@@ -3137,7 +3138,7 @@
       "iconStyle": "bloodglass",
       "tier": 2,
       "price": 18,
-      "detail": "Skills +7 damage at 50% HP or less.",
+      "detail": "Skills gain 7 power when you have half HP or less.",
       "stats": {
         "melee": 2
       },
@@ -3161,7 +3162,7 @@
       "iconStyle": "bloodglass",
       "tier": 3,
       "price": 27,
-      "detail": "+4 Ward when hit at 50% HP or less.",
+      "detail": "Gain 4 Ward when hit at half HP or less.",
       "stats": {
         "health": 6
       },
@@ -3192,7 +3193,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Burns a foe.",
+      "detail": "Burn the enemy for 3 damage per round for 2 rounds.",
       "stats": {
         "magic": 3
       },
@@ -3228,7 +3229,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Chills a foe.",
+      "detail": "Chill the enemy for 2 rounds, lowering Speed by 4.",
       "stats": {
         "magic": 4
       },
@@ -3252,7 +3253,7 @@
       "speed": 7,
       "accuracy": 15,
       "price": 0,
-      "detail": "Pools HP. Keeps two thirds of power, armor and speed.",
+      "detail": "Combine the slimes' HP and keep two thirds of their power, armor and speed.",
       "stats": {},
       "mana": 10,
       "signature": {
@@ -3282,7 +3283,7 @@
       "stats": {
         "magic": 2
       },
-      "detail": "Skill kills vs. Burn chain to nearest foe. +4 power per kill.",
+      "detail": "Kill a burning enemy with a skill to hit the nearest enemy. Each kill adds 4 power and chains again.",
       "build": "fire",
       "effects": [
         {
@@ -3403,7 +3404,7 @@
       "iconStyle": "cinder",
       "tier": 3,
       "price": 42,
-      "detail": "Hit a burning foe to spread Burn to all for 2 rounds.",
+      "detail": "Hit a burning enemy to spread Burn to all enemies for 2 rounds.",
       "stats": {},
       "build": "fire"
     },
@@ -3418,7 +3419,7 @@
       "iconStyle": "solstice",
       "tier": 3,
       "price": 42,
-      "detail": "Kill a burning foe to hit all others for 40% of its Max HP.",
+      "detail": "Kill a burning enemy to hit all others for 40% of its Max HP.",
       "stats": {},
       "build": "fire"
     },
@@ -3433,7 +3434,7 @@
       "iconStyle": "sunseed",
       "tier": 4,
       "price": 56,
-      "detail": "Every third fire spell deals 2x damage. Skills vs. Burn count.",
+      "detail": "Every third fire spell deals double damage. Skills against burning enemies count.",
       "stats": {},
       "build": "fire"
     },
@@ -3448,7 +3449,7 @@
       "iconStyle": "cinder",
       "tier": 2,
       "price": 28,
-      "detail": "+10% damage per HP payment this battle. Max +100%.",
+      "detail": "Each HP cost you pay adds 10% damage this battle, up to 100%.",
       "stats": {},
       "build": "blood_nail_path"
     },
@@ -3463,7 +3464,7 @@
       "iconStyle": "cinder",
       "tier": 3,
       "price": 42,
-      "detail": "Blood Nail +1 hit per 20 bonus Max HP.",
+      "detail": "Blood Nail hits once more for every 20 bonus Max HP.",
       "stats": {},
       "build": "blood_nail_path"
     },
@@ -3478,7 +3479,7 @@
       "iconStyle": "mirror",
       "tier": 2,
       "price": 28,
-      "detail": "Steal a turn to give a secondary character Haste 6 for 2 rounds.",
+      "detail": "Steal a turn to give a secondary character 6 Speed for 2 rounds.",
       "stats": {},
       "build": "tempo"
     },
@@ -3493,7 +3494,7 @@
       "iconStyle": "amethyst",
       "tier": 3,
       "price": 42,
-      "detail": "Every third stolen turn grants a party attack.",
+      "detail": "Every third turn you steal triggers a party attack.",
       "stats": {},
       "build": "tempo"
     },
@@ -3508,7 +3509,7 @@
       "iconStyle": "ironleaf",
       "tier": 3,
       "price": 42,
-      "detail": "Direct skill kills refund cost. No echoes.",
+      "detail": "Get the skill cost back if the hit kills the enemy. Echoes do not count.",
       "stats": {}
     },
     {
@@ -3522,7 +3523,7 @@
       "iconStyle": "cinder",
       "tier": 3,
       "price": 42,
-      "detail": "2x Magic skill damage. Lose 5% Max HP per round. Min 1 HP.",
+      "detail": "Double Magic skill damage. Lose 5% of Max HP each round, down to 1 HP.",
       "stats": {},
       "cursed": true
     },
@@ -3537,7 +3538,7 @@
       "iconStyle": "mirror",
       "tier": 3,
       "price": 42,
-      "detail": "3x Melee damage. Armor set to 0.",
+      "detail": "Triple Melee damage. Your Armor becomes 0.",
       "stats": {},
       "cursed": true
     },
@@ -3552,7 +3553,7 @@
       "iconStyle": "amethyst",
       "tier": 4,
       "price": 56,
-      "detail": "2x skill damage. -75% combat healing.",
+      "detail": "Double skill damage. Receive 75% less healing in combat.",
       "stats": {},
       "cursed": true
     },
@@ -3567,7 +3568,7 @@
       "iconStyle": "hourglass",
       "tier": 3,
       "price": 42,
-      "detail": "3x leader damage. Party limit 2.",
+      "detail": "Triple the leader's damage. Your party can have only 2 members.",
       "stats": {},
       "cursed": true
     },
@@ -3618,7 +3619,7 @@
       "iconStyle": "solstice",
       "tier": 4,
       "price": 56,
-      "detail": "Next expedition only.",
+      "detail": "Lasts for your next expedition only.",
       "stats": {
         "melee": 3,
         "magic": 3
@@ -3636,7 +3637,7 @@
       "iconStyle": "solstice",
       "tier": 5,
       "price": 70,
-      "detail": "Burn skills ignite all foes.",
+      "detail": "Your Burn skills set every enemy on fire.",
       "stats": {
         "magic": 6
       },
@@ -3653,7 +3654,7 @@
       "iconStyle": "cinder",
       "tier": 5,
       "price": 70,
-      "detail": "Blood Nail heals for 15% of damage.",
+      "detail": "Blood Nail heals you for 15% of its damage.",
       "stats": {
         "health": 20
       },
@@ -4526,7 +4527,7 @@
       "id": "regen",
       "family": "Delayed effects",
       "name": "Storm Caller",
-      "plan": "Trade damage now for a charged hit before next round's actions.",
+      "plan": "Hit now, then strike again with storm magic next turn.",
       "skills": "Gather Storm, Guard",
       "lesson": "gather_storm",
       "starterGear": "storm_coil"
@@ -4545,7 +4546,7 @@
       "id": "dodge",
       "family": "Delayed effects",
       "name": "Snare Setter",
-      "plan": "Prime a trap on the enemy you want to rush into its own defeat or Break.",
+      "plan": "Trap an enemy before it acts. Snare Knot can Break it and stop its attack.",
       "skills": "Snare Rune, Guard",
       "lesson": "snare_rune",
       "starterGear": "snare_knot"
