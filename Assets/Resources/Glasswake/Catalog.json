@@ -3681,6 +3681,7 @@
   "waves": [
     {
       "region": "Castle Green",
+      "bossMusic": "Hollowhart",
       "encounters": [
         {
           "name": "Bramble Slime",
@@ -3916,6 +3917,7 @@
     },
     {
       "region": "Copperwood",
+      "bossMusic": "Gatekeeper",
       "encounters": [
         {
           "name": "Duskwing",
@@ -4150,6 +4152,7 @@
     },
     {
       "region": "The Sunfall",
+      "bossMusic": "Midnight",
       "encounters": [
         {
           "name": "Crown Wisp",

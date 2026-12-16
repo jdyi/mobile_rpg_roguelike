@@ -115,6 +115,82 @@ namespace Glasswake
             }
         }
 
+        private IEnumerator ReviewMusic(string output, Action<string> record)
+        {
+            saveExpedition = false;
+            roster = new RosterProgress();
+            BeginRun();
+            Open(Phase.Menu);
+            yield return new WaitForEndOfFrame();
+            AcceptanceCapture(output, "volume.png");
+            var player = GetComponents<AudioSource>().Single(source => source.loop);
+            string original = music.Label;
+            try
+            {
+                while (music.Label != "Music   Off") music.CycleVolume();
+                StartBattle(new[] { run.CurrentWave.encounters[0] }, false);
+                yield return new WaitForSecondsRealtime(.4f);
+                AcceptanceAssert(!player.isPlaying, "Music mute");
+                music.CycleVolume();
+                music.CycleVolume();
+                yield return new WaitForSecondsRealtime(.45f);
+                AcceptanceAssert(player.isPlaying, "Music unmute");
+                Open(Phase.Field);
+                yield return new WaitForSecondsRealtime(.45f);
+                record("PASS | music mute and unmute");
+                yield return ReviewThemes(output, record, player);
+            }
+            finally
+            {
+                while (music.Label != original) music.CycleVolume();
+            }
+        }
+
+        private IEnumerator ReviewThemes(string output, Action<string> record, AudioSource player)
+        {
+            var probe = FindFirstObjectByType<AudioListener>().gameObject.AddComponent<AcceptanceAudioProbe>();
+            var themes = new HashSet<string>();
+            for (int wave = -1; wave < 3; wave++)
+            {
+                run.Wave = Math.Max(0, wave);
+                StartWave();
+                string expected = wave < 0 ? "Road" : run.CurrentWave.bossMusic;
+                if (wave >= 0)
+                {
+                    BeginOmen(run.Gate, null);
+                    yield return new WaitForSecondsRealtime(.58f);
+                    AcceptanceAssert(player.isPlaying && player.clip.name == expected, "Gate music");
+                }
+                float before = player.clip ? player.time : 0;
+                StartBattle(new[] { wave < 0 ? run.CurrentWave.encounters[0] : run.Gate }, wave >= 0);
+                yield return new WaitForSecondsRealtime(.6f);
+                AcceptanceAssert(player.isPlaying && player.clip.name == expected && player.time > before &&
+                    themes.Add(expected) && player.clip.length > 45, "Battle music " + expected);
+                int start = probe.Length;
+                player.time = player.clip.length - .32f;
+                yield return new WaitForSecondsRealtime(.82f);
+                AcceptanceAssert(player.isPlaying && player.time < 2, "Loop " + expected);
+                int end = probe.Length;
+                float peak = 0;
+                for (int i = start; i < end; i++) peak = Mathf.Max(peak, Mathf.Abs(probe.Data[i]));
+                AcceptanceAssert(peak > .005f && peak < .98f, "Music level " + expected);
+                sounds.Impact(new BattleImpact(MotionPose.Skill, "cleave", breaks: 1), false, 1);
+                yield return new WaitForSecondsRealtime(.31f);
+                float pos = player.time;
+                RestoreExpedition(JsonUtility.FromJson<ExpeditionCheckpoint>(JsonUtility.ToJson(checkpoint)));
+                yield return new WaitForSecondsRealtime(.3f);
+                AcceptanceAssert(player.clip.name == expected && player.time > pos, "Resume " + expected);
+                Open(Phase.Field);
+                yield return new WaitForSecondsRealtime(.45f);
+                AcceptanceAssert(!player.isPlaying && player.clip == null, "Music bleed " + expected);
+                record($"PASS | {expected} | loop, restore, fade | peak {peak}");
+            }
+            var bytes = new byte[probe.Length * sizeof(float)];
+            Buffer.BlockCopy(probe.Data, 0, bytes, 0, bytes.Length);
+            File.WriteAllBytes(Path.Combine(output, "music.f32"), bytes);
+            record("PASS | Music mix at " + AudioSettings.outputSampleRate);
+        }
+
         private IEnumerator ReviewSoundStage(string output, Action<string> record)
         {
             saveExpedition = false;
@@ -163,6 +239,8 @@ namespace Glasswake
             yield return new WaitForEndOfFrame();
             AcceptanceCapture(output, "boss.png");
             record("PASS | solo boss size and enrage");
+            music.FadeOut();
+            yield return new WaitForSecondsRealtime(.45f);
             foreach (var clip in Resources.LoadAll<AudioClip>("Glasswake/Sfx"))
                 AcceptanceAssert(clip.loadState == AudioDataLoadState.Loaded && clip.channels == 1 && clip.frequency == 44100, clip.name);
             var probe = FindFirstObjectByType<AudioListener>().gameObject.AddComponent<AcceptanceAudioProbe>();
@@ -219,6 +297,12 @@ namespace Glasswake
 
         private IEnumerator PlayAcceptanceCampaign(int seed, string output, Action<string> record, string planId)
         {
+            if (planId == "music")
+            {
+                yield return ReviewMusic(output, record);
+                Application.Quit(0);
+                yield break;
+            }
             if (planId == "sound-stage")
             {
                 yield return ReviewSoundStage(output, record);

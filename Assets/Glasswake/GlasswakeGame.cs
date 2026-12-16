@@ -118,6 +118,7 @@ namespace Glasswake
         private bool browsingPack;
         private PartyMember gearRecipient;
         private BattleSounds sounds;
+        private BattleMusic music;
         private RunCatalog catalog;
         private ResourceRequest openingMap;
         private Texture2D openingTexture;
@@ -156,6 +157,7 @@ namespace Glasswake
             camera.cullingMask = 0;
             camera.gameObject.AddComponent<AudioListener>();
             sounds = new BattleSounds(gameObject.AddComponent<AudioSource>());
+            music = new BattleMusic(gameObject.AddComponent<AudioSource>());
 #if UNITY_ANDROID || UNITY_IOS
             Application.targetFrameRate = 60;
 #endif
@@ -275,6 +277,7 @@ namespace Glasswake
             CheckStudyKeys();
             ui.Resize();
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
+            music.Tick(dt);
             ui.TickTransition(dt);
             if (noticeView != null && Time.unscaledTime >= noticeUntil)
             {
@@ -490,6 +493,9 @@ namespace Glasswake
         {
             var previous = phase;
             phase = screen;
+            if (screen == Phase.Battle) music.Battle(boss ? run.CurrentWave.bossMusic : null);
+            else if (screen == Phase.Omen && approachingSpecial == null) music.Battle(run.CurrentWave.bossMusic);
+            else music.FadeOut();
             rulesOverlay = null;
             bool retainPad = previous == Phase.Field && screen == Phase.House || previous == Phase.House && screen == Phase.Field;
             ui.Clear(retainPad && pad != null ? (RectTransform)pad.transform : null);
@@ -595,10 +601,16 @@ namespace Glasswake
             ui.Action("Save and return to main menu", 685, 432, 486, 59, ReturnToMainMenu);
             ui.Label("Continue expedition picks up here.", 685, 507, 486, 40, 17, Muted);
             Button volume = null;
-            volume = ui.Action(sounds.Label, 685, 552, 486, 48, () =>
+            volume = ui.Action(sounds.Label, 685, 552, 250, 48, () =>
             {
                 sounds.CycleVolume();
                 volume.GetComponentInChildren<Text>().text = sounds.Label;
+            });
+            Button score = null;
+            score = ui.Action(music.Label, 947, 552, 224, 48, () =>
+            {
+                music.CycleVolume();
+                score.GetComponentInChildren<Text>().text = music.Label;
             });
             DrawNotice(348, 617, 584);
         }
