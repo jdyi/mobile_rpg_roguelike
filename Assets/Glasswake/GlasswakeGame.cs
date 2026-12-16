@@ -495,6 +495,8 @@ namespace Glasswake
             phase = screen;
             if (screen == Phase.Battle) music.Battle(boss ? run.CurrentWave.bossMusic : null);
             else if (screen == Phase.Omen && approachingSpecial == null) music.Battle(run.CurrentWave.bossMusic);
+            else if (screen is Phase.Field or Phase.Menu or Phase.House or Phase.Pack)
+                music.Explore(run.CurrentWave.fieldMusic, screen != Phase.Field);
             else music.FadeOut();
             rulesOverlay = null;
             bool retainPad = previous == Phase.Field && screen == Phase.House || previous == Phase.House && screen == Phase.Field;

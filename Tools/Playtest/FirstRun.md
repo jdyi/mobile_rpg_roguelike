@@ -25,7 +25,7 @@ Record one row per player. Count an unprompted second expedition only when the p
 
 ## Separate checks for returning testers
 
-- Try quick battles, a monster nest and a saved battle. The field should go quiet. Regular battles should continue the road theme.
+- Try quick battles, a monster nest and a saved battle. Listen for a different tune in each region. After a fight the field tune should resume where it left off. Opening the menu should lower its volume. Regular battles should continue the road theme.
 - Listen through each gate intro and into combat. Each region should have a distinct theme with no restart at the first command. Compare the music at normal and triple speed.
 - Change Music and Sound effects independently in the expedition menu. Check both again after reopening the app.
 - Try a chain attack on the phone speaker. Report any lost cues, distortion, gaps at a loop, or music after leaving combat.

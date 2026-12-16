@@ -3681,6 +3681,7 @@
   "waves": [
     {
       "region": "Castle Green",
+      "fieldMusic": "CastleGreen",
       "bossMusic": "Hollowhart",
       "encounters": [
         {
@@ -3917,6 +3918,7 @@
     },
     {
       "region": "Copperwood",
+      "fieldMusic": "Copperwood",
       "bossMusic": "Gatekeeper",
       "encounters": [
         {
@@ -4152,6 +4154,7 @@
     },
     {
       "region": "The Sunfall",
+      "fieldMusic": "Sunfall",
       "bossMusic": "Midnight",
       "encounters": [
         {

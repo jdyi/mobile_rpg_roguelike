@@ -10,7 +10,9 @@ namespace Glasswake
         private readonly AudioSource source;
         private readonly AudioClip road;
         private AudioClip requested;
-        private int roadSample;
+        private AudioClip field;
+        private int roadSample, fieldSample;
+        private float mix = 1;
         private int level = Mathf.Clamp(PlayerPrefs.GetInt(Key, 2), 0, 3);
 
         public BattleMusic(AudioSource player)
@@ -32,8 +34,21 @@ namespace Glasswake
             PlayerPrefs.Save();
         }
 
+        public void Explore(string theme, bool quiet)
+        {
+            if (!field || field.name != theme)
+            {
+                field = Resources.Load<AudioClip>("Glasswake/Music/" + theme);
+                fieldSample = 0;
+                if (!field) Debug.LogError("Missing field music " + theme);
+            }
+            requested = field;
+            mix = quiet ? .52f : 1;
+        }
+
         public void Battle(string theme)
         {
+            mix = 1;
             requested = string.IsNullOrEmpty(theme) ? road : Resources.Load<AudioClip>("Glasswake/Music/" + theme);
             if (!requested)
             {
@@ -51,15 +66,17 @@ namespace Glasswake
             {
                 source.volume = Mathf.MoveTowards(source.volume, 0, dt * .66f);
                 if (source.volume > 0) return;
-                // Keep the road theme moving across short fights. Gates always start at bar one.
+                // Resume exploration and ordinary combat independently. Gates start at bar one.
                 if (source.clip && source.clip == road) roadSample = source.timeSamples;
+                if (source.clip && source.clip == field) fieldSample = source.timeSamples;
                 source.Stop();
                 source.clip = target;
                 if (!target) return;
-                source.timeSamples = target == road ? Mathf.Clamp(roadSample, 0, road.samples - 1) : 0;
+                int sample = target == road ? roadSample : target == field ? fieldSample : 0;
+                source.timeSamples = Mathf.Clamp(sample, 0, target.samples - 1);
                 source.Play();
             }
-            if (target) source.volume = Mathf.MoveTowards(source.volume, Gains[level], dt * .41f);
+            if (target) source.volume = Mathf.MoveTowards(source.volume, Gains[level] * mix, dt * .41f);
         }
     }
 }

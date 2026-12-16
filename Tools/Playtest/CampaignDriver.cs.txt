@@ -128,6 +128,8 @@ namespace Glasswake
             try
             {
                 while (music.Label != "Music   Off") music.CycleVolume();
+                yield return new WaitForSecondsRealtime(.4f);
+                AcceptanceAssert(!player.isPlaying, "Field music mute");
                 StartBattle(new[] { run.CurrentWave.encounters[0] }, false);
                 yield return new WaitForSecondsRealtime(.4f);
                 AcceptanceAssert(!player.isPlaying, "Music mute");
@@ -154,6 +156,28 @@ namespace Glasswake
             {
                 run.Wave = Math.Max(0, wave);
                 StartWave();
+                string fieldName = run.CurrentWave.fieldMusic;
+                yield return new WaitForSecondsRealtime(.5f);
+                AcceptanceAssert(player.isPlaying && player.clip.name == fieldName && player.clip.length > 60,
+                    "Field music " + fieldName);
+                if (wave >= 0)
+                {
+                    AcceptanceAssert(themes.Add(fieldName), "Duplicate field theme");
+                    player.time = player.clip.length - .24f;
+                    yield return new WaitForSecondsRealtime(.57f);
+                    AcceptanceAssert(player.isPlaying && player.time < 1.5f, "Field loop " + fieldName);
+                    float full = player.volume;
+                    float positionBeforeMenu = player.time;
+                    Open(Phase.Menu);
+                    yield return new WaitForSecondsRealtime(.28f);
+                    AcceptanceAssert(player.volume > 0 && player.volume < full && player.time > positionBeforeMenu,
+                        "Menu music " + fieldName);
+                    Open(Phase.Field);
+                    yield return new WaitForSecondsRealtime(.3f);
+                    AcceptanceAssert(Mathf.Approximately(player.volume, full), "Field volume " + fieldName);
+                }
+                player.time = 12;
+                yield return new WaitForSecondsRealtime(.18f);
                 string expected = wave < 0 ? "Road" : run.CurrentWave.bossMusic;
                 if (wave >= 0)
                 {
@@ -161,7 +185,7 @@ namespace Glasswake
                     yield return new WaitForSecondsRealtime(.58f);
                     AcceptanceAssert(player.isPlaying && player.clip.name == expected, "Gate music");
                 }
-                float before = player.clip ? player.time : 0;
+                float before = player.clip && player.clip.name == expected ? player.time : 0;
                 StartBattle(new[] { wave < 0 ? run.CurrentWave.encounters[0] : run.Gate }, wave >= 0);
                 yield return new WaitForSecondsRealtime(.6f);
                 AcceptanceAssert(player.isPlaying && player.clip.name == expected && player.time > before &&
@@ -182,7 +206,9 @@ namespace Glasswake
                 AcceptanceAssert(player.clip.name == expected && player.time > pos, "Resume " + expected);
                 Open(Phase.Field);
                 yield return new WaitForSecondsRealtime(.45f);
-                AcceptanceAssert(!player.isPlaying && player.clip == null, "Music bleed " + expected);
+                AcceptanceAssert(player.isPlaying && player.clip.name == fieldName && player.time >= 12 && player.time < 14,
+                    "Field did not resume " + fieldName);
+                record("PASS | " + fieldName + " resumed after " + expected);
                 record($"PASS | {expected} | loop, restore, fade | peak {peak}");
             }
             var bytes = new byte[probe.Length * sizeof(float)];
@@ -2295,7 +2321,7 @@ namespace Glasswake
 
     public sealed class AcceptanceAudioProbe : MonoBehaviour
     {
-        public readonly float[] Data = new float[48000 * 40];
+        public readonly float[] Data = new float[48000 * 60];
         public volatile int Length;
 
         private void OnAudioFilterRead(float[] data, int channels)

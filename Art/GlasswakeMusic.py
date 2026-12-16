@@ -1,4 +1,4 @@
-"""Render the four Glasswake loops. Run from repo root with numpy and soundfile."""
+"""Render Glasswake battle and field loops. Run from repo root with numpy and soundfile."""
 from pathlib import Path
 from functools import lru_cache
 import hashlib
@@ -41,6 +41,11 @@ def voice(kind, midi, length):
             y = .55*noise*np.exp(-t/.058)+np.sin(phase)*np.exp(-t/.045)
         else:
             y = top*np.exp(-t/(.23 if kind == "crash" else .028))
+    elif kind == "flute":
+        rise, release = .048, .115
+        p = phase + .12*np.sin(5.2*tau*t)*np.minimum(t*3,1)
+        y = np.sin(p)+.19*np.sin(2*p)+.065*np.sin(3*p)
+        y *= .83+.17*np.exp(-t/.11)
     elif kind == "bass":
         y = np.tanh(1.45*np.sin(phase)+.5*np.sin(2*phase)+.23*np.sin(3*phase))
         y *= .71+.35*np.exp(-t/.068)
@@ -172,11 +177,16 @@ def render(name, bpm, bar, key, lead, roots, motifs):
                 note("reed" if lead!="reed" else "strings", k, degree(d-2 if final else d-7), length, .125, .24)
             if length >= 4:
                 note("bell", k+3, degree(d+7), 5, .065, -.5)
+    finish(name, mix, step, .205)
+
+
+def finish(name, mix, step, rms):
+    total = len(mix)
     # Reflections and sustained notes wrap into bar one, including the first pass.
     for seconds, gain in [(.037,.10),(.081,.073),(step*3/RATE,.108)]:
         mix += gain*np.roll(mix[:,::-1], round(seconds*RATE), axis=0)
     mix = np.tanh(mix*1.18)
-    mix *= .205/np.sqrt(np.mean(mix**2))
+    mix *= rms/np.sqrt(np.mean(mix**2))
     path = OUT/(name+".ogg")
     with sf.SoundFile(path, "w", RATE, 2, subtype="VORBIS") as stream:
         for start in range(0, total, 4096):
@@ -202,5 +212,81 @@ def render(name, bpm, bar, key, lead, roots, motifs):
     print(name, round(total/RATE,2), "seconds")
 
 
-for score in scores:
-    render(*score)
+# The melody moves in scale degrees. Each tuple gives the onset, degree and length.
+fields = [
+    ("CastleGreen", 104, 16, 55, [0,2,4,5,7,9,11],
+     [0,4,5,3,0,1,3,4, 5,2,3,0,1,5,3,4],
+     [[(0,7,5),(6,8,2),(8,9,5),(14,11,2)],
+      [(0,8,8),(10,6,3),(14,4,2)],
+      [(0,5,4),(4,7,3),(8,9,4),(12,12,4)],
+      [(0,11,3),(4,10,7),(12,7,3)],
+      [(0,9,4),(6,8,2),(8,7,7)],
+      [(2,5,3),(6,7,2),(8,8,5)],
+      [(0,10,4),(4,9,4),(8,7,5),(14,5,2)],
+      [(0,6,7),(8,4,4)]]),
+    ("Copperwood", 84, 12, 50, [0,2,3,5,7,9,10],
+     [0,3,6,0,2,3,1,4, 3,6,2,5,0,3,6,4],
+     [[(0,11,4),(4,9,2),(6,7,5)],
+      [(0,5,5),(6,7,3),(10,8,2)],
+      [(0,10,4),(4,8,2),(6,6,4)],
+      [(0,7,8)],[(0,9,3),(3,11,3),(6,13,5)],
+      [(0,12,4),(4,11,2),(6,10,4)],
+      [(0,8,4),(4,7,2),(6,5,5)],
+      [(0,4,7),(9,6,2)]]),
+    ("Sunfall", 76, 16, 52, [0,2,3,5,7,8,10],
+     [0,5,2,6,3,0,5,4, 5,6,0,2,3,5,1,4],
+     [[(0,11,9),(10,12,3),(14,11,2)],
+      [(0,9,11)],[(4,7,4),(8,9,3),(12,11,4)],
+      [(0,8,9),(10,6,5)],[(0,5,6),(8,7,7)],
+      [(0,4,9),(12,2,4)],[(0,5,4),(4,7,4),(8,9,7)],
+      [(0,8,7),(8,6,6)]])
+]
+
+
+def field(name, bpm, bar, key, scale, roots, melody):
+    step = 60*RATE/(bpm*4)
+    total = round(32*bar*step)
+    mix = np.zeros((total, 2))
+    forest, dusk = name == "Copperwood", name == "Sunfall"
+    for b in range(32):
+        root = roots[b%16]
+        bridge = 8 <= b < 16
+
+        def play(kind, k, d, span, level, pan=0):
+            pitch = key + 12*(d//7) + scale[d%7] + int(dusk and root == 4 and d%7 == 6)
+            start = round((b*bar+k)*step)
+            y = voice(kind, pitch, round(span*step))
+            idx = (start + np.arange(len(y))) % total
+            mix[idx] += y[:, None]*level*np.sqrt([1-pan, 1+pan])
+
+        for i in range(3):
+            play("strings", 0, root+2*i, bar+1, .073 if not dusk else .104, .48*(i-1))
+        play("flute", 0, root-7, bar*.93, .18, -.06)
+        for j, offset in enumerate([0,4,7,9,4,7] if forest else [0,4,7,9,11,9,7,4]):
+            if dusk and j%2:
+                continue
+            play("harp", 2*j, root+offset, 5, .16 if j%3 == 0 else .112, .39*(-1)**j)
+        if not dusk and not bridge:
+            play("tom", 0, -5, 2, .109)
+            play("tom", bar//2, -1, 2, .069)
+            for k in range(2,bar,4 if not forest else 3):
+                play("hat", k, 2, 1, .034, .35)
+        for j, (k,d,span) in enumerate(melody[b%8]):
+            if bridge:
+                d = root + [4,7,9,7][j]
+            lead = "harp" if bridge else "reed" if forest else "flute"
+            play(lead, k, d, span, .19 if forest else .235, -.14)
+            if b >= 16 and (b >= 24 or span > 4):
+                play("flute", k, d-2 if b>=24 else d-7, span, .099, .39)
+            if (dusk or span >= 5) and j == 0:
+                play("bell", k+2, d+7, 7, .066, .52)
+    finish(name, mix, step, .16)
+
+
+if __name__ == "__main__":
+    import sys
+    if "--fields-only" not in sys.argv:
+        for score in scores:
+            render(*score)
+    for theme in fields:
+        field(*theme)

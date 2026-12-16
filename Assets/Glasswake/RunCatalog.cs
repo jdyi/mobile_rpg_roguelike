@@ -114,7 +114,7 @@ namespace Glasswake
     [Serializable]
     public sealed class WaveDefinition
     {
-        public string region, mapArt, arenaArt, bossMusic;
+        public string region, mapArt, arenaArt, bossMusic, fieldMusic;
         public string[] terrainArenas;
         public int encounterSize, entryX, entryY;
         public FoeDefinition[] encounters;
